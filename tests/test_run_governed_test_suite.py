@@ -137,31 +137,33 @@ class GovernedSuiteTests(unittest.TestCase):
 
     def test_transitioned_modules_are_tracked_once_with_preserved_execution_properties(self):
         transitioned = {
-            "tests.test_canonical_public_origin": ("real_asgi", "unittest", 19),
-            "tests.test_run_governed_test_suite": ("neutral", "unittest", 77),
-            "tests.test_stage77_custody_evidence": ("neutral", "unittest", 121),
-            "tests.test_stage78b_pathway_output_equivalence": ("neutral", "unittest", 129),
-            "tests.test_stage78e_governed_report_publication_review": ("neutral", "unittest", 132),
-            "tests.test_stage79_governed_report_publication": ("neutral", "unittest", 133),
-            "tests.test_stage80_1_governed_transcripts": ("neutral", "unittest", 134),
-            "tests.test_stage80_1_governed_transcripts_asgi": ("real_asgi", "unittest", 135),
-            "tests.test_stage81_1_governed_impact_revalidation": ("neutral", "unittest", 137),
-            "tests.test_stage81_governed_defect_register": ("neutral", "unittest", 138),
-            "tests.test_stage81_governed_defect_register_admin": ("legacy_fastapi_stub", "unittest", 139),
-            "tests.test_stage81_governed_defect_register_asgi": ("real_asgi", "unittest", 140),
-            "tests.test_stage83_governed_disclosure_register": ("neutral", "unittest", 144),
-            "tests.test_stage83_governed_disclosure_register_asgi": ("real_asgi", "unittest", 145),
-            "tests.test_stage84_governed_retention_register": ("neutral", "unittest", 146),
-            "tests.test_stage84_governed_retention_register_asgi": ("real_asgi", "unittest", 147),
+            "tests.test_canonical_public_origin": ("real_asgi", "unittest", 20),
+            "tests.test_run_governed_test_suite": ("neutral", "unittest", 79),
+            "tests.test_stage77_custody_evidence": ("neutral", "unittest", 123),
+            "tests.test_stage78b_pathway_output_equivalence": ("neutral", "unittest", 131),
+            "tests.test_stage78e_governed_report_publication_review": ("neutral", "unittest", 134),
+            "tests.test_stage79_governed_report_publication": ("neutral", "unittest", 135),
+            "tests.test_stage80_1_governed_transcripts": ("neutral", "unittest", 136),
+            "tests.test_stage80_1_governed_transcripts_asgi": ("real_asgi", "unittest", 137),
+            "tests.test_stage81_1_governed_impact_revalidation": ("neutral", "unittest", 139),
+            "tests.test_stage81_governed_defect_register": ("neutral", "unittest", 140),
+            "tests.test_stage81_governed_defect_register_admin": ("legacy_fastapi_stub", "unittest", 141),
+            "tests.test_stage81_governed_defect_register_asgi": ("real_asgi", "unittest", 142),
+            "tests.test_stage83_governed_disclosure_register": ("neutral", "unittest", 146),
+            "tests.test_stage83_governed_disclosure_register_asgi": ("real_asgi", "unittest", 147),
+            "tests.test_stage84_governed_retention_register": ("neutral", "unittest", 148),
+            "tests.test_stage84_governed_retention_register_asgi": ("real_asgi", "unittest", 149),
         }
         entries = runner.manifest_entries(runner.GOVERNED_TRACKED_MODULES)
-        self.assertEqual(len(entries), 150)
-        self.assertEqual(len({entry.module for entry in entries}), 150)
+        self.assertEqual(len(entries), 152)
+        self.assertEqual(len({entry.module for entry in entries}), 152)
         self.assertEqual(
             {classification: sum(entry.classification == classification for entry in entries)
              for classification in ("real_asgi", "legacy_fastapi_stub", "neutral")},
-            {"real_asgi": 6, "legacy_fastapi_stub": 80, "neutral": 64},
+            {"real_asgi": 6, "legacy_fastapi_stub": 81, "neutral": 65},
         )
+        self.assertEqual(runner.classification_for("tests.test_admin_publication_metadata"), "legacy_fastapi_stub")
+        self.assertEqual(runner.classification_for("tests.test_n07_failure_event_v1"), "neutral")
         self.assertFalse(hasattr(runner, "CANDIDATE_GOVERNED_MODULES"))
         self.assertEqual(runner.EXCLUDED_UNTRACKED_MODULES, frozenset())
         self.assertNotIn(
