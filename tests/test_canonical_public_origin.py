@@ -41,13 +41,14 @@ def _run_generated_consent_controller(*, control: str, storage: dict | None, act
     harness = r'''
 var initialStorage = __STORAGE__;
 var action = __ACTION__;
-function Element(tag) { this.tagName=tag; this.attrs={}; this.children=[]; this.handlers={}; this.hidden=false; this.removed=false; this.onload=null; this.checked=false; }
+function Element(tag) { this.tagName=tag; this.attrs={}; this.children=[]; this.handlers={}; this.hidden=false; this.removed=false; this.onload=null; this.checked=false; this.style={}; }
+Element.prototype.getBoundingClientRect=function(){return {top:500}};
 Element.prototype.setAttribute=function(k,v){this.attrs[k]=String(v)};
 Element.prototype.getAttribute=function(k){return Object.prototype.hasOwnProperty.call(this.attrs,k)?this.attrs[k]:null};
 Element.prototype.addEventListener=function(type,fn){(this.handlers[type]=this.handlers[type]||[]).push(fn)};
 Element.prototype.dispatch=function(type){(this.handlers[type]||[]).slice().forEach(function(fn){fn({target:this})},this)};
 Element.prototype.remove=function(){this.removed=true};
-Element.prototype.focus=function(){};
+Element.prototype.focus=function(){document.activeElement=this};
 Element.prototype.appendChild=function(node){this.children.push(node); return node};
 function descendants(root){var found=[]; (root.children||[]).forEach(function(child){found.push(child); found=found.concat(descendants(child))}); return found}
 function matches(node, selector) { var match=/^([a-z]+)?(?:\[([^=\]]+)(?:="([^"]*)")?\])?$/.exec(selector); if(!match){return false}; return (!match[1]||node.tagName===match[1]) && (!match[2]||node.getAttribute(match[2])!==null) && (!match[3]||node.getAttribute(match[2])===match[3]) && !node.removed }
@@ -60,7 +61,7 @@ document.head.appendChild=function(node){this.children.push(node); if(node.src){
 document.body.appendChild=function(node){this.children.push(node); return node};
 var cookieWrites=[], cookies=["_ga=test","_clck=test"]; Object.defineProperty(document,"cookie",{get:function(){return cookies.join("; ")},set:function(value){cookieWrites.push(value)}});
 var values=initialStorage||{}; var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(values,k)?values[k]:null},setItem:function(k,v){values[k]=String(v)},removeItem:function(k){delete values[k]}};
-var attempts=[]; var reloads=0; var i18n=action==="without-i18n"?null:{TRANSLATIONS:{en:{analytics_preferences:"Privacy preferences",analytics_title:"Optional analytics",analytics_description:"desc",analytics_accept_both:"Accept both",analytics_decline_both:"Decline both",analytics_choose_separately:"Choose separately",analytics_preferences_label:"Preferences",analytics_ga_choice:"GA",analytics_clarity_choice:"Clarity",analytics_save_choices:"Save",analytics_privacy_notice:"Privacy",analytics_clear_preferences:"Clear analytics preferences",analytics_providers_disabled:"Disabled",analytics_provider_disabled:"Currently disabled"}}}; var window={document:document,localStorage:localStorage,location:{hostname:"consent.local",reload:function(){reloads+=1}},dataLayer:[],CDE_I18N:i18n};
+var attempts=[]; var reloads=0; var i18n=action==="without-i18n"?null:{TRANSLATIONS:{en:{analytics_preferences:"Privacy preferences",analytics_title:"Optional analytics",analytics_description:"desc",analytics_accept_both:"Accept both",analytics_decline_both:"Decline both",analytics_choose_separately:"Choose separately",analytics_preferences_label:"Preferences",analytics_close:"Close",analytics_ga_choice:"GA",analytics_clarity_choice:"Clarity",analytics_save_choices:"Save",analytics_privacy_notice:"Privacy",analytics_clear_preferences:"Clear analytics preferences",analytics_providers_disabled:"Disabled",analytics_provider_disabled:"Currently disabled"}}}; var window={innerHeight:800,document:document,localStorage:localStorage,location:{hostname:"consent.local",reload:function(){reloads+=1}},dataLayer:[],CDE_I18N:i18n};
 var location=window.location;
 __SOURCE__
 function click(selector){var node=document.querySelector(selector); if(!node){throw new Error("missing "+selector)} node.dispatch("click"); return node}
@@ -69,8 +70,16 @@ if(action==="clarity-only"){document.querySelector("[data-cde-ga-choice]").check
 if(action==="decline"){click("[data-cde-analytics-decline]")}
 if(action==="dispatch-ready-twice"){(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()});(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()})}
 if(action==="withdraw-ga"){click("[data-cde-clarity-preferences]"); document.querySelector("[data-cde-ga-choice]").checked=false; document.querySelector("[data-cde-clarity-choice]").checked=false; click("[data-cde-analytics-save]"); var pending=document.querySelector("script[data-cde-google-loader=\"1\"]"); if(pending&&pending.onload){pending.onload()}}
+if(action==="dismiss-click"||action==="dismiss-escape"){
+ var opener=document.querySelector("[data-cde-clarity-preferences]")||document.querySelector("[data-cde-analytics-preferences]");
+ if((document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden){opener.dispatch("click")}
+ var ga=document.querySelector("[data-cde-ga-choice]");if(ga){ga.checked=!ga.checked}
+ if(action==="dismiss-click"){click("[data-cde-analytics-close]")}else{(document.handlers.keydown||[]).forEach(function(fn){fn({key:"Escape",preventDefault:function(){}})})}
+ var afterDismiss={hidden:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden,focus:document.activeElement===opener,storage:JSON.stringify(values),reloads:reloads,cookies:cookieWrites.length,attempts:attempts.length};
+ opener.dispatch("click"); var reopenedGa=ga?ga.checked:null;
+}
 if(action==="clear"){click("[data-cde-analytics-preferences]"); click("[data-cde-analytics-clear-preferences]")}
-print(JSON.stringify({attempts:attempts,reloads:reloads,storage:values,google:document.querySelectorAll("script[data-cde-google-loader=\"1\"]").length,clarity:document.querySelectorAll("script[data-cde-clarity-loader=\"1\"]").length,removedGoogle:document.head.children.filter(function(node){return node.getAttribute("data-cde-google-loader")==="1"&&node.removed}).length,removedClarity:document.head.children.filter(function(node){return node.getAttribute("data-cde-clarity-loader")==="1"&&node.removed}).length,cookieWrites:cookieWrites.length,clear:!!document.querySelector("[data-cde-analytics-clear-preferences]"),panelHidden:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden,gaChoiceCount:document.querySelectorAll("[data-cde-ga-choice]").length,clarityChoiceCount:document.querySelectorAll("[data-cde-clarity-choice]").length,preferencesText:(document.querySelector("[data-cde-analytics-preferences]")||{}).textContent||""}));
+print(JSON.stringify({panelMaxHeight:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).style.maxHeight||null,afterDismiss:typeof afterDismiss!=="undefined"?afterDismiss:null,reopenedGa:typeof reopenedGa!=="undefined"?reopenedGa:null,attempts:attempts,reloads:reloads,storage:values,google:document.querySelectorAll("script[data-cde-google-loader=\"1\"]").length,clarity:document.querySelectorAll("script[data-cde-clarity-loader=\"1\"]").length,removedGoogle:document.head.children.filter(function(node){return node.getAttribute("data-cde-google-loader")==="1"&&node.removed}).length,removedClarity:document.head.children.filter(function(node){return node.getAttribute("data-cde-clarity-loader")==="1"&&node.removed}).length,cookieWrites:cookieWrites.length,clear:!!document.querySelector("[data-cde-analytics-clear-preferences]"),panelHidden:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden,gaChoiceCount:document.querySelectorAll("[data-cde-ga-choice]").length,clarityChoiceCount:document.querySelectorAll("[data-cde-clarity-choice]").length,preferencesText:(document.querySelector("[data-cde-analytics-preferences]")||{}).textContent||""}));
 '''.replace("__STORAGE__", json.dumps(storage or {})).replace("__ACTION__", json.dumps(action)).replace("__SOURCE__", source)
     with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
         script.write(harness)
@@ -351,6 +360,31 @@ class CanonicalPublicOriginTests(unittest.TestCase):
         self.assertNotIn("cde_optional_analytics_preferences_v2", cleared["storage"])
         self.assertEqual(cleared["attempts"], [])
         self.assertEqual(cleared["reloads"], 1)
+
+    def test_persistent_entry_has_bounded_intrinsic_presentation(self):
+        for clarity, google in ((True, True), (False, False)):
+            with self.subTest(clarity=clarity, google=google):
+                control = self._controller(clarity=clarity, google=google)
+                self.assertIn("width:max-content", control)
+                self.assertIn("max-width:calc(100vw - 2rem)", control)
+                self.assertIn("overflow-wrap:anywhere", control)
+                self.assertIn(".cde-analytics-entry-button:focus-visible", control)
+                self.assertNotIn("left:1rem;right:1rem;justify-content:space-between", control)
+
+    def test_dismissal_preserves_saved_consent_and_restores_focus(self):
+        existing = {"cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": 4102444800000, "ga": False, "clarity": False})}
+        for clarity, google in ((True, True), (False, False)):
+            for action in ("dismiss-click", "dismiss-escape"):
+                with self.subTest(clarity=clarity, google=google, action=action):
+                    result = _run_generated_consent_controller(control=self._controller(clarity=clarity, google=google), storage=existing, action=action)
+                    state = result["afterDismiss"]
+                    self.assertEqual(result["panelMaxHeight"], "476px")
+                    self.assertTrue(state["hidden"])
+                    self.assertTrue(state["focus"])
+                    self.assertEqual(json.loads(state["storage"]), existing)
+                    self.assertEqual((state["reloads"], state["cookies"], state["attempts"]), (0, 0, 0))
+                    if clarity and google:
+                        self.assertFalse(result["reopenedGa"])
 
     def test_disabled_privacy_entry_is_visible_accessibly_styled_and_distinguishes_saved_preferences(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -816,6 +850,7 @@ class CanonicalPublicOriginTests(unittest.TestCase):
                     "analytics_decline_both",
                     "analytics_preferences",
                     "analytics_preferences_label",
+                    "analytics_close",
                     "analytics_clear_preferences",
                     "analytics_providers_disabled",
                     "analytics_provider_disabled",
