@@ -1,9 +1,11 @@
 import json
 import os
+import subprocess
 import unittest
 import sys
 import tempfile
 import types
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
 
@@ -430,6 +432,54 @@ class PasteJsonAnalysisFlowTests(unittest.TestCase):
             records_source,
         )
         self.assertNotIn('"/api/records/search"', records_source)
+
+
+class StrikeReferenceAccessibilityTests(unittest.TestCase):
+    def test_generated_output_and_adjacent_controls_have_native_labels(self):
+        class Elements(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.nodes = []
+
+            def handle_starttag(self, tag, attrs):
+                self.nodes.append((tag, dict(attrs)))
+
+        parser = Elements()
+        parser.feed(Path("api/static/index.html").read_text(encoding="utf-8"))
+        for element_id, tag in (("strikeTypeSelect", "select"),
+                                ("strikeSequenceInput", "input"),
+                                ("strikeReferencePreview", "output")):
+            nodes = [(name, attrs) for name, attrs in parser.nodes if attrs.get("id") == element_id]
+            labels = [attrs for name, attrs in parser.nodes if name == "label" and attrs.get("for") == element_id]
+            self.assertEqual(len(nodes), 1)
+            self.assertEqual(nodes[0][0], tag)
+            self.assertEqual(len(labels), 1)
+        self.assertIn("display:block", nodes[0][1]["style"].replace(" ", ""))
+
+    def test_preview_uses_existing_reference_format_and_validation(self):
+        shell = Path("/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc")
+        if not shell.exists():
+            self.skipTest("JavaScriptCore shell unavailable")
+        source = Path("api/static/index.html").read_text(encoding="utf-8")
+        functions = source.split("    function buildStrikeReference() {", 1)[1].split(
+            '    strikeTypeSelect.addEventListener("change", updateStrikePreview);', 1)[0]
+        script = '''
+var strikeTypeSelect={value:"hs"}, strikeSequenceInput={value:"7"};
+var strikeReferencePreview={textContent:"",style:{}}, strikeValidationMsg={textContent:"",style:{}};
+function buildStrikeReference() {''' + functions + '''
+updateStrikePreview();
+var good={text:strikeReferencePreview.textContent,display:strikeValidationMsg.style.display};
+strikeSequenceInput.value="1000"; updateStrikePreview();
+print(JSON.stringify({good:good,bad:{text:strikeReferencePreview.textContent,display:strikeValidationMsg.style.display}}));
+'''
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as handle:
+            handle.write(script)
+            handle.flush()
+            run = subprocess.run([str(shell), handle.name], capture_output=True, text=True, check=True)
+        result = json.loads(run.stdout)
+        self.assertRegex(result["good"]["text"], r"^Strike-HS-\d{8}-007$")
+        self.assertEqual(result["good"]["display"], "none")
+        self.assertEqual(result["bad"], {"text": "Invalid sequence", "display": "block"})
 
 
 if __name__ == "__main__":
