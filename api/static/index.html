@@ -1558,7 +1558,10 @@ button.record-btn.copy-ok {
 
     try {
       const savedLang = localStorage.getItem("cde_lang");
-      if (savedLang && TRANSLATIONS[savedLang]) currentLang = savedLang;
+      if (SUPPORTED_RECORD_LANGUAGES.includes(savedLang) && TRANSLATIONS[savedLang]) {
+        currentLang = savedLang;
+        applyTranslations();
+      }
     } catch(e) {}
 
     function switchMode(mode) {

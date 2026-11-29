@@ -68,6 +68,7 @@ function click(selector){var node=document.querySelector(selector); if(!node){th
 if(action==="ga-only"){document.querySelector("[data-cde-ga-choice]").checked=true; document.querySelector("[data-cde-clarity-choice]").checked=false; click("[data-cde-analytics-save]")}
 if(action==="clarity-only"){document.querySelector("[data-cde-ga-choice]").checked=false; document.querySelector("[data-cde-clarity-choice]").checked=true; click("[data-cde-analytics-save]")}
 if(action==="decline"){click("[data-cde-analytics-decline]")}
+if(action==="save-unchanged"){click("[data-cde-clarity-preferences]"); click("[data-cde-analytics-save]")}
 if(action==="dispatch-ready-twice"){(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()});(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()})}
 if(action==="withdraw-ga"){click("[data-cde-clarity-preferences]"); document.querySelector("[data-cde-ga-choice]").checked=false; document.querySelector("[data-cde-clarity-choice]").checked=false; click("[data-cde-analytics-save]"); var pending=document.querySelector("script[data-cde-google-loader=\"1\"]"); if(pending&&pending.onload){pending.onload()}}
 if(action==="dismiss-click"||action==="dismiss-escape"){
@@ -90,7 +91,73 @@ print(JSON.stringify({panelMaxHeight:(document.querySelector("[data-cde-clarity-
     return json.loads(completed.stdout)
 
 
+def _run_language_startup(storage, *, unavailable=False, select=None):
+    """Run the actual home-page language code in a synthetic DOM, not a browser."""
+    shell = _javascript_core()
+    if shell is None:
+        raise unittest.SkipTest("JavaScriptCore shell unavailable")
+    page = Path("api/static/index.html").read_text(encoding="utf-8")
+    translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+    functions = page[page.index("    function t(key)"):page.index("    const describeTabBtn")]
+    startup = page[page.index('    document.querySelectorAll(".lang-btn").forEach(btn => {', page.index('    const describeTabBtn')):page.index("    function switchMode(mode)")]
+    harness = r'''
+var window={}, values=__STORAGE__, events=[], unavailable=__UNAVAILABLE__;
+__TRANSLATIONS__
+var TRANSLATIONS=window.CDE_I18N.TRANSLATIONS, DEV_MODE=false;
+TRANSLATIONS.en.__fallback_test_key__="English fallback";
+let currentLang="en", SUPPORTED_RECORD_LANGUAGES=["en","ga","fr","de","es","pl","ro","uk"], latestReportData=null;
+var langs=SUPPORTED_RECORD_LANGUAGES.map(function(lang){return {dataset:{lang:lang},active:lang==="en",classList:{toggle:function(k,v){this.owner.active=v}},addEventListener:function(k,f){this.click=f}}});
+langs.forEach(function(b){b.classList.owner=b});
+var root={lang:"en"}, text={textContent:TRANSLATIONS.en.hero_lead,getAttribute:function(){return "hero_lead"}}, placeholder={placeholder:"",getAttribute:function(){return "placeholder_what_happened"}};
+var document={getElementById:function(){return root},querySelectorAll:function(q){return q===".lang-btn"?langs:q==="[data-i18n]"?[text]:q==="[data-i18n-placeholder]"?[placeholder]:[]},dispatchEvent:function(e){events.push(e.type)}};
+function CustomEvent(type){this.type=type}
+var localStorage={getItem:function(k){if(unavailable)throw Error("blocked");return values[k]||null},setItem:function(k,v){if(unavailable)throw Error("blocked");values[k]=v}};
+__FUNCTIONS__
+__STARTUP__
+if(__SELECT__){langs.filter(function(b){return b.dataset.lang===__SELECT__})[0].click()}
+print(JSON.stringify({lang:root.lang,active:langs.filter(function(b){return b.active}).map(function(b){return b.dataset.lang}),text:text.textContent,expected:TRANSLATIONS[currentLang].hero_lead,placeholder:placeholder.placeholder,events:events,storage:values,fallback:t("__fallback_test_key__")}));
+'''.replace("__STORAGE__", json.dumps(storage or {})).replace("__UNAVAILABLE__", json.dumps(unavailable)).replace("__TRANSLATIONS__", translations).replace("__FUNCTIONS__", functions).replace("__STARTUP__", startup).replace("__SELECT__", json.dumps(select))
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+        script.write(harness)
+        script.flush()
+        result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+    if result.returncode:
+        raise AssertionError(result.stderr or result.stdout)
+    return json.loads(result.stdout)
+
+
 class CanonicalPublicOriginTests(unittest.TestCase):
+    def test_language_selection_and_refresh_restore_all_supported_languages(self):
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
+            with self.subTest(lang=lang):
+                selected = _run_language_startup({}, select=lang)
+                self.assertEqual(selected["storage"]["cde_lang"], lang)
+                self.assertEqual(selected["events"], ["cde-i18n-applied"])
+                for _ in range(2):
+                    restored = _run_language_startup(selected["storage"])
+                    self.assertEqual((restored["lang"], restored["active"]), (lang, [lang]))
+                    self.assertEqual(restored["text"], restored["expected"])
+                    self.assertTrue(restored["placeholder"])
+                    self.assertEqual(restored["events"], ["cde-i18n-applied"])
+                    self.assertEqual(restored["fallback"], "English fallback")
+
+    def test_language_startup_invalid_absent_or_inaccessible_storage_is_safe(self):
+        for storage, unavailable in (({}, False), ({"cde_lang": "zz"}, False), ({"cde_lang": "toString"}, False), ({"cde_lang": "de"}, True)):
+            with self.subTest(storage=storage, unavailable=unavailable):
+                result = _run_language_startup(storage, unavailable=unavailable)
+                self.assertEqual((result["lang"], result["active"], result["events"]), ("en", ["en"], []))
+
+    def test_language_survives_synthetic_analytics_preference_reload(self):
+        controller = self._controller()
+        for action in ("save-unchanged", "ga-only", "clarity-only", "decline", "withdraw-ga"):
+            with self.subTest(action=action):
+                storage = {"cde_lang": "de", "cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": 4102444800000, "ga": True, "clarity": True})}
+                saved = _run_generated_consent_controller(control=controller, storage=storage, action=action)
+                self.assertEqual(saved["reloads"], 1)
+                restored = _run_language_startup(saved["storage"])
+                self.assertEqual((restored["lang"], restored["active"]), ("de", ["de"]))
+                self.assertEqual(restored["text"], restored["expected"])
+
     def asgi_get(self, path, host, query=b"", method="GET", extra_headers=()):
         from api.main import app
 
