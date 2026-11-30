@@ -127,6 +127,7 @@
       letter-spacing: -0.03em;
     }
 
+    .hero-text p { overflow-wrap: anywhere; }
     .hero-text .lead { margin: 0 0 10px; font-size: 1.25rem; color: var(--accent); }
     .hero-text .sub  { margin: 0 0 10px; color: var(--muted); font-size: 1.05rem; }
     .hero-text .record { margin-top: 24px; color: var(--text); font-size: 0.98rem; }
@@ -161,8 +162,9 @@
       min-height: 680px;
     }
 
-    .panel h2 { margin: 0 0 8px; font-size: 1.4rem; letter-spacing: -0.02em; }
+    .panel h2 { margin: 0 0 8px; font-size: 1.4rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
     .panel p.meta { margin: 0 0 18px; color: var(--muted); font-size: 0.95rem; }
+    .panel p, .panel label, .footer-note { overflow-wrap: anywhere; }
 
     .tabs { display: flex; gap: 10px; margin: 0 0 18px; flex-wrap: wrap; }
 
@@ -178,6 +180,8 @@
     }
 
     .tab-btn.active { background: #e5e7eb; color: #05070b; font-weight: 600; }
+    .tabs button, .controls button, .controls-export button, .strike-attach button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    #publicRecordBtn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
@@ -252,6 +256,8 @@
       flex-wrap: wrap;
     }
 
+    .strike-attach > div { min-width: 0; max-width: 100%; }
+
     .strike-attach input {
       width: auto;
       flex: 1;
@@ -282,6 +288,7 @@
     .output-block { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 
     .output-block h3 {
+      overflow-wrap: anywhere;
       margin: 0 0 10px;
       font-size: 1rem;
       color: var(--accent);
@@ -347,6 +354,8 @@
       color: var(--muted);
     }
 
+    .public-footer-metadata, .public-footer-tagline { overflow-wrap: anywhere; }
+
     .public-footer-copyright { font-size: 0.88rem; }
     .public-footer-metadata { font-size: 0.82rem; }
 
@@ -370,6 +379,7 @@
 
     .public-footer-link {
       font-size: 0.82rem;
+      overflow-wrap: anywhere;
       text-decoration: none;
     }
 
@@ -441,6 +451,8 @@
     .condition-card:hover, .signal-card:hover { border-color: #374151; }
     .condition-card.expanded .condition-detail,
     .signal-card.expanded .signal-detail { display: block; }
+
+    .condition-name, .signal-description { min-width: 0; overflow-wrap: anywhere; }
 
     .condition-name, .signal-title {
       font-size: 0.94rem;
@@ -685,6 +697,9 @@
 
     @media (max-width: 980px) {
       .hero, .grid, .form-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .hero { grid-template-columns: minmax(0, 1fr); }
+      .hero-text { min-width: 0; }
       .panel { min-height: unset; }
       textarea { min-height: 320px; }
       .sidebar { width: 100%; right: -100%; }
@@ -1138,7 +1153,7 @@ button.record-btn.copy-ok {
             </div>
             <div style="display:flex; flex-direction:column; gap:4px;">
               <label for="strikeReferencePreview" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;" data-i18n="ui_generated_reference">Generated reference</label>
-              <output id="strikeReferencePreview" style="display:block; font-family:ui-monospace,monospace; font-size:0.9rem; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:220px; letter-spacing:0.04em;">Strike-LA-20260506-001</output>
+              <output id="strikeReferencePreview" style="display:block; font-family:ui-monospace,monospace; font-size:0.9rem; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:0; max-width:100%; overflow-wrap:anywhere; letter-spacing:0.04em;">Strike-LA-20260506-001</output>
             </div>
             <button class="attach-btn" id="attachStrikeBtn" type="button" disabled data-i18n="btn_attach">Attach to case</button>
           </div>
