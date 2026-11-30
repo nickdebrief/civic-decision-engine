@@ -127,6 +127,253 @@ print(JSON.stringify({lang:root.lang,active:langs.filter(function(b){return b.ac
 
 
 class CanonicalPublicOriginTests(unittest.TestCase):
+    def test_graph_status_lookup_preserves_fallback_and_interpolation(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        source = Path("api/routes/records.py").read_text(encoding="utf-8")
+        match = re.search(r'    function graphText\(key, fallback\) \{.*?\n    \}', source, re.S)
+        self.assertIsNotNone(match)
+        catalog = Path("api/static/translations.js").read_text(encoding="utf-8")
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk", "invalid", "denied"):
+            with self.subTest(language=lang):
+                setup = "var window={}, localStorage={getItem:function(){" + ("throw Error('denied');" if lang == "denied" else "return " + json.dumps(lang) + ";") + "}};\n"
+                with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                    script.write(setup + catalog + "\n" + match.group(0) + "\nprint(JSON.stringify({value:graphText('ui_graph_counts','Conditions: {nodes} · Connections: {edges}').replace('{nodes}','3').replace('{edges}','7'),loading:graphText('ui_graph_data_loading','Loading graph data...')}));")
+                    script.flush()
+                    result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                self.assertIn("3", data["value"])
+                self.assertIn("7", data["value"])
+                self.assertNotIn("{nodes}", data["value"])
+                self.assertTrue(data["loading"])
+
+    def test_mailbox_dynamic_label_lookup_uses_saved_language_and_fallback(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        source = Path("api/routes/documents.py").read_text(encoding="utf-8")
+        match = re.search(r'    function interfaceText\(key, fallback\) \{\{.*?\n    \}\}', source, re.S)
+        self.assertIsNotNone(match)
+        helper = match.group(0).replace("{{", "{").replace("}}", "}")
+        catalog = Path("api/static/translations.js").read_text(encoding="utf-8")
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk", "invalid", "denied"):
+            with self.subTest(language=lang):
+                setup = "var window={}, localStorage={getItem:function(){" + ("throw Error('denied');" if lang == "denied" else "return " + json.dumps(lang) + ";") + "}};\n"
+                with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                    script.write(setup + catalog + "\n" + helper + "\nprint(JSON.stringify({value:interfaceText('ui_open_message','Open message'), expected:window.CDE_I18N.TRANSLATIONS[" + json.dumps(lang if lang not in ("invalid", "denied") else "en") + "].ui_open_message}));")
+                    script.flush()
+                    result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["value"], data["expected"])
+
+    def test_public_route_static_translation_keys_exist_in_every_language(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write("var window={};\n" + translations + "\nprint(JSON.stringify(window.CDE_I18N.TRANSLATIONS));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        catalogs = json.loads(result.stdout)
+        paths = ("archive", "associations", "collections", "documents", "records", "traceability", "transmissions")
+        keys = set()
+        for name in paths:
+            source = Path("api/routes", name + ".py").read_text(encoding="utf-8")
+            keys.update(re.findall(r'data-cde-public-(?:i18n|aria|placeholder)="(ui_[a-z0-9_]+)"', source))
+        privacy = Path("api/static/privacy.html").read_text(encoding="utf-8")
+        keys.update(re.findall(r'data-cde-public-(?:i18n|aria|placeholder)="(ui_[a-z0-9_]+)"', privacy))
+        self.assertGreater(len(keys), 0)
+        for language, catalog in catalogs.items():
+            with self.subTest(language=language):
+                self.assertEqual([key for key in sorted(keys) if not catalog.get(key)], [])
+
+    def test_archive_action_translation_preserves_source_title(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
+            with self.subTest(lang=lang):
+                setup = r'''var window={}, action={textContent:'Original',lang:'',attrs:{'data-cde-archive-action':'ui_open_record','data-cde-archive-title':'Original <evidence> & title'},getAttribute:function(k){return this.attrs[k]},setAttribute:function(k,v){this.attrs[k]=v}};
+var document={readyState:'complete',documentElement:{lang:'en'},querySelectorAll:function(s){return s==='[data-cde-archive-action]'?[action]:[]}};
+var localStorage={getItem:function(){return LANGUAGE}};
+'''.replace("LANGUAGE", json.dumps(lang))
+                with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                    script.write(setup + translations + "\nprint(JSON.stringify({action:action,expected:window.CDE_I18N.TRANSLATIONS[" + json.dumps(lang) + "].ui_open_record}));")
+                    script.flush()
+                    result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["action"]["textContent"], data["expected"])
+                self.assertEqual(data["action"]["attrs"]["aria-label"], data["expected"] + ": Original <evidence> & title")
+
+    def test_shared_public_navigation_uses_saved_language_without_translating_evidence(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk", "invalid"):
+            with self.subTest(lang=lang):
+                setup = r"""var window={}, record={textContent:'Original evidence'}, link={textContent:'Records',lang:'',getAttribute:function(){return '/records'}};
+var heading={textContent:'Public Document Library',lang:'',getAttribute:function(){return 'ui_nav_documents'}};
+var nav={setAttribute:function(){},querySelectorAll:function(){return [link]}};
+var document={readyState:'complete',documentElement:{lang:'en'},querySelectorAll:function(s){return (s==='.public-primary-navigation'||s==='.public-primary-navigation, .public-footer-links')?[nav]:s==='[data-cde-public-i18n]'?[heading]:[]}};
+var localStorage={getItem:function(){return LANGUAGE}};
+""".replace("LANGUAGE", json.dumps(lang))
+                script_text = setup + translations + "\nprint(JSON.stringify({link:link,heading:heading,record:record,documentLang:document.documentElement.lang,catalog:window.CDE_I18N.TRANSLATIONS}));"
+                with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+                    script.write(script_text)
+                    script.flush()
+                    result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                data = json.loads(result.stdout)
+                expected = lang if lang != "invalid" else "en"
+                self.assertEqual(data["link"]["textContent"], data["catalog"][expected]["ui_nav_records"])
+                self.assertEqual(data["heading"]["textContent"], data["catalog"][expected]["ui_nav_documents"])
+                self.assertEqual(data["link"]["lang"], expected)
+                self.assertEqual(data["record"]["textContent"], "Original evidence")
+                self.assertEqual(data["documentLang"], "en")
+
+    def test_breadcrumb_localization_preserves_record_text_and_language(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, record={textContent:'Untranslated source title'}, list={lang:'',hasAttribute:function(){return false}};
+var home={textContent:'Home',lang:'',getAttribute:function(){return '/'}};
+var crumb={lang:'',closest:function(){return {getAttribute:function(){return 'en'}}},querySelector:function(){return list},querySelectorAll:function(){return [home]},setAttribute:function(k,v){this[k]=v}};
+var document={readyState:'complete',documentElement:{lang:'en'},querySelectorAll:function(s){return s==='.public-breadcrumbs'?[crumb]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify({record:record,list:list,home:home,crumb:crumb}));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        value = json.loads(result.stdout)
+        self.assertEqual(value["record"]["textContent"], "Untranslated source title")
+        self.assertEqual(value["list"]["lang"], "en")
+        self.assertEqual(value["home"]["textContent"], "Startseite")
+        self.assertEqual(value["crumb"]["lang"], "de")
+
+    def test_localized_document_count_preserves_numeric_value(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, count={textContent:'3 published documents.',lang:'',getAttribute:function(k){return k==='data-cde-public-count'?'3':null}};
+var document={readyState:'complete',querySelectorAll:function(s){return s==='[data-cde-public-count]'?[count]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify(count));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["textContent"], "Veröffentlichte Dokumente: 3")
+
+    def test_localized_record_range_preserves_numbers(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, range={textContent:'Showing 1–10 of 42 records',lang:'',getAttribute:function(k){return {'data-start':'1','data-end':'10','data-total':'42'}[k]}};
+var document={readyState:'complete',querySelectorAll:function(s){return s==='[data-cde-public-range]'?[range]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify(range));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["textContent"], "Datensätze 1–10 von 42")
+
+    def test_localized_pagination_preserves_page_numbers(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, page={textContent:'Page 2 of 12',lang:'',getAttribute:function(k){return {'data-cde-page-current':'2','data-cde-page-total':'12'}[k]},hasAttribute:function(k){return k==='data-cde-page-full'}};
+var document={readyState:'complete',querySelectorAll:function(s){return s==='[data-cde-page-current]'?[page]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify(page));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["textContent"], "Seite 2 von 12")
+
+    def test_record_institution_labels_preserve_codes_and_unknown_values(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, known={textContent:'Local Authority',lang:'',getAttribute:function(k){return {'data-cde-institution-code':'LA','data-cde-institution-mode':'label'}[k]}}, unknown={textContent:'Unchanged synthetic value',lang:'',getAttribute:function(k){return {'data-cde-institution-code':'XX','data-cde-institution-mode':'label'}[k]}};
+var document={readyState:'complete',querySelectorAll:function(s){return s==='[data-cde-institution-code]'?[known,unknown]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify({known:known,unknown:unknown}));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = json.loads(result.stdout)
+        self.assertEqual(values["known"]["textContent"], "Kommunalbehörde")
+        self.assertEqual(values["unknown"]["textContent"], "Unchanged synthetic value")
+
+    def test_public_index_translation_works_without_shared_navigation(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        setup = r"""var window={}, item={textContent:'Search',lang:'',getAttribute:function(){return 'ui_search'}};
+var document={readyState:'complete',querySelectorAll:function(s){return s==='[data-cde-public-i18n]'?[item]:[]}};
+var localStorage={getItem:function(){return 'de'}};
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(setup + translations + "\nprint(JSON.stringify(item));")
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["textContent"], "Suchen")
+
+    def test_public_interface_translation_bindings_exist_in_all_languages(self):
+        shell = _javascript_core()
+        if shell is None:
+            raise unittest.SkipTest("JavaScriptCore shell unavailable")
+        page = Path("api/static/index.html").read_text(encoding="utf-8")
+        translations = Path("api/static/translations.js").read_text(encoding="utf-8")
+        keys = ("ui_nav_archive", "ui_nav_records", "ui_nav_conditions", "ui_nav_patterns", "ui_nav_stats", "ui_nav_graph", "ui_nav_api_docs", "ui_nav_documents", "ui_nav_transmissions", "ui_institution_type", "ui_sequence_number", "ui_generated_reference", "ui_administration", "ui_institution_la", "ui_institution_hs", "ui_institution_fs", "ui_institution_le", "ui_institution_lg", "ui_institution_ed", "ui_institution_ho", "ui_institution_pl", "ui_institution_gv", "ui_institution_ot")
+        for key in keys:
+            self.assertEqual(page.count('data-i18n="' + key + '"'), 1, key)
+        script_text = "var window={};\n" + translations + "\nprint(JSON.stringify(window.CDE_I18N.TRANSLATIONS));"
+        with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
+            script.write(script_text)
+            script.flush()
+            result = subprocess.run([shell, script.name], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        catalogs = json.loads(result.stdout)
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
+            for key in keys:
+                with self.subTest(lang=lang, key=key):
+                    self.assertTrue(catalogs[lang].get(key, "").strip())
+        ui_keys = [key for key in catalogs["en"] if key.startswith("ui_")]
+        for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
+            for key in ui_keys:
+                with self.subTest(lang=lang, key=key):
+                    self.assertTrue(catalogs[lang].get(key, "").strip())
+                    self.assertEqual(sorted(re.findall(r"\{[A-Za-z_]+\}", catalogs[lang][key])), sorted(re.findall(r"\{[A-Za-z_]+\}", catalogs["en"][key])))
+        for code in ("LA", "HS", "FS", "LE", "LG", "ED", "HO", "PL", "GV", "OT"):
+            self.assertIn('<option value="' + code + '" data-i18n="ui_institution_' + code.lower() + '"', page)
+        self.assertIn('<output id="strikeReferencePreview"', page)
+        self.assertIn('for="strikeReferencePreview"', page)
+
     def test_language_selection_and_refresh_restore_all_supported_languages(self):
         for lang in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
             with self.subTest(lang=lang):

@@ -173,6 +173,17 @@ class PublicTraceabilityMapTests(unittest.TestCase):
         self.assertIn("does not own, contain, or absorb", content)
         self.assertIn("Open Collection", content)
 
+    def test_filter_labels_and_fixed_prompts_have_translation_bindings(self):
+        content = self.page()
+        for key, name in (("ui_search", "search"), ("ui_canonical_record", "record"),
+                          ("ui_published_document", "document"), ("ui_relationship_type", "relationship_type"),
+                          ("ui_collection", "collection"), ("ui_institution_source", "institution"),
+                          ("ui_media_type", "media"), ("ui_publication_year", "year"),
+                          ("ui_document_year", "document_year"), ("ui_sort", "sort"), ("ui_page_size", "page_size")):
+            self.assertRegex(content, rf'<label><span data-cde-public-i18n="{key}">[^<]+</span><(?:input|select) name="{name}"')
+        for key in ("ui_trace_any_record", "ui_trace_any_document", "ui_any_relationship", "ui_any_collection", "ui_any_institution_source", "ui_any_media_type", "ui_any_publication_year", "ui_any_document_year", "ui_sort_order"):
+            self.assertIn(f'<option value="" data-cde-public-i18n="{key}">', content)
+
     def test_filters_active_summary_counts_and_pagination(self):
         content = self.page(
             search="woodstock",
@@ -184,7 +195,7 @@ class PublicTraceabilityMapTests(unittest.TestCase):
         self.assertIn("<strong>Canonical Record:</strong> CMP-MC-20191202-001", content)
         self.assertIn("<strong>Relationship type:</strong> Source document", content)
         self.assertIn("<strong>Media type:</strong> Spreadsheet", content)
-        self.assertIn("<strong>Page:</strong> 1 of 1", content)
+        self.assertIn('<strong data-cde-public-i18n="ui_page_colon">Page:</strong> <span data-cde-page-current="1" data-cde-page-total="1">1 of 1</span>', content)
         self.assertIn('value="10" selected', content)
         self.assertIn("page_size%3D10", content)
         self.assertIn('value="source_document" selected', content)

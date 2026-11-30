@@ -186,7 +186,10 @@ class AttachmentReadOnlyUITests(unittest.TestCase):
 
         content = self.verify_html()
 
-        self.assertIn("<h2 class=\"section-title\">Attachments</h2>", content)
+        self.assertIn('<h2 class="section-title" data-cde-public-i18n="ui_attachments">Attachments</h2>', content)
+        self.assertIn('<td data-cde-public-i18n="ui_filename">Filename</td>', content)
+        self.assertIn('<td data-cde-public-i18n="ui_sha256_hash">SHA-256 hash</td>', content)
+        self.assertIn('<td data-cde-public-i18n="ui_redaction_status">Redaction status</td>', content)
         self.assertIn("Attachments are referenced evidence artifacts.", content)
         self.assertIn("Attachment hashes are independent of canonical record hashes.", content)
         self.assertIn("Attachments do not alter the canonical record verification hash.", content)

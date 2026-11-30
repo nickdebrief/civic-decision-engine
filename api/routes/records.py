@@ -415,9 +415,9 @@ def render_public_attachments_section(attachments: list[dict]) -> str:
     if not attachments:
         return f"""
     <section class="section attachment-section">
-      <h2 class="section-title">Attachments</h2>
+      <h2 class="section-title" data-cde-public-i18n="ui_attachments">Attachments</h2>
       <p class="attachment-note">{intro}</p>
-      <p class="attachment-empty">No public attachments are listed for this record.</p>
+      <p class="attachment-empty" data-cde-public-i18n="ui_no_attachments">No public attachments are listed for this record.</p>
     </section>"""
 
     attachment_cards = []
@@ -442,9 +442,11 @@ def render_public_attachments_section(attachments: list[dict]) -> str:
             ("Uploaded at", attachment.get("uploaded_at")),
             ("Download status", download_status),
         )
+        attachment_label_keys = {"Title": "ui_title", "Description": "ui_description", "Filename": "ui_filename", "Document date": "ui_document_date", "Content type": "ui_media_type", "File size": "ui_byte_size", "Source label": "ui_source_label", "SHA-256 hash": "ui_sha256_hash", "Visibility": "ui_visibility", "Redaction status": "ui_redaction_status", "Document date precision": "ui_date_precision", "Uploaded at": "ui_uploaded_at", "Download status": "ui_download_status"}
         metadata_rows = "".join(
             "<tr>"
-            f"<td>{escape(label)}</td>"
+            + (f'<td data-cde-public-i18n="{attachment_label_keys[label]}">' if label in attachment_label_keys else "<td>")
+            + f"{escape(label)}</td>"
             f"<td>{escape(str(value)) if value not in (None, '') else '—'}</td>"
             "</tr>"
             for label, value in rows
@@ -460,7 +462,7 @@ def render_public_attachments_section(attachments: list[dict]) -> str:
 
     return f"""
     <section class="section attachment-section">
-      <h2 class="section-title">Attachments</h2>
+      <h2 class="section-title" data-cde-public-i18n="ui_attachments">Attachments</h2>
       <p class="attachment-note">{intro}</p>
       {''.join(attachment_cards)}
     </section>"""
@@ -510,7 +512,7 @@ def render_public_evidence_manifest_page(reference: str, attachments: list[dict]
                     for rel in relationships
                 ) + "</ul>"
             else:
-                relationship_html = "<p>No active evidence relationships listed.</p>"
+                relationship_html = '<p data-cde-public-i18n="ui_no_evidence_relationships">No active evidence relationships listed.</p>'
 
             rows = (
                 ("Title", attachment.get("title")),
@@ -542,7 +544,7 @@ def render_public_evidence_manifest_page(reference: str, attachments: list[dict]
           <tbody>{metadata_rows}</tbody>
         </table>
         <section class="relationships">
-          <h3>Active evidence relationships</h3>
+          <h3 data-cde-public-i18n="ui_active_evidence_relationships">Active evidence relationships</h3>
           {relationship_html}
         </section>
       </article>"""
@@ -621,7 +623,7 @@ def render_public_evidence_manifest_page(reference: str, attachments: list[dict]
 </head>
 <body>
   <main>
-    <h1>Public Evidence Manifest</h1>
+    <h1 data-cde-public-i18n="ui_public_evidence_manifest">Public Evidence Manifest</h1>
     <p>Record reference: <strong>{safe_reference}</strong></p>
     <p class="notice">{escape(notice)}</p>
     {attachments_html}
@@ -1023,16 +1025,18 @@ async def records_index(
                 if record_type:
                     href += f"&record_type={record_type}"
                 cls = "pill"
-            return f'<a href="{escape(href)}" class="{cls}">{escape(label)}</a>'
+            translated_codes = {"LA", "HS", "FS", "LE", "ED", "HO", "PL", "GV", "OT"}
+            binding = f' data-cde-institution-code="{value}" data-cde-institution-mode="full"' if param == "institution" and value in translated_codes else ""
+            return f'<a href="{escape(href)}" class="{cls}"{binding}>{escape(label)}</a>'
 
-        traj_pills = '<a href="/records{}" class="pill {}">All</a>'.format(
+        traj_pills = '<a href="/records{}" class="pill {}" data-cde-public-i18n="ui_all">All</a>'.format(
             f"?institution={institution}" if institution else "",
             "pill-active" if not trajectory else "",
         )
         for t in trajectories:
             traj_pills += filter_pill(t, "trajectory", t, trajectory)
 
-        inst_pills = '<a href="/records{}" class="pill {}">All</a>'.format(
+        inst_pills = '<a href="/records{}" class="pill {}" data-cde-public-i18n="ui_all">All</a>'.format(
             f"?trajectory={trajectory}" if trajectory else "",
             "pill-active" if not institution else "",
         )
@@ -1042,7 +1046,7 @@ async def records_index(
                 f"{code} — {label}", "institution", code, institution
             )
 
-        type_pills = '<a href="/records{}" class="pill {}">All</a>'.format(
+        type_pills = '<a href="/records{}" class="pill {}" data-cde-public-i18n="ui_all">All</a>'.format(
             f"?trajectory={trajectory}" if trajectory else "",
             "pill-active" if not record_type else "",
         )
@@ -1064,13 +1068,15 @@ async def records_index(
         # Build record rows
         rows_html = ""
         if not records:
-            rows_html = '<tr><td colspan="6" class="empty-state">No records match the current filters.</td></tr>'
+            rows_html = '<tr><td colspan="6" class="empty-state" data-cde-public-i18n="ui_no_records">No records match the current filters.</td></tr>'
         else:
             for rec in records:
                 conditions = json.loads(rec["conditions_json"] or "[]")
                 cond_text = ", ".join(conditions) if conditions else "—"
                 inst_code = extract_institution_type(rec["reference"])
                 inst_label = INSTITUTION_LABELS.get(inst_code, inst_code)
+                translated_codes = {"LA", "HS", "FS", "LE", "ED", "HO", "PL", "GV", "OT"}
+                inst_binding = f' data-cde-institution-code="{inst_code}" data-cde-institution-mode="label"' if inst_code in translated_codes else ""
                 type_label = record_type_label(rec["record_type"])
                 title_line = str(rec["record_title"] or "").strip()
                 institution_line = str(rec["institution"] or "").strip()
@@ -1095,7 +1101,7 @@ async def records_index(
                     {detail_html}
                   </td>
                   <td class="col-type">{escape(type_label)}</td>
-                  <td class="col-inst">{escape(inst_label)}</td>
+                  <td class="col-inst"{inst_binding}>{escape(inst_label)}</td>
                   <td class="col-traj">{escape(rec['trajectory'] or '—')}</td>
                   <td class="col-cond">{escape(cond_text)}</td>
                   <td class="col-date">{escape(exported)}</td>
@@ -1105,17 +1111,17 @@ async def records_index(
         if trajectory or institution or search or record_type:
             parts = []
             if trajectory:
-                parts.append(f"Trajectory: {escape(trajectory)}")
+                parts.append(f'<span data-cde-public-i18n="record_trajectory">Trajectory</span>: {escape(trajectory)}')
             if institution:
                 parts.append(
-                    f"Institution: {escape(INSTITUTION_LABELS.get(institution.upper(), institution))}"
+                    f'<span data-cde-public-i18n="ui_institution">Institution</span>: {escape(INSTITUTION_LABELS.get(institution.upper(), institution))}'
                 )
             if search:
-                parts.append(f"Search: {escape(search)}")
+                parts.append(f'<span data-cde-public-i18n="ui_search">Search</span>: {escape(search)}')
             if record_type:
-                parts.append(f"Record type: {escape(record_type_label(record_type))}")
+                parts.append(f'<span data-cde-public-i18n="ui_record_type">Record type</span>: {escape(record_type_label(record_type))}')
             active_filter_note = (
-                f'<p class="filter-note">Filtered by — {" · ".join(parts)}</p>'
+                f'<p class="filter-note"><span data-cde-public-i18n="ui_filtered_by">Filtered by —</span> {" · ".join(parts)}</p>'
             )
         # Build search form
         filter_base = ""
@@ -1148,18 +1154,18 @@ async def records_index(
         pagination_html = ""
         if total_count > PER_PAGE:
             prev_btn = (
-                f'<a href="{escape(prev_url)}" class="page-btn">← Previous</a>'
+                f'<a href="{escape(prev_url)}" class="page-btn" data-cde-public-i18n="ui_previous">← Previous</a>'
                 if prev_url
-                else '<span class="page-btn page-btn-disabled">← Previous</span>'
+                else '<span class="page-btn page-btn-disabled" data-cde-public-i18n="ui_previous">← Previous</span>'
             )
             next_btn = (
-                f'<a href="{escape(next_url)}" class="page-btn">Next →</a>'
+                f'<a href="{escape(next_url)}" class="page-btn" data-cde-public-i18n="ui_next">Next →</a>'
                 if next_url
-                else '<span class="page-btn page-btn-disabled">Next →</span>'
+                else '<span class="page-btn page-btn-disabled" data-cde-public-i18n="ui_next">Next →</span>'
             )
             pagination_html = f"""
             <div class="pagination">
-              <span class="page-info">Showing {page_start}–{page_end} of {total_count} records</span>
+              <span class="page-info" data-cde-public-range data-start="{page_start}" data-end="{page_end}" data-total="{total_count}">Showing {page_start}–{page_end} of {total_count} records</span>
               <div class="page-controls">
                 {prev_btn}
                 {next_btn}
@@ -1176,7 +1182,7 @@ async def records_index(
         )
 
         clear_link = (
-            f'<a href="{clear_search_url or "/records"}" class="search-clear">Clear</a>'
+            f'<a href="{clear_search_url or "/records"}" class="search-clear" data-cde-public-i18n="ui_clear">Clear</a>'
             if search
             else ""
         )
@@ -1190,10 +1196,10 @@ async def records_index(
               type="text"
               name="search"
               value="{escape(search) if search else ""}"
-              placeholder="Search by reference, type, finding, state, trajectory, or condition..."
+              placeholder="Search by reference, type, finding, state, trajectory, or condition..." data-cde-public-placeholder="ui_records_search_hint"
               autocomplete="off"
             >
-            <button class="search-btn" type="submit">Search</button>
+            <button class="search-btn" type="submit" data-cde-public-i18n="ui_search">Search</button>
             {clear_link}
           </form>
         </div>"""
@@ -1203,6 +1209,7 @@ async def records_index(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Public Record Index — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/records">
   <meta name="description" content="Public record index for the Civic Decision Engine. Verified civic records with structured references, conditions, and trajectories.">
@@ -1360,6 +1367,7 @@ async def records_index(
       text-align: left;
       font-weight: normal;
     }}
+    .records-table th[data-cde-public-i18n] {{ overflow-wrap: anywhere; }}
     .records-table tbody tr {{
     border-bottom: 1px solid #f0ede8;
     }}
@@ -1528,6 +1536,8 @@ async def records_index(
       background: #f8f7f4;
       color: #1a1a1a;
       width: 280px;
+      min-width: 0;
+      max-width: 100%;
       outline: none;
       transition: border-color 0.15s;
     }}
@@ -1574,15 +1584,15 @@ async def records_index(
     <div>
       <div class="doc-engine">Civic Decision Engine</div>
       <div class="doc-nav" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
-        <a href="/api/docs" style="font-family:ui-monospace,monospace;font-size:0.68rem;color:#888;text-decoration:none;border-bottom:1px solid #ddd;width:fit-content;">API documentation</a>
-        <a href="/stats" style="font-family:ui-monospace,monospace;font-size:0.68rem;color:#888;text-decoration:none;border-bottom:1px solid #ddd;width:fit-content;">Archive statistics</a>
-        <a href="/patterns">Condition patterns</a>
-        <a href="/graph">Interactive graph</a>
+        <a href="/api/docs" style="font-family:ui-monospace,monospace;font-size:0.68rem;color:#888;text-decoration:none;border-bottom:1px solid #ddd;width:fit-content;" data-cde-public-i18n="ui_api_documentation">API documentation</a>
+        <a href="/stats" style="font-family:ui-monospace,monospace;font-size:0.68rem;color:#888;text-decoration:none;border-bottom:1px solid #ddd;width:fit-content;" data-cde-public-i18n="ui_archive_statistics">Archive statistics</a>
+        <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+        <a href="/graph" data-cde-public-i18n="ui_interactive_graph">Interactive graph</a>
       </div>
 </div>
       <div>
-        <div class="doc-title">Public Record Index</div>
-        <div class="doc-count">{total} record{"s" if total != 1 else ""}</div>
+        <div class="doc-title" data-cde-public-i18n="public_record_index">Public Record Index</div>
+        <div class="doc-count" data-cde-public-count="{total}" data-cde-public-count-key="ui_records_count">{total} record{"s" if total != 1 else ""}</div>
       </div>
       
       <div class="doc-mark" aria-label="Civic Decision Engine v13.0">
@@ -1604,11 +1614,11 @@ async def records_index(
     {search_form_html}
 
     <div class="filter-section">
-      <p class="filter-label">Trajectory</p>
+      <p class="filter-label" data-cde-public-i18n="record_trajectory">Trajectory</p>
       <div class="pill-group">{traj_pills}</div>
-      <p class="filter-label">Record type</p>
+      <p class="filter-label" data-cde-public-i18n="ui_record_type">Record type</p>
       <div class="pill-group">{type_pills}</div>
-      <p class="filter-label">Institution type</p>
+      <p class="filter-label" data-cde-public-i18n="ui_institution_type">Institution type</p>
       <div class="pill-group">{inst_pills}</div>
     </div>
 
@@ -1617,12 +1627,12 @@ async def records_index(
     <table class="records-table">
       <thead>
         <tr>
-          <th>Reference</th>
-          <th>Type</th>
-          <th>Institution</th>
-          <th>Trajectory</th>
-          <th>Conditions</th>
-          <th>Exported</th>
+          <th data-cde-public-i18n="record_reference">Reference</th>
+          <th data-cde-public-i18n="ui_type">Type</th>
+          <th data-cde-public-i18n="ui_institution">Institution</th>
+          <th data-cde-public-i18n="record_trajectory">Trajectory</th>
+          <th data-cde-public-i18n="record_conditions">Conditions</th>
+          <th data-cde-public-i18n="ui_exported">Exported</th>
         </tr>
       </thead>
       <tbody>{rows_html}</tbody>
@@ -1631,7 +1641,7 @@ async def records_index(
     {pagination_html}
 
     <footer class="doc-footer">
-      <div class="footer-tagline">The record does not argue.</div>
+      <div class="footer-tagline" data-cde-public-i18n="hero_record">The record does not argue.</div>
 
       <div class="footer-note">
         Public records are generated by the Civic Decision Engine and stored
@@ -1846,6 +1856,7 @@ async def api_docs():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Public API Documentation — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/api/docs">
   <meta name="description" content="Public API documentation for the Civic Decision Engine. Machine-readable access to verified civic records, conditions, and archive statistics.">
@@ -2228,11 +2239,11 @@ async def api_docs():
     <header class="doc-header">
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
-        <a href="/records" class="doc-index-link">← Public record index</a>
-        &nbsp; <a href="/stats" class="doc-index-link" style="margin-top:4px;display:inline-block;">Archive statistics</a> 
+        <a href="/records" class="doc-index-link" data-cde-public-i18n="ui_back_records_arrow">← Public record index</a>
+        &nbsp; <a href="/stats" class="doc-index-link" style="margin-top:4px;display:inline-block;" data-cde-public-i18n="ui_archive_statistics">Archive statistics</a>
       </div>
       <div>
-        <div class="doc-title">Public API Documentation</div>
+        <div class="doc-title" data-cde-public-i18n="ui_public_api_docs_title">Public API Documentation</div>
         <div class="doc-subtitle">Machine-readable civic record access</div>
       </div>
        <div class="doc-mark" aria-label="Civic Decision Engine v13.0">
@@ -2251,20 +2262,20 @@ async def api_docs():
       </div>
     </header>
 
-    <h2>Overview</h2>
+    <h2 data-cde-public-i18n="ui_overview">Overview</h2>
     <p>The Civic Decision Engine exposes a public read API for accessing verified civic records. These endpoints allow journalists, researchers, advocacy organisations, and automated systems to retrieve, verify, and archive structured civic evidence programmatically.</p>
-    <p>All endpoints return JSON. All records exposed through this API are the same records accessible via the public verification pages — this is not a separate dataset.</p>
+    <p data-cde-public-i18n="ui_api_same_records">All endpoints return JSON. All records exposed through this API are the same records accessible via the public verification pages — this is not a separate dataset.</p>
 
-    <h2>Authentication</h2>
+    <h2 data-cde-public-i18n="ui_authentication">Authentication</h2>
     <p>No authentication is required for the read-only endpoints documented here. These records are intentionally public — they are generated and published by consent at the point of export. Write operations (record creation, superseding) are not exposed through this API.</p>
 
-    <h2>Base URL</h2>
+    <h2 data-cde-public-i18n="ui_base_url">Base URL</h2>
     <div class="code-block">{CANONICAL_PUBLIC_ORIGIN}</div>
 
 
 
-    <h2>Canonical Reference Format</h2>
-    <p>Every public record carries a structured reference that encodes its origin. The format is:</p>
+    <h2 data-cde-public-i18n="ui_canonical_reference_format">Canonical Reference Format</h2>
+    <p data-cde-public-i18n="ui_reference_format_intro">Every public record carries a structured reference that encodes its origin. The format is:</p>
     <div class="ref-anatomy">
       <div class="ref-example">Strike-LA-20260508-001</div>
       <div class="ref-parts">
@@ -2291,18 +2302,18 @@ async def api_docs():
       <p style="margin:0; font-size:0.78rem; color:#666;">References are case-sensitive. Institution type codes are always two uppercase letters. Sequence numbers are zero-padded to three digits. The same reference may have multiple versions — the API always returns the latest unless version history is requested via <code>?full=true</code>.</p>
     </div>
 
-    <h2>Endpoints</h2>
+    <h2 data-cde-public-i18n="ui_endpoints">Endpoints</h2>
 
-    <h3>Retrieve a single record</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_record">Retrieve a single record</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/verify/{reference}</span>
     </div>
-    <p>Returns the latest version of a public record by its structured reference. The minimal response includes the fields necessary to verify, cite, and archive the record.</p>
+    <p data-cde-public-i18n="ui_api_record_description">Returns the latest version of a public record by its structured reference. The minimal response includes the fields necessary to verify, cite, and archive the record.</p>
 
     <table class="param-table">
       <thead>
-        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><th data-cde-public-i18n="ui_parameter">Parameter</th><th data-cde-public-i18n="ui_type">Type</th><th data-cde-public-i18n="ui_description">Description</th></tr>
       </thead>
       <tbody>
         <tr>
@@ -2318,7 +2329,7 @@ async def api_docs():
       </tbody>
     </table>
 
-    <p>Minimal response (default):</p>
+    <p data-cde-public-i18n="ui_minimal_response">Minimal response (default):</p>
     <div class="code-block">{
   "reference": "Strike-LA-20260508-001",
   "finding": "The sequence has transitioned into escalation.\\n\\nEarlier delay has developed into escalation without response.",
@@ -2351,7 +2362,7 @@ async def api_docs():
     <div class="curl-label">Example request</div>
     <div class="curl-block">curl {CANONICAL_PUBLIC_ORIGIN}/api/verify/Strike-LA-20260508-001</div>
 
-    <h3>Retrieve archive statistics</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_stats">Retrieve archive statistics</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/stats</span>
@@ -2387,7 +2398,7 @@ async def api_docs():
         <div class="curl-label">Example request</div>
         <div class="curl-block">curl {CANONICAL_PUBLIC_ORIGIN}/api/stats</div>
 
-    <h3>Retrieve the record index</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_index">Retrieve the record index</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/records</span>
@@ -2396,7 +2407,7 @@ async def api_docs():
 
     <table class="param-table">
       <thead>
-        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+        <tr><th data-cde-public-i18n="ui_parameter">Parameter</th><th data-cde-public-i18n="ui_type">Type</th><th data-cde-public-i18n="ui_description">Description</th></tr>
       </thead>
       <tbody>
         <tr>
@@ -2466,7 +2477,7 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?institution=LA&limit=10
 
 curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
 
-    <h3>Retrieve the condition registry</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_conditions">Retrieve the condition registry</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/conditions</span>
@@ -2476,17 +2487,17 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
     <div class="curl-label">Example request</div>
     <div class="curl-block">curl {CANONICAL_PUBLIC_ORIGIN}/api/conditions</div>
 
-    <h3>Retrieve the condition relationship map</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_condition_map">Retrieve the condition relationship map</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/conditions/map</span>
     </div>
-    <p>Returns declared condition relationships together with archive-derived co-occurrence and condition-emergence summaries.</p>
+    <p data-cde-public-i18n="ui_api_condition_map_description">Returns declared condition relationships together with archive-derived co-occurrence and condition-emergence summaries.</p>
 
     <div class="curl-label">Example request</div>
     <div class="curl-block">curl {CANONICAL_PUBLIC_ORIGIN}/api/conditions/map</div>
 
-    <h3>Retrieve the condition graph</h3>
+    <h3 data-cde-public-i18n="ui_retrieve_graph">Retrieve the condition graph</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/api/graph</span>
@@ -2496,7 +2507,7 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
     <div class="curl-label">Example request</div>
     <div class="curl-block">curl {CANONICAL_PUBLIC_ORIGIN}/api/graph?institution=LA&amp;trajectory=Deteriorating</div>
 
-    <h3>Download verification manifest</h3>
+    <h3 data-cde-public-i18n="ui_download_verification_manifest_short">Download verification manifest</h3>
     <div class="endpoint">
       <span class="method">GET</span>
       <span class="path">/verify/{reference}/manifest</span>
@@ -2538,15 +2549,15 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
     <div class="curl-label">Example request</div>
     <div class="curl-block">curl -O {CANONICAL_PUBLIC_ORIGIN}/verify/Strike-LA-20260508-001/manifest</div>
 
-    <h2>Verification Integrity</h2>
+    <h2 data-cde-public-i18n="ui_verification_integrity">Verification Integrity</h2>
     <div class="hash-note">
       Verification hashes are computed from canonical record fields at the time of export using SHA-256. The canonical fields are: reference, generated_at, finding, trajectory, conditions, system_state, and generated_by. Any alteration to those fields after export will produce a different hash. The hash displayed on the verification page and returned by this API can be independently recomputed to confirm the record has not been altered since publication.
     </div>
 
-    <h2>Response Formats</h2>
+    <h2 data-cde-public-i18n="ui_response_formats">Response Formats</h2>
     <p>All responses are <code>application/json</code>. All timestamps are ISO 8601. Conditions are returned as human-readable label arrays.</p>
 
-    <h2>Status Codes</h2>
+    <h2 data-cde-public-i18n="ui_status_codes">Status Codes</h2>
     <table class="status-table">
       <tbody>
         <tr>
@@ -2564,21 +2575,21 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
       </tbody>
     </table>
 
-    <p>404 error body:</p>
+    <p data-cde-public-i18n="ui_error_body">404 error body:</p>
     <div class="code-block">{
   "error": "not_found",
   "message": "No public record found for reference: Strike-XX-00000000-000"
 }</div>
 
-    <h2>Versioning</h2>
+    <h2 data-cde-public-i18n="ui_versioning">Versioning</h2>
     <p>All endpoints return the latest version of each record by default. When a record is superseded, the previous version is preserved and remains accessible via <code>?full=true</code>. The <code>version</code> field indicates which version is currently returned. The <code>supersedes</code> field identifies the prior version reference when applicable.</p>
     <p>Published record versions remain preserved once exported. Corrections or amendments result in a new version, with all prior versions retained in the version history.</p>
-    <p class="version-note">API version: v1 — stable. No breaking changes will be made without a version increment.</p>
+    <p class="version-note" data-cde-public-i18n="ui_api_version_notice">API version: v1 — stable. No breaking changes will be made without a version increment.</p>
 
-    <h2>Institution Type Codes</h2>
+    <h2 data-cde-public-i18n="ui_institution_codes">Institution Type Codes</h2>
     <table class="param-table">
       <thead>
-        <tr><th>Code</th><th></th><th>Institution type</th></tr>
+        <tr><th data-cde-public-i18n="ui_code">Code</th><th></th><th data-cde-public-i18n="ui_institution_type">Institution type</th></tr>
       </thead>
       <tbody>
         <tr><td>LA</td><td></td><td>Local Authority</td></tr>
@@ -2594,7 +2605,7 @@ curl {CANONICAL_PUBLIC_ORIGIN}/api/records?record_type=strike</div>
       </tbody>
     </table>
 
-    <h2>Notes on Public Records</h2>
+    <h2 data-cde-public-i18n="ui_notes_public_records">Notes on Public Records</h2>
     <p>Records accessible through this API are structured evidentiary documents generated by the Civic Decision Engine at the time of export. Published record versions remain preserved once exported. Corrections or amendments result in a new version, with the original preserved in the version history.</p>
     <p>These records are designed for use in civic, administrative, and formal complaint proceedings. They are not legal advice and do not constitute official determinations by any public body. They are observation instruments — structured accounts of institutional behaviour as experienced and recorded by the person submitting the case.</p>
 
@@ -2656,6 +2667,7 @@ async def conditions_registry():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Condition Registry — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/conditions">
   <meta name="description" content="Canonical condition registry for the Civic Decision Engine. Formal definitions of civic observation conditions used in verified public records.">
@@ -2897,15 +2909,15 @@ async def conditions_registry():
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/records">← Public record index</a>
-          <a href="/api/docs">API documentation</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/graph">Interactive graph</a>
-          <a href="/conditions/map">Condition map</a>
+          <a href="/records" data-cde-public-i18n="ui_back_records_arrow">← Public record index</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/graph" data-cde-public-i18n="ui_interactive_graph">Interactive graph</a>
+          <a href="/conditions/map" data-cde-public-i18n="ui_condition_map">Condition map</a>
         </div>
       </div>
       <div>
-        <div class="doc-title">Condition Registry</div>
+        <div class="doc-title" data-cde-public-i18n="ui_condition_registry_title">Condition Registry</div>
         <div class="doc-subtitle">Civic observation taxonomy</div>       
       </div>
       <div class="doc-mark" aria-label="Civic Decision Engine v13.0">
@@ -3167,6 +3179,7 @@ async def conditions_map():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Condition Relationship Map — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/conditions/map">
   <meta name="description" content="Structural relationship map of civic conditions. Shows precursor, escalation, and co-occurrence relationships across the condition taxonomy.">
@@ -3398,11 +3411,11 @@ async def conditions_map():
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/conditions">← Condition registry</a>
-          <a href="/records">Public record index</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/graph">Interactive graph</a>
-          <a href="/api/docs">API documentation</a>
+          <a href="/conditions" data-cde-public-i18n="ui_back_conditions">← Condition registry</a>
+          <a href="/records" data-cde-public-i18n="public_record_index">Public record index</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/graph" data-cde-public-i18n="ui_interactive_graph">Interactive graph</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
         </div>
       </div>
       <div>
@@ -3420,7 +3433,7 @@ async def conditions_map():
             <text x="256" y="388" text-anchor="middle" font-family="sans-serif" font-size="72" font-weight="600" fill="#2E8B9A">v13.0</text>
           </svg>
         </div>
-        <div class="doc-title">Condition Map</div>
+        <div class="doc-title" data-cde-public-i18n="ui_condition_map_title">Condition Map</div>
         <div class="doc-subtitle">Structural relationship layer</div>
       </div>
     </header>
@@ -3567,7 +3580,7 @@ async def condition_page(condition_id: str):
 
         if not relationships_html:
             relationships_html = (
-                '<p class="empty-note">No explicit relationships defined yet.</p>'
+                '<p class="empty-note" data-cde-public-i18n="ui_no_explicit_relationships">No explicit relationships defined yet.</p>'
             )
 
         # Institution breakdown
@@ -3639,7 +3652,7 @@ async def condition_page(condition_id: str):
 
         if not cooccurrence_html:
             cooccurrence_html = (
-                '<p class="empty-note">No co-occurring conditions recorded yet.</p>'
+                '<p class="empty-note" data-cde-public-i18n="ui_no_cooccurrence">No co-occurring conditions recorded yet.</p>'
             )
 
         # Build institution breakdown HTML
@@ -3991,11 +4004,11 @@ async def condition_page(condition_id: str):
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/conditions">← Condition registry</a>
-          <a href="/records">Public record index</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/api/docs">API documentation</a>
-          <a href="/conditions/map">Condition map</a>
+          <a href="/conditions" data-cde-public-i18n="ui_back_conditions">← Condition registry</a>
+          <a href="/records" data-cde-public-i18n="public_record_index">Public record index</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
+          <a href="/conditions/map" data-cde-public-i18n="ui_condition_map">Condition map</a>
         </div>
       </div>
       <div>
@@ -4036,7 +4049,7 @@ async def condition_page(condition_id: str):
 
     <div class="section-header">By institution type</div>
     {"<table class='stat-table'><tbody>" + inst_html + "</tbody></table>"
-      if inst_html else '<p class="empty-note">No institution data yet.</p>'}
+      if inst_html else '<p class="empty-note" data-cde-public-i18n="ui_no_institution_data">No institution data yet.</p>'}
 
     <div class="section-header">
       Associated records — {occurrence_count} total
@@ -4044,10 +4057,10 @@ async def condition_page(condition_id: str):
     <table class="records-table">
       <thead>
         <tr>
-          <th>Reference</th>
-          <th>Institution</th>
-          <th>Trajectory</th>
-          <th>Exported</th>
+          <th data-cde-public-i18n="record_reference">Reference</th>
+          <th data-cde-public-i18n="ui_institution">Institution</th>
+          <th data-cde-public-i18n="record_trajectory">Trajectory</th>
+          <th data-cde-public-i18n="ui_exported">Exported</th>
         </tr>
       </thead>
       <tbody>{records_html}</tbody>
@@ -4231,6 +4244,7 @@ async def stats_page():
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/stats">
   <meta name="description" content="Archive statistics for the Civic Decision Engine. Record counts, condition distributions, and institutional breakdowns across the verified public record archive.">
+  <script src="/static/translations.js" defer></script>
   <title>Archive Statistics — Civic Decision Engine</title>
   <style>
     *, *::before, *::after {{ box-sizing: border-box; }}
@@ -4477,16 +4491,16 @@ async def stats_page():
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/records">← Public record index</a>
-          <a href="/conditions">Condition registry</a>
-          <a href="/api/docs">API documentation</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/graph">Interactive graph</a>
-          <a href="/stats/timeline">Archive timeline</a>
+          <a href="/records" data-cde-public-i18n="ui_back_records_arrow">← Public record index</a>
+          <a href="/conditions" data-cde-public-i18n="ui_condition_registry">Condition registry</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/graph" data-cde-public-i18n="ui_interactive_graph">Interactive graph</a>
+          <a href="/stats/timeline" data-cde-public-i18n="ui_archive_timeline">Archive timeline</a>
         </div>
       </div>
       <div>
-        <div class="doc-title">Archive Statistics</div>
+        <div class="doc-title" data-cde-public-i18n="ui_archive_statistics_title">Archive Statistics</div>
         <div class="doc-subtitle">Public record distribution</div>
       </div>
       <div class="doc-mark" aria-label="Civic Decision Engine v13.0">
@@ -4649,9 +4663,9 @@ async def stats_timeline():
             )
             freq_header = f"""
             <tr>
-              <th class="tl-label">Condition</th>
+              <th class="tl-label" data-cde-public-i18n="ui_condition">Condition</th>
               {month_headers}
-              <th class="tl-total">Total</th>
+              <th class="tl-total" data-cde-public-i18n="ui_total">Total</th>
             </tr>"""
 
             # Data rows
@@ -4695,7 +4709,7 @@ async def stats_timeline():
             </div>"""
         else:
             frequency_table = (
-                '<p class="empty-note">No temporal data available yet.</p>'
+                '<p class="empty-note" data-cde-public-i18n="ui_no_temporal_data">No temporal data available yet.</p>'
             )
 
         # ── Build trajectory emergence table ──────────────────────
@@ -4731,6 +4745,7 @@ async def stats_timeline():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Archive Timeline — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/stats/timeline">
   <meta name="description" content="Temporal pattern analysis of the Civic Decision Engine archive. Monthly condition frequency, trajectory emergence, and archive growth over time.">
@@ -5051,15 +5066,15 @@ async def stats_timeline():
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/stats">← Archive statistics</a>
-          <a href="/records">Public record index</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/api/docs">API documentation</a>
+          <a href="/stats" data-cde-public-i18n="ui_back_stats">← Archive statistics</a>
+          <a href="/records" data-cde-public-i18n="public_record_index">Public record index</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
         </div>
       </div>
       <div style="display:flex;align-items:flex-start;gap:12px;">
   <div>
-      <div class="doc-title">Archive Timeline</div>
+      <div class="doc-title" data-cde-public-i18n="ui_archive_timeline_title">Archive Timeline</div>
       <div class="doc-subtitle">Temporal pattern analysis</div>
     </div>
 
@@ -5577,10 +5592,10 @@ async def patterns_page():
                 <div class="pattern-bar" style="width:{pct}%"></div>
               </div>
               <div class="pattern-meta">
-                <span class="pattern-meta-label">Institutions:</span> {escape(inst_breakdown) if inst_breakdown else "—"}
+                <span class="pattern-meta-label" data-cde-public-i18n="ui_institutions_colon">Institutions:</span> {escape(inst_breakdown) if inst_breakdown else "—"}
               </div>
               <div class="pattern-meta">
-                <span class="pattern-meta-label">Trajectory:</span> {escape(traj_breakdown) if traj_breakdown else "—"}
+                <span class="pattern-meta-label" data-cde-public-i18n="ui_trajectory_colon">Trajectory:</span> {escape(traj_breakdown) if traj_breakdown else "—"}
               </div>
               <a href="/records?condition={escape(cond)}" class="pattern-link">
                 View records →
@@ -5609,6 +5624,7 @@ async def patterns_page():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Condition Patterns — Civic Decision Engine</title>
   <link rel="canonical" href="{CANONICAL_PUBLIC_ORIGIN}/patterns">
   <meta name="description" content="Structural pattern analysis of civic conditions across verified public records. Shows condition co-occurrence, institutional clustering, and trajectory distribution.">
@@ -5919,14 +5935,14 @@ async def patterns_page():
       <div>
         <div class="doc-engine">Civic Decision Engine</div>
         <div class="doc-nav">
-          <a href="/records">← Public record index</a>
-          <a href="/conditions">Condition registry</a>
-          <a href="/stats">Archive statistics</a>
-          <a href="/api/docs">API documentation</a>
+          <a href="/records" data-cde-public-i18n="ui_back_records_arrow">← Public record index</a>
+          <a href="/conditions" data-cde-public-i18n="ui_condition_registry">Condition registry</a>
+          <a href="/stats" data-cde-public-i18n="ui_archive_statistics">Archive statistics</a>
+          <a href="/api/docs" data-cde-public-i18n="ui_api_documentation">API documentation</a>
         </div>
       </div>
       <div>
-        <div class="doc-title">Condition Patterns</div>
+        <div class="doc-title" data-cde-public-i18n="ui_condition_patterns_title">Condition Patterns</div>
         <div class="doc-subtitle">Structural pattern analysis</div>
       </div>
       <div class="doc-mark" aria-label="Civic Decision Engine v13.0">
@@ -5953,8 +5969,8 @@ async def patterns_page():
     </p>
 
     <div class="graph-link-block">
-      <p>For interactive exploration — nodes, edges, filters, and drill-through to individual records:</p>
-      <a href="/graph">Open interactive graph →</a>
+      <p data-cde-public-i18n="ui_graph_exploration_intro">For interactive exploration — nodes, edges, filters, and drill-through to individual records:</p>
+      <a href="/graph" data-cde-public-i18n="ui_open_graph_arrow">Open interactive graph →</a>
     </div>
 
     <div class="section-header">Condition distribution — {total_records} records</div>
@@ -6009,6 +6025,7 @@ async def graph_page():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/translations.js" defer></script>
   <title>Condition Graph — Civic Decision Engine</title>
   <meta name="description" content="Interactive relationship graph of conditions observed in verified public records. Filter by institution type or trajectory; use the pattern summary for a server-rendered overview.">
   <style>
@@ -6117,6 +6134,11 @@ async def graph_page():
       cursor: pointer;
     }
     .graph-controls select:focus { outline: none; border-color: #1a1a1a; }
+    @media (max-width: 600px) {
+      .graph-header { flex-wrap: wrap; }
+      .graph-controls { max-width: 100%; min-width: 0; margin-left: 0; }
+      .graph-controls select { max-width: 100%; min-width: 0; }
+    }
     .back-link {
       font-family: ui-monospace, monospace;
       font-size: 0.68rem;
@@ -6233,32 +6255,32 @@ async def graph_page():
     <div class="graph-header">
       <div class="graph-header-left">
         <span class="graph-engine">Civic Decision Engine</span>
-        <h1 class="graph-heading">Condition Graph</h1>
+        <h1 class="graph-heading" data-cde-public-i18n="ui_condition_graph">Condition Graph</h1>
       </div>
       <div class="graph-controls">
         <select id="filterInstitution">
-          <option value="">All institutions</option>
-          <option value="LA">Local Authority</option>
-          <option value="HS">Health Service</option>
-          <option value="ED">Education</option>
-          <option value="HO">Housing</option>
-          <option value="PL">Planning</option>
-          <option value="GV">Government</option>
-          <option value="FS">Fire Service</option>
-          <option value="LE">Law Enforcement</option>
-          <option value="LG">Legal</option>
-          <option value="OT">Other</option>
+          <option value="" data-cde-public-i18n="ui_all_institutions">All institutions</option>
+          <option value="LA" data-cde-public-i18n="ui_graph_local_authority">Local Authority</option>
+          <option value="HS" data-cde-public-i18n="ui_graph_health">Health Service</option>
+          <option value="ED" data-cde-public-i18n="ui_graph_education">Education</option>
+          <option value="HO" data-cde-public-i18n="ui_graph_housing">Housing</option>
+          <option value="PL" data-cde-public-i18n="ui_graph_planning">Planning</option>
+          <option value="GV" data-cde-public-i18n="ui_graph_government">Government</option>
+          <option value="FS" data-cde-public-i18n="ui_graph_fire">Fire Service</option>
+          <option value="LE" data-cde-public-i18n="ui_graph_law">Law Enforcement</option>
+          <option value="LG" data-cde-public-i18n="ui_graph_legal">Legal</option>
+          <option value="OT" data-cde-public-i18n="ui_graph_other">Other</option>
         </select>
         <select id="filterTrajectory">
-          <option value="">All trajectories</option>
-          <option value="Deteriorating">Deteriorating</option>
-          <option value="Stable">Stable</option>
-          <option value="Improving">Improving</option>
+          <option value="" data-cde-public-i18n="ui_all_trajectories">All trajectories</option>
+          <option value="Deteriorating" data-cde-public-i18n="ui_trajectory_deteriorating">Deteriorating</option>
+          <option value="Stable" data-cde-public-i18n="ui_trajectory_stable">Stable</option>
+          <option value="Improving" data-cde-public-i18n="ui_trajectory_improving">Improving</option>
         </select>
-        <a href="/patterns" class="back-link">← Pattern summary</a>
+        <a href="/patterns" class="back-link" data-cde-public-i18n="ui_back_pattern_summary">← Pattern summary</a>
       </div>
    </div>
-    <noscript><section class="graph-noscript"><p><strong>Condition Graph requires JavaScript</strong> to display interactive condition relationships from latest public records.</p><p>For a server-rendered overview of condition co-occurrence, institutional clustering, and trajectory distribution, visit <a href="/patterns">Condition Patterns</a>. The underlying read-only data is available at <a href="/api/graph">/api/graph</a>.</p></section></noscript>
+    <noscript><section class="graph-noscript"><p><strong data-cde-public-i18n="ui_graph_requires_js">Condition Graph requires JavaScript</strong> to display interactive condition relationships from latest public records.</p><p>For a server-rendered overview of condition co-occurrence, institutional clustering, and trajectory distribution, visit <a href="/patterns" data-cde-public-i18n="ui_condition_patterns_title">Condition Patterns</a>. The underlying read-only data is available at <a href="/api/graph">/api/graph</a>.</p></section></noscript>
 
     <div id="graph-container">
       <canvas id="canvas"></canvas>
@@ -6279,6 +6301,12 @@ async def graph_page():
     const tooltip = document.getElementById("tooltip");
     const panel = document.getElementById("panel");
     const status = document.getElementById("status");
+    function graphText(key, fallback) {
+      try {
+        const language = localStorage.getItem("cde_lang") || "en";
+        return window.CDE_I18N?.TRANSLATIONS?.[language]?.[key] || fallback;
+      } catch (_) { return fallback; }
+    }
 
     let nodes = [], edges = [], animFrame;
     let transform = { x: 0, y: 0, scale: 1 };
@@ -6456,7 +6484,10 @@ async def graph_page():
           .sort((a, b) => b[1] - a[1])
           .map(([k, v]) => `${k}: ${v}`)
           .join(", ");
-        tooltip.innerHTML = `<strong>${node.label}</strong><br>${node.count} record${node.count !== 1 ? "s" : ""}<br>${insts || ""}`;
+        const defaultRecordCount = `${node.count} record${node.count !== 1 ? "s" : ""}`;
+        const localizedRecordCount = graphText("ui_graph_record_count", "Records: {count}");
+        const recordCount = localizedRecordCount === "Records: {count}" ? defaultRecordCount : localizedRecordCount.replace("{count}", String(node.count));
+        tooltip.innerHTML = `<strong>${node.label}</strong><br>${recordCount}<br>${insts || ""}`;
         tooltip.style.opacity = "1";
         tooltip.style.left = (mx + 14) + "px";
         tooltip.style.top  = (my - 10) + "px";
@@ -6492,8 +6523,10 @@ async def graph_page():
         .sort((a, b) => b[1] - a[1])
         .map(([k, v]) => `${k} (${v})`)
         .join(" · ");
-      document.getElementById("panel-meta").innerHTML =
-        `${node.count} record${node.count !== 1 ? "s" : ""}<br>${insts}<br>${trajs}`;
+      const defaultRecordCount = `${node.count} record${node.count !== 1 ? "s" : ""}`;
+      const localizedRecordCount = graphText("ui_graph_record_count", "Records: {count}");
+      const recordCount = localizedRecordCount === "Records: {count}" ? defaultRecordCount : localizedRecordCount.replace("{count}", String(node.count));
+      document.getElementById("panel-meta").innerHTML = `${recordCount}<br>${insts}<br>${trajs}`;
       const recordsEl = document.getElementById("panel-records");
       recordsEl.innerHTML = (node.records || []).map(ref =>
         `<a href="/verify/${encodeURIComponent(ref)}" target="_blank">${ref}</a>`
@@ -6526,7 +6559,7 @@ async def graph_page():
       if (traj) params.push(`trajectory=${encodeURIComponent(traj)}`);
       if (params.length) url += "?" + params.join("&");
 
-      status.textContent = "Loading graph data...";
+      status.textContent = graphText("ui_graph_data_loading", "Loading graph data...");
       try {
         const res  = await fetch(url);
         const data = await res.json();
@@ -6539,9 +6572,11 @@ async def graph_page():
         transform = { x: 0, y: 0, scale: 1 };
         simSteps = 0;
         panel.style.display = "none";
-        status.textContent = `${data.node_count} condition${data.node_count !== 1 ? "s" : ""} · ${data.edge_count} connection${data.edge_count !== 1 ? "s" : ""}`;
+        const englishCounts = `${data.node_count} condition${data.node_count !== 1 ? "s" : ""} · ${data.edge_count} connection${data.edge_count !== 1 ? "s" : ""}`;
+        const graphCounts = graphText("ui_graph_counts", "Conditions: {nodes} · Connections: {edges}");
+        status.textContent = graphCounts === "Conditions: {nodes} · Connections: {edges}" ? englishCounts : graphCounts.replace("{nodes}", String(data.node_count)).replace("{edges}", String(data.edge_count));
       } catch(err) {
-        status.textContent = "Failed to load graph data.";
+        status.textContent = graphText("ui_graph_data_failed", "Failed to load graph data.");
         console.error(err);
       }
     }
@@ -6582,7 +6617,7 @@ def render_associated_public_documents_section(conn: sqlite3.Connection, referen
         f"""<article class="associated-document-card">
           <h3><a href="/documents/{escape(str(association.get('document_id') or ''))}">{escape(str(association.get('document_title') or 'Published document'))}</a></h3>
           <p><strong>{escape(str(association.get('public_label') or 'Related document'))}</strong></p>
-          <p><a href="/associations/{escape(str(association.get('public_reference') or ''))}">View association</a> · <a href="/documents/{escape(str(association.get('document_id') or ''))}">View linked document</a></p>
+          <p><a href="/associations/{escape(str(association.get('public_reference') or ''))}" data-cde-public-i18n="ui_view_association">View association</a> · <a href="/documents/{escape(str(association.get('document_id') or ''))}" data-cde-public-i18n="ui_linked_document">View linked document</a></p>
           {f'<p>{escape(str(association.get("public_note") or ""))}</p>' if association.get('public_note') else ''}
           <table class="associated-document-table"><tbody>
             <tr><td>Reference identifier</td><td>{escape(str(association.get('document_reference_identifier') or '—'))}</td></tr>
@@ -6594,7 +6629,7 @@ def render_associated_public_documents_section(conn: sqlite3.Connection, referen
         for association in associations
     )
     return f"""<section class="section associated-documents">
-      <h2 class="section-title">Associated Public Documents</h2>
+      <h2 class="section-title" data-cde-public-i18n="ui_associated_documents">Associated Public Documents</h2>
       <p class="association-boundary">These associations record declared relationships between independently preserved public records and documents. An association does not by itself establish evidential sufficiency, factual verification, legal status, authorship, or proof of the linked record.</p>
       <div class="associated-documents-list">{cards}</div>
     </section>"""
@@ -7030,9 +7065,9 @@ async def verify_record(reference: str, return_to: str | None = None):
         if source_narrative:
             narrative_section = f"""
 <section class="section">
-      <h2 class="section-title">Source Narrative</h2>
+      <h2 class="section-title" data-cde-public-i18n="ui_source_narrative">Source Narrative</h2>
 
-      <button class="narrative-toggle" onclick="toggleNarrative()">
+      <button class="narrative-toggle" onclick="toggleNarrative()" data-cde-public-i18n="ui_expand_narrative">
         Expand source narrative &darr;
       </button>
 
@@ -7318,6 +7353,8 @@ async def verify_record(reference: str, return_to: str | None = None):
     .footer-seal svg {{ display: block; }}
     @media (max-width: 600px) {{
       .document {{ padding: 28px 20px; }}
+      .document .public-primary-navigation {{ display: flex; flex-wrap: wrap; gap: 4px 10px; }}
+      .document .public-primary-navigation a {{ overflow-wrap: anywhere; min-width: 0; max-width: 100%; }}
       .doc-header {{ flex-direction: column; gap: 12px; }}
       .doc-record-label, .doc-reference {{ text-align: left; }}
       .doc-footer {{ flex-direction: column; align-items: flex-start; }}
@@ -7519,10 +7556,10 @@ async def verify_record(reference: str, return_to: str | None = None):
       <div>
         <div class="doc-engine">{s["engine"]}</div>
         <div class="doc-nav">
-          <a href="/archive">← Archive Explorer</a>
-          <a href="/records">← Public record index</a>
-          <a href="/patterns">Condition patterns</a>
-          <a href="/graph">Interactive graph</a>
+          <a data-cde-public-i18n="ui_back_archive_arrow" href="/archive">← Archive Explorer</a>
+          <a data-cde-public-i18n="ui_back_records_arrow" href="/records">← Public record index</a>
+          <a href="/patterns" data-cde-public-i18n="ui_condition_patterns">Condition patterns</a>
+          <a href="/graph" data-cde-public-i18n="ui_interactive_graph">Interactive graph</a>
         </div>
       </div>
       <div>
@@ -7554,7 +7591,7 @@ async def verify_record(reference: str, return_to: str | None = None):
       <table class="detail-table">
         <tbody>
           <tr><td>{s["field_reference"]}</td><td>{safe['reference']}</td></tr>
-          <tr><td>Record Type</td><td>{safe['record_type']}</td></tr>
+          <tr><td data-cde-public-i18n="ui_record_type_title">Record Type</td><td>{safe['record_type']}</td></tr>
           {optional_metadata_rows}
           <tr><td>{s["field_date"]}</td><td>{safe['generated_at']}</td></tr>
           <tr><td>{s["field_exported"]}</td><td>{safe['exported_at']}</td></tr>
@@ -7574,7 +7611,7 @@ async def verify_record(reference: str, return_to: str | None = None):
        download
        style="font-family:ui-monospace,monospace;font-size:0.72rem;color:#888;
               text-decoration:none;border-bottom:1px solid #ddd;display:inline-block;
-              margin-top:10px;">
+              margin-top:10px;" data-cde-public-i18n="ui_download_verification_manifest">
       Download verification manifest (.json)
     </a>
     
@@ -7585,7 +7622,7 @@ async def verify_record(reference: str, return_to: str | None = None):
     {associated_documents_section}
     <section class="section cite-section">
 
-      <h2 class="section-title">Cite this record</h2>
+      <h2 class="section-title" data-cde-public-i18n="ui_cite_record">Cite this record</h2>
       <div class="cite-tabs">
         <button class="cite-tab active" onclick="showCite('apa', this)">APA</button>
         <button class="cite-tab" onclick="showCite('mla', this)">MLA</button>
@@ -7594,19 +7631,19 @@ async def verify_record(reference: str, return_to: str | None = None):
       </div>
 
       <div id="cite-apa" class="cite-panel active">
-        <div class="cite-block">{escape(apa)}<button class="cite-copy" onclick="copyCite('cite-apa')">Copy</button></div>
+        <div class="cite-block">{escape(apa)}<button class="cite-copy" onclick="copyCite('cite-apa')" data-cde-public-i18n="ui_copy">Copy</button></div>
       </div>
 
       <div id="cite-mla" class="cite-panel">
-        <div class="cite-block">{escape(mla)}<button class="cite-copy" onclick="copyCite('cite-mla')">Copy</button></div>
+        <div class="cite-block">{escape(mla)}<button class="cite-copy" onclick="copyCite('cite-mla')" data-cde-public-i18n="ui_copy">Copy</button></div>
       </div>
 
       <div id="cite-bibtex" class="cite-panel">
-        <div class="cite-block">{escape(bibtex)}<button class="cite-copy" onclick="copyCite('cite-bibtex')">Copy</button></div>
+        <div class="cite-block">{escape(bibtex)}<button class="cite-copy" onclick="copyCite('cite-bibtex')" data-cde-public-i18n="ui_copy">Copy</button></div>
       </div>
 
       <div id="cite-csl" class="cite-panel">
-        <div class="cite-block">{escape(csl_json)}<button class="cite-copy" onclick="copyCite('cite-csl')">Copy</button></div>
+        <div class="cite-block">{escape(csl_json)}<button class="cite-copy" onclick="copyCite('cite-csl')" data-cde-public-i18n="ui_copy">Copy</button></div>
       </div>
 
       <p class="cite-permalink">
@@ -7652,7 +7689,7 @@ function copyCite(panelId) {{
     const btn = block.querySelector(".cite-copy");
     const orig = btn.textContent;
 
-    btn.textContent = "Copied";
+    btn.textContent = btn.lang && btn.lang !== "en" ? (window.CDE_I18N?.TRANSLATIONS?.[btn.lang]?.btn_copied || "Copied") : "Copied";
 
     setTimeout(() => {{
       btn.textContent = orig;
@@ -7670,9 +7707,10 @@ function toggleNarrative() {{
 
   b.style.display = expanded ? "none" : "block";
 
-  btn.innerHTML = expanded
-    ? "Expand source narrative &darr;"
-    : "Collapse narrative &uarr;";
+  const strings = window.CDE_I18N?.TRANSLATIONS?.[btn.lang] || window.CDE_I18N?.TRANSLATIONS?.en;
+  btn.textContent = expanded
+    ? (strings?.ui_expand_narrative || "Expand source narrative ↓")
+    : (strings?.ui_collapse_narrative || "Collapse narrative ↑");
 }}
 </script>
 </body>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script src="/static/translations.js" defer></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy notice — Civic Decision Engine</title>
   <meta name="description" content="Privacy notice for Civic Decision Engine optional analytics.">
@@ -11,6 +12,7 @@
     body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
     main { width:min(900px,calc(100% - 32px)); margin:48px auto; padding:32px; background:var(--panel); border:1px solid var(--line); border-radius:14px; }
     h1,h2 { line-height:1.25; } h1 { margin-top:0; } h2 { margin-top:2rem; }
+    h1[data-cde-public-i18n], h2[data-cde-public-i18n] { overflow-wrap:anywhere; }
     a { color:var(--accent); text-decoration-thickness:2px; text-underline-offset:.16em; } a:hover { color:#fff; } a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
     .status { border-left:4px solid var(--accent); padding:12px 16px; background:#0a1828; }
     .meta { color:var(--muted); } li { margin-bottom:.5rem; } code { overflow-wrap:anywhere; } @media (max-width:600px) { main { width:calc(100% - 24px); margin:24px auto; padding:20px; } }
@@ -18,14 +20,14 @@
 </head>
 <body>
   <main>
-    <p><a href="/">Return to Civic Decision Engine</a></p>
-    <h1>Privacy notice</h1>
-    <p class="status"><strong>Optional analytics status:</strong> <!-- CDE_ANALYTICS_STATUS --> Microsoft Clarity is disabled.</p>
+    <p><a href="/" data-cde-public-i18n="ui_return_cde">Return to Civic Decision Engine</a></p>
+    <h1 data-cde-public-i18n="ui_privacy_notice">Privacy notice</h1>
+    <p class="status"><strong data-cde-public-i18n="ui_optional_analytics_status">Optional analytics status:</strong> <!-- CDE_ANALYTICS_STATUS --> Microsoft Clarity is disabled.</p>
 
-    <h2>Privacy and user choice</h2>
+    <h2 data-cde-public-i18n="ui_privacy_choice">Privacy and user choice</h2>
     <p>Access to public civic records and public processes on Civic Decision Engine does not depend on tracking or on your analytics choices. Optional analytics are disabled by default. If CDE enables an optional analytics provider, it will load only after your valid affirmative choice and only on the eligible public pages listed below. You can decline or withdraw your choice without losing public access. Withdrawing stops future loading through CDE’s consent controls; it does not undo information already collected by a provider.</p>
 
-    <h2>Optional purposes and choices</h2>
+    <h2 data-cde-public-i18n="ui_optional_purposes">Optional purposes and choices</h2>
     <p>Civic Decision Engine may use Google Analytics only on the query-free home page: <code>/</code>. All other pages, query-bearing URLs, and protected, administrative, API, record/detail, document, artefact, verification, and authentication pages are excluded.</p>
     <ul>
       <li><strong>Traffic measurement — Google Analytics:</strong> measures visits to the query-free home page.</li>
@@ -33,17 +35,17 @@
     <p>Before CDE enables Google Analytics operationally, it must disable and verify the stream’s top-level Enhanced Measurement control. With that prerequisite met, CDE sends one manual page-view event after consent with a fixed page title, the canonical home-page URL, and an empty referrer. It does not itself emit scroll, outbound-click, site-search, form-interaction, video-engagement, or file-download events. Google Analytics may still generate documented automatic events and process visit and session statistics, browser/device information, approximate location, and a pseudonymous client identifier as described in Google’s documentation.</p>
     <p>Google Analytics is not used for individual inference, CDE evidence, or a governed determination. You may decline without losing public access. When optional controls are available on an eligible page, use <strong>Privacy preferences</strong> to choose separately, change, or withdraw a choice. When providers are operationally disabled, the same entry point lets you read this notice and clear a saved local preference; it does not enable a provider.</p>
 
-    <h2>Local preference</h2>
+    <h2 data-cde-public-i18n="ui_local_preference">Local preference</h2>
     <p>CDE stores your local analytics choice in browser storage under <code>cde_optional_analytics_preferences_v2</code>. A choice is valid for up to 90 days and is treated as expired when CDE reads it; expiry is not a claim that browser storage is automatically deleted at that moment. Withdrawal, malformed data, or a superseded local value clears the locally controllable analytics state and requires a fresh choice. Withdrawing a choice does not delete data already held by a provider.</p>
 
-    <h2>Provider cookies and storage</h2>
+    <h2 data-cde-public-i18n="ui_provider_cookies">Provider cookies and storage</h2>
     <p>If Google Analytics is both selected and operationally enabled, it may use browser storage. Production cookie names, purposes, domains, paths, Secure/SameSite attributes, and lifetimes remain an observation target; this notice does not invent attributes that have not been captured in a controlled browser check.</p>
 
-    <h2>Retention, access, and deletion</h2>
+    <h2 data-cde-public-i18n="ui_retention_access_deletion">Retention, access, and deletion</h2>
     <p>The controller-confirmed Google Analytics user and event retention setting is two months, with reset on new activity off. Provider-held data is subject to the applicable provider process and retention rules; local withdrawal does not retrospectively delete it.</p>
     <p>Controller: Nick Moloney. Requests about privacy, access, or deletion can be sent to <a href="mailto:nickdebrief@gmail.com">nickdebrief@gmail.com</a>. We will assess what data can be identified from the information you provide, use an applicable Google Analytics deletion route where it fits the request, and explain the outcome or a relevant limitation. We will not describe a request as completed until the relevant provider process confirms completion.</p>
 
-    <h2>Providers and transfers</h2>
+    <h2 data-cde-public-i18n="ui_providers_transfers">Providers and transfers</h2>
     <p>Google Analytics is provided under Google's applicable service terms. Google may process personal data in countries where Google or its subprocessors maintain facilities. For eligible direct Google Analytics customers established in the EEA, UK, or Switzerland, Google's published guidance says that the <a href="https://business.safety.google/adsprocessorterms/">Google Ads Data Processing Terms</a> are incorporated into the applicable terms. Those terms provide conditional safeguards for applicable European restricted transfers, including an alternative transfer solution adopted by Google or, where applicable, Standard Contractual Clauses. This notice does not state the destination, data centre, subprocessor, transfer safeguard, or Standard Contractual Clauses module for any particular visit.</p>
 
     <h2>Microsoft Clarity — disabled</h2>

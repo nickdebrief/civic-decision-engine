@@ -47,6 +47,7 @@ OBJECT_TYPE_LABELS = {
 }
 
 PUBLIC_NAVIGATION_CSS = """
+h1[data-cde-public-i18n]{overflow-wrap:anywhere}
 .public-site-header{display:grid;gap:10px;margin:0 0 20px}
 .public-site-identity{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:14px 0 0}
 .public-site-wordmark{display:flex;align-items:center;gap:10px;color:#143a52;text-decoration:none;font-weight:800}
@@ -202,7 +203,7 @@ def public_primary_navigation(active: str = "") -> str:
         '</div>'
     )
     nav = f'<nav class="public-primary-navigation" aria-label="Primary public navigation">{rendered}</nav>'
-    return f'<header class="public-site-header">{identity}{nav}</header>'
+    return f'<header class="public-site-header">{identity}{nav}</header><script src="/static/translations.js" defer></script>'
 
 
 def public_footer() -> str:
