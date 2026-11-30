@@ -111,6 +111,10 @@
     .lang-btn:hover { border-color: #374151; color: var(--text); }
     .lang-btn.active { border-color: #4b5563; color: var(--text); background: #1f2937; }
 
+    .landing-primary-navigation { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 0 0 28px; padding: 12px 0; border-block: 1px solid var(--line); }
+    .landing-primary-navigation a { color: var(--text); font-weight: 600; text-decoration-thickness: 2px; text-underline-offset: 0.2em; max-width: 100%; overflow-wrap: anywhere; }
+    .landing-primary-navigation a:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+
     .hero {
       display: grid;
       grid-template-columns: 1.1fr 0.9fr;
@@ -1002,6 +1006,17 @@ button.record-btn.copy-ok {
       <button class="lang-btn" data-lang="ro" type="button">Română</button>
       <button class="lang-btn" data-lang="uk" type="button">Українська</button>
     </div>
+
+    <nav class="landing-primary-navigation" aria-label="Primary public navigation" data-i18n-aria-label="ui_primary_navigation">
+      <a href="/understanding-the-record" data-i18n="ui_understanding_record">Understanding the Record</a>
+      <a href="/archive" data-i18n="ui_nav_archive">Archive</a>
+      <a href="/traceability" data-i18n="ui_nav_traceability">Traceability</a>
+      <a href="/records" data-i18n="ui_nav_records">Records</a>
+      <a href="/documents" data-i18n="ui_nav_documents_short">Documents</a>
+      <a href="/transmissions" data-i18n="ui_nav_transmissions_short">Transmissions</a>
+      <a href="/associations" data-i18n="ui_nav_associations">Associations</a>
+      <a href="/collections" data-i18n="ui_nav_collections">Collections</a>
+    </nav>
 
     <main class="landing-application">
       <section class="hero">

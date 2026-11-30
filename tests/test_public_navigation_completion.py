@@ -27,6 +27,7 @@ class PublicNavigationCompletionTests(unittest.TestCase):
     def test_canonical_record_uses_public_navigation_model(self):
         content = self.record_page()
         self.assertIn('aria-label="Primary public navigation"', content)
+        self.assertIn('href="/understanding-the-record">Understanding the Record</a>', content)
         self.assertIn('<a href="/archive">Archive</a>', content)
         self.assertIn('aria-label="Breadcrumb"', content)
         self.assertIn(">Home</a>", content)

@@ -7195,7 +7195,7 @@ window.CDE_I18N = {
     var supported = ["en", "ga", "fr", "de", "es", "pl", "ro", "uk"], lang = "en";
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
-    var keys = {"/":"ui_nav_home", "/archive":"ui_nav_archive", "/traceability":"ui_nav_traceability", "/records":"ui_nav_records", "/documents":"ui_nav_documents_short", "/transmissions":"ui_nav_transmissions_short", "/associations":"ui_nav_associations", "/collections":"ui_nav_collections"};
+    var keys = {"/":"ui_nav_home", "/understanding-the-record":"ui_understanding_record", "/archive":"ui_nav_archive", "/traceability":"ui_nav_traceability", "/records":"ui_nav_records", "/documents":"ui_nav_documents_short", "/transmissions":"ui_nav_transmissions_short", "/associations":"ui_nav_associations", "/collections":"ui_nav_collections"};
     document.querySelectorAll("[data-cde-public-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-cde-public-i18n");
       if (key && catalog[key]) { el.textContent = catalog[key]; el.lang = lang; }

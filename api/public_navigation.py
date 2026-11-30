@@ -178,6 +178,7 @@ def object_type_badge(object_type: str) -> str:
 def public_primary_navigation(active: str = "") -> str:
     links = (
         ("Home", "/"),
+        ("Understanding the Record", "/understanding-the-record"),
         ("Archive", "/archive"),
         ("Traceability", "/traceability"),
         ("Records", "/records"),

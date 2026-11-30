@@ -56,12 +56,13 @@ class PublicFooterAdministrationLinkTests(unittest.TestCase):
 
     def test_public_library_link_appears_after_api_docs(self):
         content = self.public_index_html()
+        footer_nav = content.split('<nav aria-label="Archive links" class="public-footer-nav"', 1)[1].split('</nav>', 1)[0]
         for href, label in (("/api/docs", "API docs"), ("/documents", "Public Document Library")):
             with self.subTest(href=href):
-                self.assertRegex(content, rf'<a\b(?=[^>]*href="{href}")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>{label}</a>')
+                self.assertRegex(footer_nav, rf'<a\b(?=[^>]*href="{href}")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>{label}</a>')
         self.assertLess(
-            content.index('href="/api/docs"'),
-            content.index('href="/documents"'),
+            footer_nav.index('href="/api/docs"'),
+            footer_nav.index('href="/documents"'),
         )
 
     def test_public_footer_does_not_add_admin_navigation_to_public_links(self):
