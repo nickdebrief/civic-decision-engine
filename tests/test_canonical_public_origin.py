@@ -353,7 +353,8 @@ var localStorage={getItem:function(){return 'de'}};
         translations = Path("api/static/translations.js").read_text(encoding="utf-8")
         keys = ("ui_nav_archive", "ui_nav_records", "ui_nav_conditions", "ui_nav_patterns", "ui_nav_stats", "ui_nav_graph", "ui_nav_api_docs", "ui_nav_documents", "ui_nav_transmissions", "ui_institution_type", "ui_sequence_number", "ui_generated_reference", "ui_administration", "ui_institution_la", "ui_institution_hs", "ui_institution_fs", "ui_institution_le", "ui_institution_lg", "ui_institution_ed", "ui_institution_ho", "ui_institution_pl", "ui_institution_gv", "ui_institution_ot")
         for key in keys:
-            self.assertEqual(page.count('data-i18n="' + key + '"'), 1, key)
+            expected_occurrences = 2 if key in ("ui_nav_archive", "ui_nav_records") else 1
+            self.assertEqual(page.count('data-i18n="' + key + '"'), expected_occurrences, key)
         script_text = "var window={};\n" + translations + "\nprint(JSON.stringify(window.CDE_I18N.TRANSLATIONS));"
         with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
             script.write(script_text)

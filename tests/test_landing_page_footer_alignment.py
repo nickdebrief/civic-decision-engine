@@ -27,6 +27,20 @@ class LandingPageFooterAlignmentTests(unittest.TestCase):
         end = content.index("</div>", start)
         return content[start:end]
 
+    def test_landing_navigation_promotes_verified_public_destinations(self):
+        content = self.public_index_html()
+        nav = content.split('<nav class="landing-primary-navigation"', 1)[1].split('</nav>', 1)[0]
+        for href, key in (("/archive", "ui_nav_archive"), ("/traceability", "ui_nav_traceability"),
+                          ("/records", "ui_nav_records"), ("/documents", "ui_nav_documents_short"),
+                          ("/transmissions", "ui_nav_transmissions_short"), ("/associations", "ui_nav_associations"),
+                          ("/collections", "ui_nav_collections")):
+            self.assertIn(f'href="{href}" data-i18n="{key}"', nav)
+        self.assertIn('href="/understanding-the-record" data-i18n="ui_understanding_record"', nav)
+        self.assertIn('data-i18n-aria-label="ui_primary_navigation"', nav)
+        self.assertNotIn('href="/admin"', nav)
+        self.assertLess(content.index('class="landing-primary-navigation"'), content.index('<section class="hero">'))
+        self.assertIn('class="public-footer-nav"', content)
+
     def test_analysis_placeholder_names_can_wrap_at_enlarged_text(self):
         content = self.public_index_html()
         rule = self.css_rule(content, ".condition-name, .signal-description")
