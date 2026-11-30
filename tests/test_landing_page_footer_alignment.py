@@ -27,6 +27,13 @@ class LandingPageFooterAlignmentTests(unittest.TestCase):
         end = content.index("</div>", start)
         return content[start:end]
 
+    def test_hero_heading_can_wrap_long_translations_without_clipping(self):
+        content = self.public_index_html()
+        heading_rule = self.css_rule(content, ".hero-text h1")
+        self.assertIn("overflow-wrap: anywhere;", heading_rule)
+        self.assertNotRegex(heading_rule, r"overflow(?:-x)?\s*:\s*(?:hidden|clip)")
+        self.assertIn('<h1 data-i18n=', content)
+
     def test_landing_footer_shares_landing_application_wrapper(self):
         content = self.public_index_html()
         wrap_start = content.index('<div class="wrap">')
