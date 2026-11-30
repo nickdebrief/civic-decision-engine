@@ -27,6 +27,44 @@ class LandingPageFooterAlignmentTests(unittest.TestCase):
         end = content.index("</div>", start)
         return content[start:end]
 
+    def test_analysis_placeholder_names_can_wrap_at_enlarged_text(self):
+        content = self.public_index_html()
+        rule = self.css_rule(content, ".condition-name, .signal-description")
+        self.assertIn("min-width: 0;", rule)
+        self.assertIn("overflow-wrap: anywhere;", rule)
+        self.assertIn('id="conditionsBox"', content)
+        self.assertIn('id="signalsBox"', content)
+
+    def test_enlarged_text_constraints_preserve_reference_and_panel_transition(self):
+        content = self.public_index_html()
+        self.assertIn(".panel p, .panel label, .footer-note { overflow-wrap: anywhere; }", content)
+        self.assertIn(".public-footer-metadata, .public-footer-tagline { overflow-wrap: anywhere; }", content)
+        self.assertIn(".strike-attach > div { min-width: 0; max-width: 100%; }", content)
+        self.assertIn('id="strikeReferencePreview"', content)
+        self.assertIn('for="strikeReferencePreview"', content)
+        self.assertIn("min-width:0; max-width:100%; overflow-wrap:anywhere;", content)
+        self.assertIn("@media (max-width: 980px)", content)
+        self.assertIn(".grid { grid-template-columns: minmax(0, 1fr); }", content)
+
+    def test_narrow_hero_and_footer_text_can_wrap(self):
+        content = self.public_index_html()
+        self.assertIn("overflow-wrap: anywhere;", self.css_rule(content, ".hero-text p"))
+        self.assertIn("overflow-wrap: anywhere;", self.css_rule(content, ".public-footer-link"))
+        self.assertIn(".hero { grid-template-columns: minmax(0, 1fr); }", content)
+        self.assertIn(".hero-text { min-width: 0; }", content)
+        self.assertIn(".hero, .grid, .form-grid { grid-template-columns: 1fr; }", content)
+
+    def test_narrow_grid_and_long_output_controls_can_shrink_and_wrap(self):
+        content = self.public_index_html()
+        self.assertIn(".grid { grid-template-columns: minmax(0, 1fr); }", content)
+        self.assertIn("overflow-wrap: anywhere;", self.css_rule(content, ".output-block h3"))
+        tab_rule = self.css_rule(content, "#publicRecordBtn")
+        for declaration in ("max-width: 100%;", "white-space: normal;", "overflow-wrap: anywhere;"):
+            self.assertIn(declaration, tab_rule)
+        self.assertIn(".hero, .grid, .form-grid { grid-template-columns: 1fr; }", content)
+        self.assertIn('id="inputPanel"', content)
+        self.assertIn('id="outputPanel"', content)
+
     def test_hero_heading_can_wrap_long_translations_without_clipping(self):
         content = self.public_index_html()
         heading_rule = self.css_rule(content, ".hero-text h1")
