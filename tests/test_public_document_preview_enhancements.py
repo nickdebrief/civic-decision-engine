@@ -154,7 +154,7 @@ class PublicDocumentPreviewEnhancementTests(unittest.TestCase):
     def test_library_renders_preview_column_without_losing_reference_or_title_link(self):
         content = self.content(documents.public_document_library())
         self.assertIn('class="library-document-row"', content)
-        self.assertIn("<dt>Optional Reference Identifier</dt>", content)
+        self.assertIn('<dt data-cde-public-i18n="ui_optional_reference_identifier">Optional Reference Identifier</dt>', content)
         self.assertIn(f'<a href="/documents/{self.pdf_id}">Preview PDF Document</a>', content)
         self.assertIn("6 published documents.", content)
         self.assertIn("PREVIEW-PDF-001", content)

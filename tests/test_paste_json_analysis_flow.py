@@ -466,6 +466,7 @@ class StrikeReferenceAccessibilityTests(unittest.TestCase):
         script = '''
 var strikeTypeSelect={value:"hs"}, strikeSequenceInput={value:"7"};
 var strikeReferencePreview={textContent:"",style:{}}, strikeValidationMsg={textContent:"",style:{}};
+function t(key){return {ui_invalid_sequence:"Invalid sequence",ui_sequence_range:"Sequence must be between 1 and 999."}[key] || key}
 function buildStrikeReference() {''' + functions + '''
 updateStrikePreview();
 var good={text:strikeReferencePreview.textContent,display:strikeValidationMsg.style.display};

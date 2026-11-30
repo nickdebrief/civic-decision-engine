@@ -289,21 +289,21 @@ def _render_library(
         f"""<article class="library-document-row">
           <div class="library-document-primary">
             <h2><a href="/documents/{escape(item['intake_id'])}">{escape(item['title'])}</a></h2>
-            <p class="library-document-identifier"><strong>Document Identifier:</strong> <span>{escape(str(item.get('document_identifier') or '—'))}</span></p>
-            <p class="library-document-status"><strong>Current status:</strong> Published</p>
+            <p class="library-document-identifier"><strong data-cde-public-i18n="ui_document_identifier_colon">Document Identifier:</strong> <span>{escape(str(item.get('document_identifier') or '—'))}</span></p>
+            <p class="library-document-status"><strong data-cde-public-i18n="ui_current_status_colon">Current status:</strong> Published</p>
           </div>
           <dl class="library-document-secondary">
-            <div><dt>Institution / Source</dt><dd>{escape(item['institution_source'])}</dd></div>
-            <div><dt>Category</dt><dd>{escape(item['category'])}</dd></div>
-            <div><dt>Publication date</dt><dd>{escape(_date(item.get('publication_date')))}</dd></div>
-            <div><dt>Optional Reference Identifier</dt><dd>{escape(str(item.get('reference_identifier') or '—'))}</dd></div>
-            <div><dt>Lifecycle</dt><dd>{escape(_public_lifecycle_presentation(item).get('public_lifecycle_summary') or 'Original lifecycle')}</dd></div>
+            <div><dt data-cde-public-i18n="ui_institution_source">Institution / Source</dt><dd>{escape(item['institution_source'])}</dd></div>
+            <div><dt data-cde-public-i18n="ui_category">Category</dt><dd>{escape(item['category'])}</dd></div>
+            <div><dt data-cde-public-i18n="ui_publication_date">Publication date</dt><dd>{escape(_date(item.get('publication_date')))}</dd></div>
+            <div><dt data-cde-public-i18n="ui_optional_reference_identifier">Optional Reference Identifier</dt><dd>{escape(str(item.get('reference_identifier') or '—'))}</dd></div>
+            <div><dt data-cde-public-i18n="ui_lifecycle">Lifecycle</dt><dd>{escape(_public_lifecycle_presentation(item).get('public_lifecycle_summary') or 'Original lifecycle')}</dd></div>
           </dl>
-          <div class="library-document-description"><strong>Description:</strong> {escape(item['description'])}</div>
+          <div class="library-document-description"><strong data-cde-public-i18n="ui_description_colon">Description:</strong> {escape(item['description'])}</div>
           <div class="library-document-action">{render_public_document_preview(item, root=intake_root())}</div>
         </article>"""
         for item in documents
-    ) or '<p class="library-empty">No published documents match these criteria.</p>'
+    ) or '<p class="library-empty" data-cde-public-i18n="ui_no_documents">No published documents match these criteria.</p>'
     active_query = urlencode(
         {
             key: value
@@ -319,9 +319,9 @@ def _render_library(
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Public Document Library</title><meta name="description" content="Search and browse published documents in the Civic Decision Engine public archive, with recorded publication provenance and links to related public records where available.">
 <style>*{{box-sizing:border-box}}body{{margin:0;background:#f7f7f4;color:#1f2933;font-family:system-ui,sans-serif}}main{{width:min(1240px,calc(100% - 32px));margin:32px auto 64px}}h1,h2{{color:#143a52}}{PUBLIC_NAVIGATION_CSS}.governance{{max-width:900px;padding:16px;border-left:4px solid #2e8b9a;background:#fff}}form{{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:10px;margin:24px 0}}input,select,button{{min-width:0;padding:9px;border:1px solid #c9c6bd;background:#fff;font:inherit}}button{{border-color:#245d61;background:#245d61;color:#fff;cursor:pointer}}a{{color:#245d61}}.result-count{{color:#555}}.library-results{{display:grid;gap:14px}}.library-document-row{{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(118px,.42fr);gap:16px;align-items:start;padding:16px;background:#fff;border:1px solid #d8d4ca}}.library-document-primary,.library-document-secondary,.library-document-description,.library-document-action{{min-width:0}}.library-document-primary h2{{margin:0 0 8px;font-size:1.08rem;overflow-wrap:anywhere}}.library-document-primary h2 a{{overflow-wrap:anywhere}}.library-document-primary p,.library-document-description{{margin:6px 0;line-height:1.45;overflow-wrap:anywhere}}.library-document-identifier span{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}}.library-document-status{{font-weight:600}}.library-document-secondary{{display:grid;gap:7px;margin:0}}.library-document-secondary div{{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px}}.library-document-secondary dt{{font-weight:700;color:#555}}.library-document-secondary dd{{margin:0;overflow-wrap:anywhere}}.library-document-description{{color:#555}}.library-document-action{{min-width:0}}.library-empty{{padding:18px;background:#fff;border:1px solid #d8d4ca}}.public-document-preview{{display:grid;gap:6px;justify-items:start;max-width:132px}}.public-document-thumbnail{{display:block;width:112px;max-width:100%;height:84px;object-fit:contain;background:#faf9f5;border:1px solid #d8d4ca}}.preview-thumbnail-link,.preview-fallback-link{{display:inline-grid;gap:5px;text-decoration:none;color:#143a52}}.preview-thumbnail-link:focus,.preview-fallback-link:focus,.preview-action:focus{{outline:3px solid #2e8b9a;outline-offset:2px}}.preview-fallback-link{{width:118px;min-height:84px;align-content:center;justify-items:center;padding:9px;border:1px solid #d8d4ca;background:#faf9f5;text-align:center}}.preview-file-glyph{{width:28px;height:34px;border:2px solid #245d61;border-radius:2px;background:#fff;box-shadow:8px -8px 0 -6px #245d61}}.preview-media-label{{font-weight:750;color:#143a52}}.preview-action,.preview-action-text{{font-size:.8rem;color:#245d61;text-decoration:underline}}.preview-unavailable{{font-weight:650;color:#6b4f00}}@media(max-width:900px){{form{{grid-template-columns:1fr}}.library-document-row{{grid-template-columns:1fr 1fr}}.library-document-action{{grid-column:2;grid-row:1 / span 2}}}}@media(max-width:600px){{.library-document-row{{display:block}}.library-document-secondary{{margin:12px 0}}.library-document-secondary div{{grid-template-columns:1fr;gap:2px}}.library-document-action{{margin-top:14px}}.public-document-thumbnail{{width:96px;height:72px}}}}</style></head>
-<body><main>{public_primary_navigation(active="documents")}{public_breadcrumbs([("Home", "/"), ("Archive", "/archive"), ("Published Documents", None)])}<h1>Public Document Library</h1><p class="governance">{escape(GOVERNANCE_STATEMENT)}</p>
-<form method="get" action="/documents"><input name="q" value="{escape(str(query or ''))}" placeholder="Search title, institution, category, or reference" aria-label="Search documents"><select name="institution" aria-label="Filter by institution"><option value="">All institutions</option>{options(institutions, institution)}</select><select name="category" aria-label="Filter by category"><option value="">All categories</option>{options(categories, category)}</select><select name="publication_year" aria-label="Filter by publication year"><option value="">All publication years</option>{options(years, publication_year)}</select><button type="submit">Search</button></form>
-<p class="result-count">{len(documents)} published document{"s" if len(documents) != 1 else ""}.{f' Active query: {escape(active_query)}' if active_query else ''}</p><section class="library-results" aria-label="Published documents">{rows}</section></main></body></html>"""
+<body><main>{public_primary_navigation(active="documents")}{public_breadcrumbs([("Home", "/"), ("Archive", "/archive"), ("Published Documents", None)])}<h1 data-cde-public-i18n="ui_nav_documents">Public Document Library</h1><p class="governance">{escape(GOVERNANCE_STATEMENT)}</p>
+<form method="get" action="/documents"><input name="q" value="{escape(str(query or ''))}" placeholder="Search title, institution, category, or reference" aria-label="Search documents" data-cde-public-placeholder="ui_documents_search_hint" data-cde-public-aria="ui_search_documents"><select name="institution" aria-label="Filter by institution" data-cde-public-aria="ui_filter_institution"><option value="" data-cde-public-i18n="ui_all_institutions">All institutions</option>{options(institutions, institution)}</select><select name="category" aria-label="Filter by category" data-cde-public-aria="ui_filter_category"><option value="" data-cde-public-i18n="ui_all_categories">All categories</option>{options(categories, category)}</select><select name="publication_year" aria-label="Filter by publication year" data-cde-public-aria="ui_filter_publication_year"><option value="" data-cde-public-i18n="ui_all_years">All publication years</option>{options(years, publication_year)}</select><button type="submit" data-cde-public-i18n="ui_search">Search</button></form>
+<p class="result-count"><span data-cde-public-count="{len(documents)}">{len(documents)} published document{"s" if len(documents) != 1 else ""}.</span>{f' <span data-cde-public-i18n="ui_active_query">Active query:</span> {escape(active_query)}' if active_query else ''}</p><section class="library-results" aria-label="Published documents" data-cde-public-aria="ui_published_documents_region">{rows}</section></main></body></html>"""
 
 
 def _display_value(value: object) -> str:
@@ -481,10 +481,10 @@ def _render_publication_pathway(item: dict) -> str:
                 for event in episode_events
             ) or '<tr><td colspan="5">No lifecycle decisions recorded in this episode.</td></tr>'
             sections.append(
-                f'<section class="publication-episode"><h3>Subsequent governed consideration — Episode {escape(str(episode.get("sequence") or ""))}</h3><p class="provenance-boundary">Initiated {escape(_display_value(episode.get("initiated")))}. The original lifecycle remains preserved; reconsideration did not reverse or erase earlier decisions. Initial state: Pending Intake.</p><div class="publication-pathway-wrapper"><table class="publication-pathway-table"><thead><tr><th>Timestamp</th><th>Previous status</th><th>New status</th><th>Actor</th><th>Note</th></tr></thead><tbody>{event_rows}</tbody></table></div></section>'
+                f'<section class="publication-episode"><h3>Subsequent governed consideration — Episode {escape(str(episode.get("sequence") or ""))}</h3><p class="provenance-boundary">Initiated {escape(_display_value(episode.get("initiated")))}. The original lifecycle remains preserved; reconsideration did not reverse or erase earlier decisions. Initial state: Pending Intake.</p><div class="publication-pathway-wrapper"><table class="publication-pathway-table"><thead><tr><th data-cde-public-i18n="ui_timestamp">Timestamp</th><th data-cde-public-i18n="ui_previous_status">Previous status</th><th data-cde-public-i18n="ui_new_status">New status</th><th data-cde-public-i18n="ui_actor">Actor</th><th data-cde-public-i18n="ui_note">Note</th></tr></thead><tbody>{event_rows}</tbody></table></div></section>'
             )
         episode_sections = "".join(sections)
-    return f"""<section id="publication-pathway" class="publication-pathway"><h2>Publication Pathway</h2><h3>Original lifecycle</h3><div class="publication-pathway-wrapper"><table class="publication-pathway-table"><thead><tr><th class="publication-pathway-timestamp">Timestamp</th><th class="publication-pathway-previous-status">Previous status</th><th class="publication-pathway-new-status">New status</th><th class="publication-pathway-actor">Actor</th><th class="publication-pathway-note">Note</th></tr></thead><tbody>{rows}</tbody></table></div>{episode_sections}<p class="provenance-boundary">Actor identifies the administrative identity recorded for the lifecycle action. It does not by itself establish authorship, factual verification, or legal responsibility for the document contents.</p></section>"""
+    return f"""<section id="publication-pathway" class="publication-pathway"><h2 data-cde-public-i18n="ui_publication_pathway_heading">Publication Pathway</h2><h3 data-cde-public-i18n="ui_original_lifecycle">Original lifecycle</h3><div class="publication-pathway-wrapper"><table class="publication-pathway-table"><thead><tr><th class="publication-pathway-timestamp" data-cde-public-i18n="ui_timestamp">Timestamp</th><th class="publication-pathway-previous-status" data-cde-public-i18n="ui_previous_status">Previous status</th><th class="publication-pathway-new-status" data-cde-public-i18n="ui_new_status">New status</th><th class="publication-pathway-actor" data-cde-public-i18n="ui_actor">Actor</th><th class="publication-pathway-note" data-cde-public-i18n="ui_note">Note</th></tr></thead><tbody>{rows}</tbody></table></div>{episode_sections}<p class="provenance-boundary">Actor identifies the administrative identity recorded for the lifecycle action. It does not by itself establish authorship, factual verification, or legal responsibility for the document contents.</p></section>"""
 
 
 def _render_publication_provenance(item: dict) -> str:
@@ -555,7 +555,7 @@ def _render_publication_provenance(item: dict) -> str:
         f"""<div class="publication-provenance-row"><dt class="publication-provenance-label">{escape(label)}</dt><dd class="{_publication_provenance_value_classes(label, value)}">{escape(_display_value(value))}</dd></div>"""
         for label, value in provenance_fields
     )
-    return f"""<section id="publication-provenance" class="publication-provenance"><h2>Publication Provenance</h2><p class="provenance-boundary">Publication provenance records the administrative pathway by which this document became publicly available through CDE. It does not certify the document’s legal status, evidential truth, authorship, or external validation.</p><dl class="publication-provenance-grid">{rows}</dl><p class="provenance-boundary">The SHA-256 digest identifies the exact original bytes admitted through Document Intake. It supports byte-level comparison of the preserved file but does not independently establish authorship, factual accuracy, legal status, or external authenticity.</p></section>"""
+    return f"""<section id="publication-provenance" class="publication-provenance"><h2 data-cde-public-i18n="ui_publication_provenance_heading">Publication Provenance</h2><p class="provenance-boundary">Publication provenance records the administrative pathway by which this document became publicly available through CDE. It does not certify the document’s legal status, evidential truth, authorship, or external validation.</p><dl class="publication-provenance-grid">{rows}</dl><p class="provenance-boundary">The SHA-256 digest identifies the exact original bytes admitted through Document Intake. It supports byte-level comparison of the preserved file but does not independently establish authorship, factual accuracy, legal status, or external authenticity.</p></section>"""
 
 
 
@@ -587,12 +587,12 @@ def _render_associated_record_card(association: dict) -> str:
         else ""
     )
     return f"""<article class="association-card" aria-label="Canonical Record {escape(record_reference)}">
-      <p class="association-card__label">Canonical Record</p>
+      <p class="association-card__label" data-cde-public-i18n="ui_canonical_record">Canonical Record</p>
       <h3 class="association-card__identifier"><a href="/verify/{escape(record_reference)}">{escape(record_reference)}</a></h3>
       <p class="association-card__relationship"><span class="association-card__badge">{escape(relationship_label)}</span></p>
-      <div class="association-card__summary"><p class="association-card__summary-label">Association summary</p><p class="association-card__summary-text">{escape(_display_value(association.get('record_title')))}</p></div>
+      <div class="association-card__summary"><p class="association-card__summary-label" data-cde-public-i18n="ui_association_summary_lower">Association summary</p><p class="association-card__summary-text">{escape(_display_value(association.get('record_title')))}</p></div>
       {metadata}
-      <nav class="association-card__actions" aria-label="Actions for Canonical Record {escape(record_reference)}"><a class="button-link association-card__action association-card__action--primary" href="/verify/{escape(record_reference)}">Open Canonical Record</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/associations/{escape(str(association.get('public_reference') or ''))}">View association</a></nav>
+      <nav class="association-card__actions" aria-label="Actions for Canonical Record {escape(record_reference)}"><a class="button-link association-card__action association-card__action--primary" href="/verify/{escape(record_reference)}" data-cde-public-i18n="ui_open_record">Open Canonical Record</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/associations/{escape(str(association.get('public_reference') or ''))}" data-cde-public-i18n="ui_view_association">View association</a></nav>
     </article>"""
 
 
@@ -609,7 +609,7 @@ def _render_associated_records(item: dict) -> str:
     if not associations:
         return ""
     cards = "".join(_render_associated_record_card(association) for association in associations)
-    return f"""<section id="associated-records" class="associated-records"><h2>Associated Civic Records</h2><p class="association-boundary provenance-boundary">Association records a declared relationship between independently preserved objects. It does not by itself establish proof, sufficiency, factual truth, legal status, or external validation.</p><div class="associated-records-list">{cards}</div></section>"""
+    return f"""<section id="associated-records" class="associated-records"><h2 data-cde-public-i18n="ui_associated_civic_records">Associated Civic Records</h2><p class="association-boundary provenance-boundary">Association records a declared relationship between independently preserved objects. It does not by itself establish proof, sufficiency, factual truth, legal status, or external validation.</p><div class="associated-records-list">{cards}</div></section>"""
 
 
 def _render_workbook_metadata(item: dict) -> str:
@@ -636,7 +636,7 @@ def _render_workbook_metadata(item: dict) -> str:
     )
     if not rendered:
         rendered = '<tr><td colspan="2">No additional workbook metadata is available.</td></tr>'
-    return f"""<section class="public-spreadsheet-summary"><h2>Spreadsheet Artefact</h2><p class="provenance-boundary">This spreadsheet is preserved and published as the original uploaded workbook. CDE does not execute formulas, macros, external links, data connections, scripts, or remote resources, and this page does not replace the original file.</p><table>{rendered}</table></section>"""
+    return f"""<section class="public-spreadsheet-summary"><h2 data-cde-public-i18n="ui_spreadsheet_artefact">Spreadsheet Artefact</h2><p class="provenance-boundary">This spreadsheet is preserved and published as the original uploaded workbook. CDE does not execute formulas, macros, external links, data connections, scripts, or remote resources, and this page does not replace the original file.</p><table>{rendered}</table></section>"""
 
 
 def _email_metadata(item: dict) -> dict:
@@ -684,45 +684,45 @@ def _render_mbox_relationship_graph(item: dict) -> str:
     return f"""<section class="public-mbox-relationship-graph" id="mailbox-relationship-graph" data-mailbox-graph-endpoint="{endpoint}">
 <h2>CDE Platform Stage 38C — Live Relationship Inspector Binding</h2>
 <p class="provenance-boundary">The graph is generated deterministically from published mailbox projections. CDE Platform Stage 38C binds graph-node selection to live Relationship Inspector content through one selection pathway; it does not change relationship extraction or the graph API.</p>
-<fieldset class="mailbox-graph-theme-toggle" aria-label="Relationship Graph Theme">
-  <legend>Relationship Graph Theme</legend>
-  <label><input id="mailbox-graph-theme-standard" name="mailbox-graph-theme" type="radio" value="standard" checked> Standard</label>
-  <label><input id="mailbox-graph-theme-high-contrast" name="mailbox-graph-theme" type="radio" value="high-contrast"> High Contrast</label>
+<fieldset class="mailbox-graph-theme-toggle" aria-label="Relationship Graph Theme" data-cde-public-aria="ui_mailbox_graph_theme">
+  <legend data-cde-public-i18n="ui_mailbox_graph_theme">Relationship Graph Theme</legend>
+  <label><input id="mailbox-graph-theme-standard" name="mailbox-graph-theme" type="radio" value="standard" checked> <span data-cde-public-i18n="ui_mail_graph_standard">Standard</span></label>
+  <label><input id="mailbox-graph-theme-high-contrast" name="mailbox-graph-theme" type="radio" value="high-contrast"> <span data-cde-public-i18n="ui_mail_graph_high_contrast">High Contrast</span></label>
 </fieldset>
-<form class="mailbox-graph-filters" aria-label="Mailbox relationship graph filters">
-  <label>Institution <input id="mailbox-graph-filter-institution" name="institution" type="search" autocomplete="off"></label>
-  <label>Person <input id="mailbox-graph-filter-person" name="person" type="search" autocomplete="off"></label>
-  <label>Case <input id="mailbox-graph-filter-case" name="case" type="search" autocomplete="off"></label>
-  <label>Reference Number <input id="mailbox-graph-filter-reference" name="reference" type="search" autocomplete="off"></label>
-  <label>Date from <input id="mailbox-graph-filter-from" name="from" type="date"></label>
-  <label>Date to <input id="mailbox-graph-filter-to" name="to" type="date"></label>
-  <label>Mailbox Status <input id="mailbox-graph-filter-status" name="status" type="search" autocomplete="off"></label>
-  <label>Graph search <input id="mailbox-graph-search" name="graph_search" type="search" autocomplete="off" placeholder="Person, institution, reference, subject, case"></label>
-  <label class="mailbox-graph-cluster-toggle"><input id="mailbox-graph-cluster-mode" name="cluster_mode" type="checkbox"> Cluster Mode</label>
-  <button id="mailbox-graph-apply-filters" type="button">Apply filters</button>
-  <button id="mailbox-graph-search-button" type="button">Search graph</button>
-  <button id="mailbox-graph-fit" type="button">Fit to screen</button>
-  <button id="mailbox-graph-reset-layout" type="button">Reset layout</button>
-  <button id="mailbox-graph-clear-selection" type="button">Clear selection</button>
+<form class="mailbox-graph-filters" aria-label="Mailbox relationship graph filters" data-cde-public-aria="ui_mailbox_graph_filters">
+  <label><span data-cde-public-i18n="ui_institution">Institution</span> <input id="mailbox-graph-filter-institution" name="institution" type="search" autocomplete="off"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_person">Person</span> <input id="mailbox-graph-filter-person" name="person" type="search" autocomplete="off"></label>
+  <label><span data-cde-public-i18n="ui_inspector_case">Case</span> <input id="mailbox-graph-filter-case" name="case" type="search" autocomplete="off"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_reference">Reference Number</span> <input id="mailbox-graph-filter-reference" name="reference" type="search" autocomplete="off"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_date_from">Date from</span> <input id="mailbox-graph-filter-from" name="from" type="date"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_date_to">Date to</span> <input id="mailbox-graph-filter-to" name="to" type="date"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_status">Mailbox Status</span> <input id="mailbox-graph-filter-status" name="status" type="search" autocomplete="off"></label>
+  <label><span data-cde-public-i18n="ui_mail_graph_search">Graph search</span> <input id="mailbox-graph-search" name="graph_search" type="search" autocomplete="off" placeholder="Person, institution, reference, subject, case" data-cde-public-placeholder="ui_mailbox_search_hint"></label>
+  <label class="mailbox-graph-cluster-toggle"><input id="mailbox-graph-cluster-mode" name="cluster_mode" type="checkbox"> <span data-cde-public-i18n="ui_mail_graph_cluster">Cluster Mode</span></label>
+  <button id="mailbox-graph-apply-filters" type="button" data-cde-public-i18n="ui_apply_filters">Apply filters</button>
+  <button id="mailbox-graph-search-button" type="button" data-cde-public-i18n="ui_search_graph">Search graph</button>
+  <button id="mailbox-graph-fit" type="button" data-cde-public-i18n="ui_fit_screen">Fit to screen</button>
+  <button id="mailbox-graph-reset-layout" type="button" data-cde-public-i18n="ui_reset_layout">Reset layout</button>
+  <button id="mailbox-graph-clear-selection" type="button" data-cde-public-i18n="ui_clear_selection">Clear selection</button>
 </form>
-<p id="mailbox-graph-status" class="provenance-boundary" role="status" aria-live="polite">Relationship Graph loading.</p>
+<p id="mailbox-graph-status" class="provenance-boundary" role="status" aria-live="polite" data-cde-public-i18n="ui_graph_loading">Relationship Graph loading.</p>
 <div class="mailbox-graph-workspace">
   <div class="mailbox-graph-shell">
-    <svg id="mailbox-relationship-graph-canvas" class="mailbox-relationship-graph-canvas" role="img" aria-label="Mailbox Relationship Graph" tabindex="0"></svg>
+    <svg id="mailbox-relationship-graph-canvas" class="mailbox-relationship-graph-canvas" role="img" aria-label="Mailbox Relationship Graph" data-cde-public-aria="ui_mailbox_graph" tabindex="0"></svg>
   </div>
-  <aside id="mailbox-graph-info-panel" class="mailbox-graph-info-panel relationship-inspector" aria-live="polite" aria-label="Relationship Inspector">
-    <h3>Relationship Inspector</h3>
-    <p>Click or search for any node to inspect it.</p>
-    <p>The Inspector will display:</p>
+  <aside id="mailbox-graph-info-panel" class="mailbox-graph-info-panel relationship-inspector" aria-live="polite" aria-label="Relationship Inspector" data-cde-public-aria="ui_relationship_inspector">
+    <h3 data-cde-public-i18n="ui_relationship_inspector">Relationship Inspector</h3>
+    <p data-cde-public-i18n="ui_inspector_prompt">Click or search for any node to inspect it.</p>
+    <p data-cde-public-i18n="ui_inspector_will_show">The Inspector will display:</p>
     <ul class="relationship-inspector-empty">
-      <li>relationship summary</li>
-      <li>connected entities</li>
-      <li>metadata</li>
-      <li>available actions</li>
+      <li data-cde-public-i18n="ui_empty_relationship_summary">relationship summary</li>
+      <li data-cde-public-i18n="ui_empty_connected_entities">connected entities</li>
+      <li data-cde-public-i18n="ui_empty_metadata">metadata</li>
+      <li data-cde-public-i18n="ui_empty_actions">available actions</li>
     </ul>
   </aside>
 </div>
-<div class="mailbox-graph-legend" aria-label="Mailbox Relationship Graph legend">
+<div class="mailbox-graph-legend" aria-label="Mailbox Relationship Graph legend" data-cde-public-aria="ui_mailbox_graph_legend">
   <span><i class="legend-icon legend-person" aria-hidden="true">●</i> Person</span>
   <span><i class="legend-icon legend-institution" aria-hidden="true">◆</i> Institution</span>
   <span><i class="legend-icon legend-email" aria-hidden="true">✉</i> Email</span>
@@ -817,6 +817,14 @@ def _render_mbox_relationship_graph(item: dict) -> str:
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#39;");
+    }}
+    function interfaceText(key, fallback) {{
+      try {{
+        const language = localStorage.getItem("cde_lang") || "en";
+        return window.CDE_I18N?.TRANSLATIONS?.[language]?.[key] || fallback;
+      }} catch (_) {{
+        return fallback;
+      }}
     }}
     function displayType(node) {{
       return node.type === "Reference Number" ? "Reference" : node.type;
@@ -1093,7 +1101,7 @@ def _render_mbox_relationship_graph(item: dict) -> str:
       searchMatches = new Set();
       updateInfoPanel(null);
       render();
-      if (reason !== "initial") status.textContent = "Relationship Inspector selection cleared.";
+      if (reason !== "initial") status.textContent = interfaceText("ui_graph_selection_cleared", "Relationship Inspector selection cleared.");
     }}
     function selectGraphNode(nodeId, selectionSource, options) {{
       const settings = options || {{}};
@@ -1109,7 +1117,7 @@ def _render_mbox_relationship_graph(item: dict) -> str:
       searchMatches.add(resolved.id);
       updateInfoPanel(resolved);
       if (settings.center === true) centeredPan(resolved); else render();
-      status.textContent = displayType(resolved) + " selected: " + resolved.label + ".";
+      status.textContent = interfaceText("ui_mailbox_graph_selected", "{{type}} selected: {{label}}.").replace("{{type}}", displayType(resolved)).replace("{{label}}", resolved.label);
       return resolved;
     }}
     function render() {{
@@ -1236,19 +1244,22 @@ def _render_mbox_relationship_graph(item: dict) -> str:
         }});
         root.appendChild(group);
       }});
-      status.textContent = visibleGraph.nodes.length + " nodes and " + visibleGraph.edges.length + " relationships shown.";
+      const defaultCounts = visibleGraph.nodes.length + " nodes and " + visibleGraph.edges.length + " relationships shown.";
+      const localizedCounts = interfaceText("ui_mailbox_graph_counts", "Nodes: {{nodes}} · Relationships: {{edges}}.");
+      status.textContent = localizedCounts === "Nodes: {{nodes}} · Relationships: {{edges}}." ? defaultCounts : localizedCounts.replace("{{nodes}}", String(visibleGraph.nodes.length)).replace("{{edges}}", String(visibleGraph.edges.length));
     }}
     function connectedValues(node, type) {{
       return neighboursByType(node, type).map((candidate) => candidate.label).join(" · ") || "—";
     }}
+    const inspectorLabelKeys = {{"Attachment ID": "ui_inspector_attachment_id", "Existing Canonical Record": "ui_inspector_existing_canonical", "Extraction time": "ui_inspector_extraction_time", "File size": "ui_inspector_file_size", "Originating archive": "ui_inspector_origin_archive", "Originating message": "ui_inspector_origin_message", "Promotion status": "ui_inspector_promotion_status", "Name": "ui_inspector_name", "Emails": "ui_inspector_emails", "References": "ui_inspector_references", "Recipients": "ui_inspector_recipients", "Reference numbers": "ui_inspector_reference_numbers", "Case": "ui_inspector_case", "Verification hash": "ui_inspector_verification_hash", "Reference number": "ui_inspector_reference_number", "Appears in": "ui_inspector_appears_in", "Case identifier": "ui_inspector_case_id", "File type": "ui_inspector_file_type", "Linked emails": "ui_inspector_linked_emails", "Linked references": "ui_inspector_linked_references", "Record title": "ui_inspector_record_title", "Cluster type": "ui_inspector_cluster_type", "Cluster size": "ui_inspector_cluster_size", "Represented node types": "ui_inspector_represented_types", "Dominant institution": "ui_inspector_dominant_institution", "Total internal relationships": "ui_inspector_internal_relationships", "External relationships": "ui_inspector_external_relationships", "Representative nodes": "ui_inspector_representative_nodes", "Stable node ID": "ui_inspector_node_id", "Relationship count": "ui_inspector_relationship_count", "Unique neighbour count": "ui_inspector_neighbour_count", "Neighbour types": "ui_inspector_neighbour_types", "Top connected entities": "ui_inspector_top_entities", "Connected institutions": "ui_inspector_connected_institutions", "Connected people": "ui_inspector_connected_people", "Connected cases": "ui_inspector_connected_cases", "Connected references": "ui_inspector_connected_references", "Connected attachments": "ui_inspector_connected_attachments", "Recent activity": "ui_inspector_recent", "Institution name": "ui_inspector_institution_name", "Relationship degree": "ui_inspector_degree", "Connected emails": "ui_inspector_connected_emails", "First appearance": "ui_inspector_first", "Latest appearance": "ui_inspector_latest", "Institution type": "ui_institution_type", "Institution": "ui_institution", "Cases": "ui_cases", "Subject": "ui_subject", "Date": "ui_date", "Sender": "ui_sender", "Attachments": "ui_attachments", "Filename": "ui_filename", "Status": "ui_status", "Publication status": "ui_publication_status", "Title": "ui_title"}};
     function inspectorRow(label, value) {{
-      return '<dt>' + escapeHTML(label) + '</dt><dd>' + escapeHTML(value) + '</dd>';
+      return '<dt>' + escapeHTML(interfaceText(inspectorLabelKeys[label], label)) + '</dt><dd>' + escapeHTML(value) + '</dd>';
     }}
     function inspectorOptionalRow(label, value) {{
       return value === undefined || value === null || value === "" ? "" : inspectorRow(label, value);
     }}
     function inspectorListRow(label, nodes) {{
-      return '<dt>' + escapeHTML(label) + '</dt><dd>' + listLabels(nodes) + '</dd>';
+      return '<dt>' + escapeHTML(interfaceText(inspectorLabelKeys[label], label)) + '</dt><dd>' + listLabels(nodes) + '</dd>';
     }}
     function neighbourSummary(node) {{
       const neighbourTypes = new Map();
@@ -1259,11 +1270,11 @@ def _render_mbox_relationship_graph(item: dict) -> str:
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .map((entry) => entry[0] + " " + entry[1])
         .join(" · ") || "—";
-      return '<section class="relationship-inspector-section"><h4>Relationship Summary</h4><dl>' +
+      return '<section class="relationship-inspector-section"><h4>' + escapeHTML(interfaceText("ui_graph_relationship_summary", "Relationship Summary")) + '</h4><dl>' +
         inspectorRow("Stable node ID", node.id) +
         inspectorRow("Relationship count", relationshipCount(node.id)) +
         inspectorRow("Unique neighbour count", graphNeighbours(node).length) +
-        '<dt>Relationship types</dt><dd class="relationship-inspector-badges">' + relationshipBadges(node) + '</dd>' +
+        '<dt>' + escapeHTML(interfaceText("ui_relationship_types", "Relationship types")) + '</dt><dd class="relationship-inspector-badges">' + relationshipBadges(node) + '</dd>' +
         inspectorRow("Neighbour types", byType) +
         inspectorRow("Top connected entities", topConnectedEntities(node)) +
         inspectorRow("Connected institutions", listLabels(neighboursByType(node, "Institution"))) +
@@ -1367,10 +1378,12 @@ def _render_mbox_relationship_graph(item: dict) -> str:
     function quickActions(node) {{
       const metadata = node.metadata || {{}};
       const actions = [];
+      const buttonTranslationKeys = {{"Open related messages": "ui_graph_related_messages", "Highlight neighbours": "ui_graph_highlight_neighbours", "Focus graph": "ui_graph_focus", "Collapse others": "ui_graph_collapse", "Filter by person": "ui_graph_filter_person", "Highlight thread": "ui_graph_highlight_thread", "Show reply chain": "ui_graph_reply_chain", "Highlight attachments": "ui_graph_highlight_attachments", "Highlight all": "ui_graph_highlight_all", "Filter mailbox": "ui_graph_filter_mailbox", "Filter by reference": "ui_graph_filter_reference", "Filter by case": "ui_graph_filter_case", "Highlight case": "ui_graph_highlight_case", "Highlight reuse": "ui_graph_highlight_reuse", "Highlight provenance": "ui_graph_highlight_provenance", "Expand cluster": "ui_graph_expand_cluster", "Relationship Inspector selection cleared.": "ui_graph_selection_cleared", "Relationship Graph loading.": "ui_graph_loading", "Relationship Graph could not be loaded.": "ui_graph_load_failed", "Filter by institution": "ui_filter_institution"}};
       function button(label, action, filter) {{
-        actions.push('<button class="mailbox-graph-action" type="button" data-action="' + action + '"' + (filter ? ' data-filter="' + filter + '"' : '') + '>' + escapeHTML(label) + '</button>');
+        const localized = interfaceText(buttonTranslationKeys[label], label);
+        actions.push('<button class="mailbox-graph-action" type="button" data-action="' + action + '"' + (filter ? ' data-filter="' + filter + '"' : '') + '>' + escapeHTML(localized) + '</button>');
       }}
-      if (node.type === "Email" && metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(metadata.url) + '">Open message</a>');
+      if (node.type === "Email" && metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(metadata.url) + '">' + escapeHTML(interfaceText("ui_open_message", "Open message")) + '</a>');
       if (node.type === "Institution") {{
         button("Open related messages", "open_related_messages", "institution");
         button("Highlight neighbours", "highlight_neighbours");
@@ -1398,12 +1411,12 @@ def _render_mbox_relationship_graph(item: dict) -> str:
         button("Focus graph", "focus_graph");
       }} else if (node.type === "Attachment") {{
         const related = neighboursByType(node, "Email")[0];
-        if (related && related.metadata && related.metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(related.metadata.url) + '">Open related message</a>');
-        if (metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(metadata.url) + '">Open governed attachment</a>');
+        if (related && related.metadata && related.metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(related.metadata.url) + '">' + escapeHTML(interfaceText("ui_graph_open_related", "Open related message")) + '</a>');
+        if (metadata.url) actions.push('<a class="mailbox-graph-action" href="' + escapeHTML(metadata.url) + '">' + escapeHTML(interfaceText("ui_graph_open_attachment", "Open governed attachment")) + '</a>');
         button("Highlight reuse", "highlight_neighbours");
         button("Focus graph", "focus_graph");
       }} else if (node.type === "Intake Record") {{
-        if (metadata.document_id) actions.push('<a class="mailbox-graph-action" href="/documents/' + escapeHTML(metadata.document_id) + '">Open record</a>');
+        if (metadata.document_id) actions.push('<a class="mailbox-graph-action" href="/documents/' + escapeHTML(metadata.document_id) + '">' + escapeHTML(interfaceText("ui_graph_open_record", "Open record")) + '</a>');
         button("Highlight provenance", "highlight_neighbours");
         button("Focus graph", "focus_graph");
       }} else if (node.type === "Cluster") {{
@@ -1450,15 +1463,15 @@ def _render_mbox_relationship_graph(item: dict) -> str:
     }}
     function updateInfoPanel(node) {{
       if (!node) {{
-        infoPanel.innerHTML = '<h3>Relationship Inspector</h3><p>Click or search for any node to inspect it.</p><p>The Inspector will display:</p><ul class="relationship-inspector-empty"><li>relationship summary</li><li>connected entities</li><li>metadata</li><li>available actions</li></ul>';
+        infoPanel.innerHTML = '<h3>' + escapeHTML(interfaceText("ui_relationship_inspector", "Relationship Inspector")) + '</h3><p>' + escapeHTML(interfaceText("ui_inspector_prompt", "Click or search for any node to inspect it.")) + '</p><p>' + escapeHTML(interfaceText("ui_inspector_will_show", "The Inspector will display:")) + '</p><ul class="relationship-inspector-empty"><li>' + escapeHTML(interfaceText("ui_empty_relationship_summary", "relationship summary")) + '</li><li>' + escapeHTML(interfaceText("ui_empty_connected_entities", "connected entities")) + '</li><li>' + escapeHTML(interfaceText("ui_empty_metadata", "metadata")) + '</li><li>' + escapeHTML(interfaceText("ui_empty_actions", "available actions")) + '</li></ul>';
         return;
       }}
       const actions = quickActions(node);
       infoPanel.innerHTML = '<h3>' + escapeHTML(displayType(node)) + '</h3>' +
         '<p class="relationship-inspector-title">' + escapeHTML(node.label) + '</p>' +
         neighbourSummary(node) +
-        '<section class="relationship-inspector-section"><h4>Metadata</h4><dl>' + metadataRows(node) + '</dl></section>' +
-        (actions ? '<section class="relationship-inspector-section"><h4>Available actions</h4><div class="mailbox-graph-actions">' + actions + '</div></section>' : '');
+        '<section class="relationship-inspector-section"><h4>' + escapeHTML(interfaceText("ui_metadata", "Metadata")) + '</h4><dl>' + metadataRows(node) + '</dl></section>' +
+        (actions ? '<section class="relationship-inspector-section"><h4>' + escapeHTML(interfaceText("ui_available_actions", "Available actions")) + '</h4><div class="mailbox-graph-actions">' + actions + '</div></section>' : '');
       bindInspectorActions(node);
     }}
     function fit() {{
@@ -1517,7 +1530,7 @@ def _render_mbox_relationship_graph(item: dict) -> str:
       }}
     }}
     function loadGraph(filtersChanged) {{
-      status.textContent = "Relationship Graph loading.";
+      status.textContent = interfaceText("ui_graph_loading", "Relationship Graph loading.");
       const previousSelection = selectedNode;
       const url = new URL(section.dataset.mailboxGraphEndpoint, window.location.origin);
       filters().forEach((value, key) => url.searchParams.set(key, value));
@@ -1551,7 +1564,7 @@ def _render_mbox_relationship_graph(item: dict) -> str:
           }}
         }})
         .catch(() => {{
-          status.textContent = "Relationship Graph could not be loaded.";
+          status.textContent = interfaceText("ui_graph_load_failed", "Relationship Graph could not be loaded.");
         }});
     }}
     svg.addEventListener("wheel", (event) => {{
@@ -1660,7 +1673,7 @@ def _render_mbox_message_pagination(
         for index in range(1, page_count + 1)
     )
     return (
-        '<nav class="mailbox-message-pagination" aria-label="Mailbox message index pagination">'
+        '<nav class="mailbox-message-pagination" aria-label="Mailbox message index pagination" data-cde-public-aria="ui_mailbox_pagination">'
         f'<span>Page {page} of {page_count}</span>{previous_link}'
         f'<span class="mailbox-page-numbers">{numbered}</span>{next_link}'
         f'<span class="mailbox-page-size">Bounded to {page_size} message projections per page.</span>'
@@ -1732,7 +1745,7 @@ def _render_mbox_document(item: dict, *, message_index: object | None = None, pa
         ) or '<tr><td colspan="6">No attachment metadata was detected for this contained message.</td></tr>'
         plain_text = str(selected.get("plain_text_preview") or "").strip()
         html_preview = str(selected.get("sanitized_html_preview") or "").strip()
-        plain_block = f'<pre class="email-plain-text">{escape(plain_text)}</pre>' if plain_text else '<p class="provenance-boundary">No plain-text body was available in this contained-message projection.</p>'
+        plain_block = f'<pre class="email-plain-text">{escape(plain_text)}</pre>' if plain_text else '<p class="provenance-boundary" data-cde-public-i18n="ui_no_plaintext_contained">No plain-text body was available in this contained-message projection.</p>'
         html_block = f'<details class="email-html-details"><summary>Sanitised HTML preview</summary><div class="email-html-view">{html_preview}</div></details>' if html_preview else ""
         detail_fields = (
             ("Mailbox message index", selected.get("message_index")),
@@ -1756,15 +1769,15 @@ def _render_mbox_document(item: dict, *, message_index: object | None = None, pa
             ("Parser warnings", _email_join(selected.get("parser_warnings")) or "No parser warnings were recorded."),
         )
         detail_rows = "".join(f"<tr><th>{escape(label)}</th><td>{escape(_display_value(value))}</td></tr>" for label, value in detail_fields)
-        detail = f"""<section class="public-mbox-message-detail"><h2>Message Detail</h2><table>{detail_rows}</table><h3>Message Body</h3>{plain_block}{html_block}<h3>Attachments</h3><p class="provenance-boundary">Attachments remain components of the preserved MBOX archive unless separately admitted through Document Intake.</p><div class="email-attachments-wrapper"><table><thead><tr><th>Filename</th><th>Media type</th><th>Byte size</th><th>Disposition</th><th>Content ID</th><th>Attached message</th></tr></thead><tbody>{attachment_rows}</tbody></table></div></section>"""
+        detail = f"""<section class="public-mbox-message-detail"><h2 data-cde-public-i18n="ui_message_detail">Message Detail</h2><table>{detail_rows}</table><h3 data-cde-public-i18n="ui_message_body">Message Body</h3>{plain_block}{html_block}<h3 data-cde-public-i18n="ui_attachments">Attachments</h3><p class="provenance-boundary">Attachments remain components of the preserved MBOX archive unless separately admitted through Document Intake.</p><div class="email-attachments-wrapper"><table><thead><tr><th data-cde-public-i18n="ui_filename">Filename</th><th data-cde-public-i18n="ui_media_type_title">Media type</th><th data-cde-public-i18n="ui_byte_size">Byte size</th><th data-cde-public-i18n="ui_disposition">Disposition</th><th data-cde-public-i18n="ui_content_id">Content ID</th><th data-cde-public-i18n="ui_attached_message">Attached message</th></tr></thead><tbody>{attachment_rows}</tbody></table></div></section>"""
     warnings = metadata.get("parser_warnings") or []
     warning_text = _email_join(warnings) if warnings else "No mailbox-level parser warnings were recorded."
     graph = _render_mbox_relationship_graph(item)
-    return f"""<nav class="mailbox-tabs" aria-label="Mailbox sections"><a href="#mailbox-inbox">Inbox</a><a href="#mailbox-cases">Cases</a><a href="#mailbox-timeline">Timeline</a><a href="#mailbox-relationship-graph">Relationship Graph</a></nav>
-<section class="public-mbox-summary" id="mailbox-inbox"><h2>Mailbox Overview</h2><p class="provenance-boundary">{escape(MBOX_GOVERNANCE_BOUNDARY)}</p><table>{overview_rows}</table></section>
-<section class="public-mbox-index" id="mailbox-message-index"><h2>Mailbox Message Index</h2>{pagination}{pagination_controls}<div class="email-attachments-wrapper"><table class="public-mbox-message-index"><thead><tr><th>Index</th><th>Date</th><th>From</th><th>Subject</th><th>To</th><th>Attachment count</th><th>Parse status</th><th>Warning indicator</th></tr></thead><tbody>{index_rows}</tbody></table></div>{pagination_controls}<p class="provenance-boundary">Parser warnings: {escape(_display_value(warning_text))}</p></section>
-<section class="public-mbox-placeholder" id="mailbox-cases"><h2>Cases</h2><p class="provenance-boundary">Case relationships are represented in the Relationship Graph when case references are present in the mailbox projection.</p></section>
-<section class="public-mbox-placeholder" id="mailbox-timeline"><h2>Timeline</h2><p class="provenance-boundary">Chronological access remains available through the Mailbox Message Index and message dates recorded in the preserved archive.</p></section>
+    return f"""<nav class="mailbox-tabs" aria-label="Mailbox sections" data-cde-public-aria="ui_mailbox_sections"><a href="#mailbox-inbox" data-cde-public-i18n="ui_inbox">Inbox</a><a href="#mailbox-cases" data-cde-public-i18n="ui_cases">Cases</a><a href="#mailbox-timeline" data-cde-public-i18n="ui_timeline">Timeline</a><a href="#mailbox-relationship-graph" data-cde-public-i18n="ui_relationship_graph">Relationship Graph</a></nav>
+<section class="public-mbox-summary" id="mailbox-inbox"><h2 data-cde-public-i18n="ui_mailbox_overview">Mailbox Overview</h2><p class="provenance-boundary">{escape(MBOX_GOVERNANCE_BOUNDARY)}</p><table>{overview_rows}</table></section>
+<section class="public-mbox-index" id="mailbox-message-index"><h2 data-cde-public-i18n="ui_mailbox_index">Mailbox Message Index</h2>{pagination}{pagination_controls}<div class="email-attachments-wrapper"><table class="public-mbox-message-index"><thead><tr><th data-cde-public-i18n="ui_index">Index</th><th data-cde-public-i18n="ui_date">Date</th><th data-cde-public-i18n="ui_from">From</th><th data-cde-public-i18n="ui_subject">Subject</th><th>To</th><th data-cde-public-i18n="ui_attachment_count">Attachment count</th><th data-cde-public-i18n="ui_parse_status">Parse status</th><th data-cde-public-i18n="ui_warning_indicator">Warning indicator</th></tr></thead><tbody>{index_rows}</tbody></table></div>{pagination_controls}<p class="provenance-boundary">Parser warnings: {escape(_display_value(warning_text))}</p></section>
+<section class="public-mbox-placeholder" id="mailbox-cases"><h2 data-cde-public-i18n="ui_cases">Cases</h2><p class="provenance-boundary" data-cde-public-i18n="ui_case_graph_explanation">Case relationships are represented in the Relationship Graph when case references are present in the mailbox projection.</p></section>
+<section class="public-mbox-placeholder" id="mailbox-timeline"><h2 data-cde-public-i18n="ui_timeline">Timeline</h2><p class="provenance-boundary" data-cde-public-i18n="ui_mailbox_chronology_explanation">Chronological access remains available through the Mailbox Message Index and message dates recorded in the preserved archive.</p></section>
 {graph}
 {detail}
 <section class="public-email-boundary"><h2>Mailbox Governance Boundary</h2><p class="provenance-boundary">{escape(MBOX_GOVERNANCE_BOUNDARY)}</p></section>"""
@@ -1815,10 +1828,10 @@ def _render_email_document(item: dict) -> str:
         for label, value in apple_metadata.items()
     )
     if is_apple:
-        apple_rows += f"<tr><th>Trailing Apple metadata present</th><td>{'Yes' if metadata.get('emlx_trailing_metadata_present') else 'No'}</td></tr>"
-        apple_rows += f"<tr><th>Declared RFC 5322 message bytes</th><td>{escape(_display_value(metadata.get('emlx_declared_message_bytes')))}</td></tr>"
+        apple_rows += f"<tr><th data-cde-public-i18n=\"ui_trailing_apple_metadata\">Trailing Apple metadata present</th><td>{'Yes' if metadata.get('emlx_trailing_metadata_present') else 'No'}</td></tr>"
+        apple_rows += f"<tr><th data-cde-public-i18n=\"ui_declared_rfc_bytes\">Declared RFC 5322 message bytes</th><td>{escape(_display_value(metadata.get('emlx_declared_message_bytes')))}</td></tr>"
     apple_section = (
-        f'<section class="public-email-apple-metadata"><h2>Apple Mail Metadata</h2><p class="provenance-boundary">Only safe Apple Mail wrapper metadata is displayed publicly. Local mailbox paths, account identifiers, and hidden plist values are excluded from public presentation and search.</p><table>{apple_rows}</table></section>'
+        f'<section class="public-email-apple-metadata"><h2 data-cde-public-i18n="ui_apple_mail_metadata">Apple Mail Metadata</h2><p class="provenance-boundary">Only safe Apple Mail wrapper metadata is displayed publicly. Local mailbox paths, account identifiers, and hidden plist values are excluded from public presentation and search.</p><table>{apple_rows}</table></section>'
         if is_apple
         else ""
     )
@@ -1827,7 +1840,7 @@ def _render_email_document(item: dict) -> str:
     plain_block = (
         f'<pre class="email-plain-text">{escape(plain_text)}</pre>'
         if plain_text
-        else '<p class="provenance-boundary">No plain-text body was available in the parsed message projection.</p>'
+        else '<p class="provenance-boundary" data-cde-public-i18n="ui_no_plaintext_parsed">No plain-text body was available in the parsed message projection.</p>'
     )
     html_block = (
         f'<details class="email-html-details"><summary>Sanitised HTML view</summary><div class="email-html-view">{sanitized_html}</div></details>'
@@ -1864,10 +1877,10 @@ def _render_email_document(item: dict) -> str:
     warning_text = _email_join(warnings) if warnings else "No parser warnings were recorded."
     stage_label = "CDE Platform Stage 35B" if is_outlook else "CDE Platform Stage 35C" if is_apple else "CDE Platform Stage 35A"
     preserved_attachments = _render_source_email_attachments(item)
-    return f"""<section class="public-email-summary"><h2>Email Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{overview_rows}</table></section>
+    return f"""<section class="public-email-summary"><h2 data-cde-public-i18n="ui_email_overview">Email Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{overview_rows}</table></section>
 {apple_section}
-<section class="public-email-body"><h2>Message Body</h2>{plain_block}{html_block}{rtf_notice}</section>
-<section class="public-email-attachments"><h2>Attachments</h2><p class="provenance-boundary">{stage_label} records source attachment metadata. CDE Platform Stage 49 preserves successfully extracted attachment bytes as independent Published Document intake objects governed by their own lifecycle.</p><div class="email-attachments-wrapper"><table><thead><tr><th>Index</th><th>Filename</th><th>Long filename</th><th>Media type</th><th>Byte size</th><th>Disposition</th><th>Content ID</th><th>Attachment method</th><th>MIME tag</th><th>Attached message</th><th>Generated filename</th></tr></thead><tbody>{attachment_rows}</tbody></table></div><p class="provenance-boundary">Parser warnings: {escape(_display_value(warning_text))}</p>{preserved_attachments}</section>
+<section class="public-email-body"><h2 data-cde-public-i18n="ui_message_body">Message Body</h2>{plain_block}{html_block}{rtf_notice}</section>
+<section class="public-email-attachments"><h2 data-cde-public-i18n="ui_attachments">Attachments</h2><p class="provenance-boundary">{stage_label} records source attachment metadata. CDE Platform Stage 49 preserves successfully extracted attachment bytes as independent Published Document intake objects governed by their own lifecycle.</p><div class="email-attachments-wrapper"><table><thead><tr><th data-cde-public-i18n="ui_index">Index</th><th data-cde-public-i18n="ui_filename">Filename</th><th data-cde-public-i18n="ui_long_filename">Long filename</th><th data-cde-public-i18n="ui_media_type_title">Media type</th><th data-cde-public-i18n="ui_byte_size">Byte size</th><th data-cde-public-i18n="ui_disposition">Disposition</th><th data-cde-public-i18n="ui_content_id">Content ID</th><th data-cde-public-i18n="ui_attachment_method">Attachment method</th><th data-cde-public-i18n="ui_mime_tag">MIME tag</th><th data-cde-public-i18n="ui_attached_message">Attached message</th><th data-cde-public-i18n="ui_generated_filename">Generated filename</th></tr></thead><tbody>{attachment_rows}</tbody></table></div><p class="provenance-boundary">Parser warnings: {escape(_display_value(warning_text))}</p>{preserved_attachments}</section>
 <section class="public-email-boundary"><h2>Email Governance Boundary</h2><p class="provenance-boundary">{escape(boundary)}</p></section>"""
 
 
@@ -1912,13 +1925,13 @@ def _render_source_email_attachments(item: dict) -> str:
         )
         actions = ""
         if is_public:
-            actions = f'<nav class="association-card__actions" aria-label="Actions for {escape(str(title))}"><a class="button-link association-card__action association-card__action--primary" href="/documents/{escape(str(attachment.get("intake_id")))}">Open Published Document</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/email-attachment-relationships/{escape(str(relationship.get("relationship_id")))}">View relationship</a></nav>'
+            actions = f'<nav class="association-card__actions" aria-label="Actions for {escape(str(title))}"><a class="button-link association-card__action association-card__action--primary" href="/documents/{escape(str(attachment.get("intake_id")))}" data-cde-public-i18n="ui_open_document">Open Published Document</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/email-attachment-relationships/{escape(str(relationship.get("relationship_id")))}" data-cde-public-i18n="ui_view_relationship">View relationship</a></nav>'
         elif relationship.get("extraction_status") == "failed":
             actions = '<p class="association-card__summary-text">Preservation incomplete. No attachment Published Document link was created.</p>'
         else:
             actions = '<p class="association-card__summary-text">The attachment is preserved but has not completed the Published Document lifecycle.</p>'
         cards.append(
-            f'''<article class="association-card email-attachment-card" aria-label="Email attachment {escape(str(title))}"><p class="association-card__label">Attachment Published Document</p><h3 class="association-card__identifier">{escape(str(identifier))}</h3><p class="association-card__relationship"><span class="association-card__badge">{escape(EMAIL_ATTACHMENT_RELATIONSHIP_TYPE)}</span></p><div class="association-card__summary"><p class="association-card__summary-label">Attachment</p><p class="association-card__summary-text">{escape(str(title))}</p></div><dl class="association-card__metadata">{metadata_rows}</dl>{actions}</article>'''
+            f'''<article class="association-card email-attachment-card" aria-label="Email attachment {escape(str(title))}"><p class="association-card__label" data-cde-public-i18n="ui_attachment_document">Attachment Published Document</p><h3 class="association-card__identifier">{escape(str(identifier))}</h3><p class="association-card__relationship"><span class="association-card__badge">{escape(EMAIL_ATTACHMENT_RELATIONSHIP_TYPE)}</span></p><div class="association-card__summary"><p class="association-card__summary-label" data-cde-public-i18n="ui_attachment">Attachment</p><p class="association-card__summary-text">{escape(str(title))}</p></div><dl class="association-card__metadata">{metadata_rows}</dl>{actions}</article>'''
         )
     return f'<section class="independent-email-attachments" aria-labelledby="independent-email-attachments-heading"><h3 id="independent-email-attachments-heading">Independently preserved attachments ({len(relationships)})</h3><div class="associated-records-list">{"".join(cards)}</div></section>'
 
@@ -1947,13 +1960,13 @@ def _render_attachment_source_relationships(item: dict) -> str:
         )
         actions = ""
         if source_is_document and source_public:
-            actions = f'<nav class="association-card__actions" aria-label="Source email actions"><a class="button-link association-card__action association-card__action--primary" href="/documents/{escape(str(source.get("intake_id")))}">Open source email</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/email-attachment-relationships/{escape(str(relationship.get("relationship_id")))}">View relationship</a></nav>'
+            actions = f'<nav class="association-card__actions" aria-label="Source email actions" data-cde-public-aria="ui_source_email_actions"><a class="button-link association-card__action association-card__action--primary" href="/documents/{escape(str(source.get("intake_id")))}" data-cde-public-i18n="ui_open_source_email">Open source email</a><a class="button-link button-link--secondary association-card__action association-card__action--secondary" href="/email-attachment-relationships/{escape(str(relationship.get("relationship_id")))}" data-cde-public-i18n="ui_view_relationship">View relationship</a></nav>'
         cards.append(
-            f'''<article class="association-card email-attachment-source-card" aria-label="Source email"><p class="association-card__label">Source email</p><h3 class="association-card__identifier">{escape(str(source_label or "Governed source"))}</h3><p class="association-card__relationship"><span class="association-card__badge">{escape(EMAIL_ATTACHMENT_RELATIONSHIP_TYPE)}</span></p><div class="association-card__summary"><p class="association-card__summary-label">Transmission context</p><p class="association-card__summary-text">{escape(str(source_title))}</p></div><dl class="association-card__metadata">{metadata_rows}</dl>{actions}</article>'''
+            f'''<article class="association-card email-attachment-source-card" aria-label="Source email" data-cde-public-aria="ui_source_email"><p class="association-card__label" data-cde-public-i18n="ui_source_email">Source email</p><h3 class="association-card__identifier">{escape(str(source_label or "Governed source"))}</h3><p class="association-card__relationship"><span class="association-card__badge">{escape(EMAIL_ATTACHMENT_RELATIONSHIP_TYPE)}</span></p><div class="association-card__summary"><p class="association-card__summary-label" data-cde-public-i18n="ui_transmission_context">Transmission context</p><p class="association-card__summary-text">{escape(str(source_title))}</p></div><dl class="association-card__metadata">{metadata_rows}</dl>{actions}</article>'''
         )
     if not cards:
         return ""
-    return f'<section class="associated-records email-attachment-sources" aria-labelledby="email-attachment-sources-heading"><h2 id="email-attachment-sources-heading">Attached to email</h2><p class="association-boundary provenance-boundary">The source email and this attachment remain independent preserved objects. The relationship records transmission context only.</p><div class="associated-records-list">{"".join(cards)}</div></section>'
+    return f'<section class="associated-records email-attachment-sources" aria-labelledby="email-attachment-sources-heading"><h2 id="email-attachment-sources-heading" data-cde-public-i18n="ui_attached_to_email">Attached to email</h2><p class="association-boundary provenance-boundary">The source email and this attachment remain independent preserved objects. The relationship records transmission context only.</p><div class="associated-records-list">{"".join(cards)}</div></section>'
 
 
 def _render_outlook_archive_document(item: dict) -> str:
@@ -1982,7 +1995,7 @@ def _render_outlook_archive_document(item: dict) -> str:
             ("Canonical record generation", "Not performed in CDE Platform Stage 39C"),
         )
     )
-    return f"""<section class="public-outlook-archive-summary"><h2>Outlook Archive Overview</h2><p class="provenance-boundary">{escape(OUTLOOK_ARCHIVE_BOUNDARY)}</p><table>{rows}</table></section>
+    return f"""<section class="public-outlook-archive-summary"><h2 data-cde-public-i18n="ui_outlook_archive_overview">Outlook Archive Overview</h2><p class="provenance-boundary">{escape(OUTLOOK_ARCHIVE_BOUNDARY)}</p><table>{rows}</table></section>
 <section class="public-email-boundary"><h2>Outlook Archive Governance Boundary</h2><p class="provenance-boundary">{escape(OUTLOOK_ARCHIVE_BOUNDARY)}</p></section>"""
 
 
@@ -2009,7 +2022,7 @@ def _render_gmail_takeout_document(item: dict) -> str:
         "private. This public page exposes archive metadata only and provides no archive or "
         "attachment download."
     )
-    return f"""<section class="public-outlook-archive-summary"><h2>Google Takeout Archive Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{rows}</table></section>
+    return f"""<section class="public-outlook-archive-summary"><h2 data-cde-public-i18n="ui_takeout_overview">Google Takeout Archive Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{rows}</table></section>
 <section class="public-email-boundary"><h2>Google Takeout Governance Boundary</h2><p class="provenance-boundary">{escape(boundary)}</p></section>"""
 
 
@@ -2033,7 +2046,7 @@ def _render_imap_acquisition_document(item: dict) -> str:
         "promotion controls remain private. This public page exposes acquisition metadata "
         "only and provides no archive or attachment download."
     )
-    return f"""<section class="public-outlook-archive-summary"><h2>IMAP Acquisition Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{rows}</table></section>
+    return f"""<section class="public-outlook-archive-summary"><h2 data-cde-public-i18n="ui_imap_overview">IMAP Acquisition Overview</h2><p class="provenance-boundary">{escape(boundary)}</p><table>{rows}</table></section>
 <section class="public-email-boundary"><h2>IMAP Acquisition Governance Boundary</h2><p class="provenance-boundary">{escape(boundary)}</p></section>"""
 
 
@@ -2045,7 +2058,7 @@ def _render_canonical_record_creation_state(item: dict) -> str:
         conn.close()
 
     if not source_records:
-        return f"""<section class="public-document-admin-actions" aria-label="Administrative actions"><h2>Administrative Actions</h2><p>This protected administrative action opens the existing authenticated workflow for creating a distinct canonical CDE record from this Published document.</p><a class="admin-action-link" href="/admin/document-intake/{escape(item['intake_id'])}/canonical-record/new">Create canonical record from this document</a></section>"""
+        return f"""<section class="public-document-admin-actions" aria-label="Administrative actions" data-cde-public-aria="ui_admin_actions_aria"><h2 data-cde-public-i18n="ui_admin_actions">Administrative Actions</h2><p>This protected administrative action opens the existing authenticated workflow for creating a distinct canonical CDE record from this Published document.</p><a class="admin-action-link" href="/admin/document-intake/{escape(item['intake_id'])}/canonical-record/new" data-cde-public-i18n="ui_create_record_from_document">Create canonical record from this document</a></section>"""
 
     multiple = len(source_records) > 1
     heading = (
@@ -2086,12 +2099,12 @@ def _render_canonical_record_creation_state(item: dict) -> str:
             '<article class="source-created-record">'
             f"<h3>{escape(reference)}</h3><table>{rows}</table>"
             '<p class="source-record-actions">'
-            f'<a class="admin-action-link" href="/verify/{escape(reference)}">Open Canonical Record</a>'
+            f'<a class="admin-action-link" href="/verify/{escape(reference)}" data-cde-public-i18n="ui_open_record">Open Canonical Record</a>'
             "</p></article>"
         )
     return (
         '<section class="public-document-admin-actions source-created-records" '
-        f'aria-label="Administrative actions"><h2>{escape(heading)}</h2>'
+        f'aria-label="Administrative actions" data-cde-public-aria="ui_admin_actions_aria"><h2>{escape(heading)}</h2>'
         f'<p class="source-record-state">{escape(notice)}</p>{"".join(cards)}</section>'
     )
 
@@ -2119,20 +2132,23 @@ def _render_document(item: dict, return_to: object | None = None, message: objec
     ))
     if item.get("sha512_hash"):
         fields.insert(-2, ("SHA-512", item.get("sha512_hash")))
-    rows = "".join(
-        f"<tr><th>{escape(label)}</th><td>{escape(str(value))}</td></tr>"
-        for label, value in fields
-    )
+    metadata_keys = {"Title": "ui_title", "Description": "ui_description", "Institution / Source": "ui_institution_source", "Category": "ui_category", "Keywords": "ui_keywords", "Publication Date": "ui_publication_date", "Document Date": "ui_document_date", "Document Format": "ui_document_format", "Media Type": "ui_media_type_caps", "Document Identifier": "ui_document_identifier", "Optional Reference Identifier": "ui_optional_reference_identifier"}
+    def render_metadata_row(label: str, value: object) -> str:
+        key = metadata_keys.get(label)
+        binding = f' data-cde-public-i18n="{key}"' if key else ""
+        return f"<tr><th{binding}>{escape(label)}</th><td>{escape(str(value))}</td></tr>"
+
+    rows = "".join(render_metadata_row(label, value) for label, value in fields)
     if is_image_document(item):
-        content_block = f"""<section id="document-content"><h2>Document Image</h2><div class="public-document-image-wrap"><img class="public-document-image" src="/documents/{escape(item['intake_id'])}/view" alt="{escape(str(item['title']))}"></div><a class="download" href="/documents/{escape(item['intake_id'])}/view">View image</a> <a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original image</a></section>"""
+        content_block = f"""<section id="document-content"><h2 data-cde-public-i18n="ui_document_image">Document Image</h2><div class="public-document-image-wrap"><img class="public-document-image" src="/documents/{escape(item['intake_id'])}/view" alt="{escape(str(item['title']))}"></div><a class="download" href="/documents/{escape(item['intake_id'])}/view" data-cde-public-i18n="ui_view_image">View image</a> <a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_image">Download original image</a></section>"""
     elif is_audio_document(item):
-        content_block = f"""<section id="document-content"><h2>Audio Artefact</h2><div class="public-audio-wrap"><audio class="public-document-audio" controls preload="metadata"><source src="/documents/{escape(item['intake_id'])}/view" type="{escape(document_media_type(item))}">This browser may not support playback of this audio format. Download the original file to listen.</audio></div><a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original audio</a></section>"""
+        content_block = f"""<section id="document-content"><h2 data-cde-public-i18n="ui_audio_artefact">Audio Artefact</h2><div class="public-audio-wrap"><audio class="public-document-audio" controls preload="metadata"><source src="/documents/{escape(item['intake_id'])}/view" type="{escape(document_media_type(item))}">This browser may not support playback of this audio format. Download the original file to listen.</audio></div><a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_audio">Download original audio</a></section>"""
     elif is_spreadsheet_document(item):
-        content_block = f"""<section id="document-content">{_render_workbook_metadata(item)}<a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original spreadsheet</a></section>"""
+        content_block = f"""<section id="document-content">{_render_workbook_metadata(item)}<a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_spreadsheet">Download original spreadsheet</a></section>"""
     elif is_rich_text_document(item):
-        content_block = f"""<section id="document-content"><section class="public-rich-text-summary"><h2>Rich Text Format Artefact</h2><p class="provenance-boundary">This Rich Text Format file is preserved and published as the original uploaded artefact. CDE does not convert, execute, or render the RTF as HTML; download the original file to inspect it with appropriate local software.</p></section><a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original RTF</a></section>"""
+        content_block = f"""<section id="document-content"><section class="public-rich-text-summary"><h2 data-cde-public-i18n="ui_richtext_artefact">Rich Text Format Artefact</h2><p class="provenance-boundary">This Rich Text Format file is preserved and published as the original uploaded artefact. CDE does not convert, execute, or render the RTF as HTML; download the original file to inspect it with appropriate local software.</p></section><a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_rtf">Download original RTF</a></section>"""
     elif is_mailbox_document(item):
-        content_block = f"""<section id="document-content">{_render_mbox_document(item, message_index=message, page=page)}<a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original .mbox</a></section>"""
+        content_block = f"""<section id="document-content">{_render_mbox_document(item, message_index=message, page=page)}<a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_mbox">Download original .mbox</a></section>"""
     elif is_outlook_archive_document(item):
         download_label = f"Download original .{escape(str(item.get('document_type') or '').lower())}"
         content_block = f"""<section id="document-content">{_render_outlook_archive_document(item)}<a class="download" href="/documents/{escape(item['intake_id'])}/download">{download_label}</a></section>"""
@@ -2144,9 +2160,9 @@ def _render_document(item: dict, return_to: object | None = None, message: objec
         download_label = "Download original .msg" if document_type_label(item.get("document_type")) == "Microsoft Outlook Message" else "Download original .emlx" if document_type_label(item.get("document_type")) == "Apple Mail Message" else "Download original .eml"
         content_block = f"""<section id="document-content">{_render_email_document(item)}<a class="download" href="/documents/{escape(item['intake_id'])}/download">{download_label}</a></section>"""
     elif item.get("document_type") == "email_attachment":
-        content_block = f"""<section id="document-content"><h2>Preserved Email Attachment</h2><p class="provenance-boundary">This Published Document preserves the exact attachment byte stream extracted from its source email. The Email attachment relationship records transmission context and does not create a Canonical Record or semantic evidential classification.</p><a class="download" href="/documents/{escape(item['intake_id'])}/download">Download original attachment</a></section>"""
+        content_block = f"""<section id="document-content"><h2 data-cde-public-i18n="ui_preserved_email_attachment">Preserved Email Attachment</h2><p class="provenance-boundary">This Published Document preserves the exact attachment byte stream extracted from its source email. The Email attachment relationship records transmission context and does not create a Canonical Record or semantic evidential classification.</p><a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_attachment">Download original attachment</a></section>"""
     else:
-        content_block = f"""<section id="document-content"><a class="download" href="/documents/{escape(item['intake_id'])}/download">Download PDF</a></section>"""
+        content_block = f"""<section id="document-content"><a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_pdf">Download PDF</a></section>"""
     associated_records_section = _render_associated_records(item)
     attachment_sources_section = _render_attachment_source_relationships(item)
     provenance_section = _render_publication_provenance(item)
@@ -2156,7 +2172,7 @@ def _render_document(item: dict, return_to: object | None = None, message: objec
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{escape(item['title'])}</title>
 <style>{ASSOCIATION_CARD_STYLES}</style>
 <style>*{{box-sizing:border-box}}body{{margin:0;background:#f7f7f4;color:#1f2933;font-family:system-ui,sans-serif}}main{{width:min(960px,calc(100% - 32px));margin:32px auto 64px}}h1,h2{{color:#143a52}}a{{color:#245d61}}{PUBLIC_NAVIGATION_CSS}.governance,.provenance-boundary{{padding:14px;border-left:4px solid #2e8b9a;background:#fff}}table{{width:100%;border-collapse:collapse;background:#fff}}th,td{{padding:10px;border:1px solid #e1dfd8;text-align:left;vertical-align:top;overflow-wrap:anywhere}}th{{width:210px;background:#faf9f5;color:#555}}.public-document-image-wrap,.public-audio-wrap,.public-spreadsheet-summary,.public-rich-text-summary,.public-email-summary,.public-email-apple-metadata,.public-email-body,.public-email-attachments,.public-email-boundary,.public-outlook-archive-summary,.public-mbox-summary,.public-mbox-index,.public-mbox-message-detail,.public-mbox-relationship-graph,.public-mbox-placeholder{{background:#fff;border:1px solid #e1dfd8;padding:12px;margin:18px 0}}.public-spreadsheet-summary table{{margin-top:12px}}.public-document-image{{display:block;max-width:100%;width:auto;height:auto}}.public-document-audio{{display:block;width:100%;max-width:720px}}.email-plain-text{{white-space:pre-wrap;overflow-wrap:break-word;margin:0;padding:12px;background:#faf9f5;border:1px solid #e1dfd8;font:0.95rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.email-html-details{{margin-top:14px}}.email-html-view{{padding:12px;margin-top:8px;background:#faf9f5;border:1px solid #e1dfd8;overflow-wrap:break-word}}.email-attachments-wrapper{{overflow-x:auto}}.email-attachments-wrapper table{{min-width:860px}}.public-mbox-message-index{{min-width:980px;table-layout:auto}}.public-mbox-message-index th,.public-mbox-message-index td{{overflow-wrap:normal;word-break:normal}}.mbox-index-cell,.mbox-date-cell,.mbox-attachment-cell,.mbox-status-cell,.mbox-warning-cell{{white-space:nowrap}}.mbox-subject-cell,.mbox-from-cell,.mbox-to-cell{{overflow-wrap:break-word}}.mailbox-tabs{{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}}.mailbox-tabs a{{padding:8px 10px;border:1px solid #d8d2c4;background:#fff;text-decoration:none}}.mailbox-graph-theme-toggle{{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0;padding:10px;border:1px solid #d8d2c4;background:#faf9f5}}.mailbox-graph-theme-toggle legend{{font-weight:800;color:#143a52}}.mailbox-graph-theme-toggle label{{display:flex;gap:6px;align-items:center}}.mailbox-graph-filters{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}}.mailbox-graph-filters label{{display:grid;gap:4px;font-weight:700;color:#555}}.mailbox-graph-filters input{{width:100%;padding:8px;border:1px solid #c9c2b5;background:#fff;color:#1f2933}}.mailbox-graph-filters button{{padding:9px 10px;border:0;background:#245d61;color:#fff;align-self:end}}.mailbox-graph-cluster-toggle{{align-self:end;display:flex!important;gap:7px;align-items:center;padding:8px;border:1px solid #d8d2c4;background:#faf9f5}}.mailbox-graph-workspace{{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.34fr);gap:12px;align-items:stretch}}.mailbox-graph-shell{{height:560px;overflow:hidden;border:1px solid #d8d2c4;background:#faf9f5}}.mailbox-graph-info-panel{{min-height:560px;padding:12px;border:1px solid #d8d2c4;background:#faf9f5;overflow:auto}}.mailbox-graph-info-panel h3{{margin-top:0}}.mailbox-graph-info-panel dl{{display:grid;grid-template-columns:115px minmax(0,1fr);gap:6px 10px}}.mailbox-graph-info-panel dt{{font-weight:800;color:#555}}.mailbox-graph-info-panel dd{{margin:0;overflow-wrap:anywhere}}.mailbox-graph-actions{{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}}.mailbox-graph-action{{padding:7px 9px;border:1px solid #245d61;background:#fff;color:#245d61;text-decoration:none;font:inherit;cursor:pointer}}.mailbox-graph-legend{{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0;color:#555}}.mailbox-graph-legend span{{display:inline-flex;align-items:center;gap:5px}}.legend-icon{{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:.72rem;color:#fff}}.legend-person{{background:#0F766E}}.legend-institution{{background:#7C3AED}}.legend-email{{background:#475569}}.legend-case{{background:#B45309}}.legend-reference{{background:#2563EB}}.legend-attachment{{background:#16A34A}}.legend-intake{{background:#DC2626}}.mailbox-relationship-graph-canvas{{display:block;width:100%;height:100%;touch-action:none}}.mailbox-relationship-graph-canvas text{{font:12px system-ui,sans-serif;fill:#1f2933;paint-order:stroke;stroke:#faf9f5;stroke-width:3px;stroke-linejoin:round}}.mailbox-graph-label{{transition:opacity .18s ease}}.mailbox-graph-node:focus circle{{stroke:#111827;stroke-width:3px}}.mailbox-graph-hover-glow{{filter:drop-shadow(0 0 7px rgba(45,212,191,.65))}}.mailbox-graph-node-icon{{font-size:10px;fill:#fff;stroke:none;pointer-events:none}}.mailbox-graph-edge{{transition:opacity .16s ease,stroke-width .16s ease}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"]{{background:#111827;border-color:#334155;color:#E5E7EB}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .provenance-boundary,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-graph-info-panel,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-graph-theme-toggle,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-graph-cluster-toggle{{background:#111827;border-color:#334155;color:#94A3B8}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-graph-shell{{background:#0F172A;border-color:#334155}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"] h2,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] h3,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] legend,.public-mbox-relationship-graph[data-graph-theme="high-contrast"] dt{{color:#E5E7EB}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-relationship-graph-canvas text{{fill:#E5E7EB;stroke:#0F172A}}.public-mbox-relationship-graph[data-graph-theme="high-contrast"] .mailbox-graph-filters input{{background:#0F172A;border-color:#334155;color:#E5E7EB}}.download{{display:inline-block;margin:18px 0;padding:10px 14px;background:#245d61;color:#fff;text-decoration:none}}.public-document-admin-actions{{margin:24px 0;padding:14px 16px;border-left:4px solid #143a52;background:#fff}}.public-document-admin-actions h2{{margin-top:0;font-size:1.05rem}}.public-document-admin-actions p{{color:#555;line-height:1.5}}.admin-action-link{{display:inline-block;padding:9px 12px;background:#245d61;color:#fff;text-decoration:none}}.publication-provenance{{--publication-provenance-recorded-value:#245d61;--publication-provenance-empty-value:#6B7280;margin-top:28px}}.publication-provenance-grid{{display:grid;grid-template-columns:minmax(190px,0.42fr) minmax(0,1fr);background:#fff;border:1px solid #e1dfd8}}.publication-provenance-row{{display:contents}}.publication-provenance-label,.publication-provenance-value{{padding:10px;border-bottom:1px solid #e1dfd8;overflow-wrap:anywhere}}.publication-provenance-label{{font-weight:700;color:#555;background:#faf9f5}}.publication-provenance-value{{min-width:0;color:var(--publication-provenance-recorded-value);font-weight:600}}.publication-provenance-value--empty{{color:var(--publication-provenance-empty-value);font-weight:400}}.publication-provenance-value--technical{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.publication-pathway-wrapper{{overflow-x:auto}}.publication-pathway-table{{min-width:820px;table-layout:auto}}.publication-pathway-timestamp{{min-width:180px;white-space:nowrap}}.publication-pathway-previous-status,.publication-pathway-new-status{{min-width:145px;overflow-wrap:normal}}.publication-pathway-actor{{min-width:120px;overflow-wrap:anywhere}}.publication-pathway-note{{min-width:260px;width:100%}}.associated-records,.associated-documents{{margin-top:28px}}.association-boundary{{padding:14px;border-left:4px solid #2e8b9a;background:#fff}}.associated-records-list,.associated-documents-list{{display:grid;gap:12px}}.associated-record-card,.associated-document-card{{background:#fff;border:1px solid #e1dfd8;padding:14px;overflow-wrap:anywhere}}.associated-record-card h3,.associated-document-card h3{{margin:0 0 8px}}.associated-record-card dl,.associated-document-card dl{{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;margin:10px 0 0}}.associated-record-card dt,.associated-document-card dt{{font-weight:700;color:#555}}.associated-record-card dd,.associated-document-card dd{{margin:0}}@media(max-width:720px){{.publication-provenance-grid{{grid-template-columns:1fr}}.publication-provenance-label,.publication-provenance-value{{display:block}}.publication-pathway-table{{min-width:760px}}.mailbox-graph-workspace{{grid-template-columns:1fr}}.mailbox-graph-shell{{height:420px}}.mailbox-graph-info-panel{{min-height:auto}}}}@media(prefers-color-scheme:dark){{body{{background:#111827;color:#E5E7EB}}h1,h2{{color:#8DD5DD}}.governance,.provenance-boundary,.public-document-image-wrap,.public-audio-wrap,.public-spreadsheet-summary,.public-rich-text-summary,.public-email-summary,.public-email-apple-metadata,.public-email-body,.public-email-attachments,.public-email-boundary,.public-outlook-archive-summary,.public-mbox-summary,.public-mbox-index,.public-mbox-message-detail,.public-mbox-relationship-graph,.public-mbox-placeholder,.mailbox-tabs a{{background:#1F2937;border-color:#374151}}table{{background:#1F2937}}th{{background:#111827;color:#D1D5DB}}th,td{{border-color:#374151}}.publication-provenance{{--publication-provenance-recorded-value:#8DD5DD;--publication-provenance-empty-value:#94A3B8}}.publication-provenance-grid{{background:#1F2937;border-color:#374151}}.publication-provenance-label{{background:#111827;color:#D1D5DB}}.publication-provenance-label,.publication-provenance-value{{border-color:#374151}}.mailbox-graph-shell,.email-plain-text,.email-html-view{{background:#111827;border-color:#374151}}.mailbox-relationship-graph-canvas text{{fill:#F9FAFB;stroke:#111827}}.mailbox-graph-filters input{{background:#111827;color:#F9FAFB;border-color:#4B5563}}}}</style></head>
-<body><main>{public_primary_navigation(active="documents")}{public_breadcrumbs([("Home", "/"), ("Archive", archive_return), ("Published Documents", "/archive?type=published_document"), (str(item["title"]), None)])}{archive_back_link(archive_return)}<p>{object_type_badge("published_document")}</p><h1>{escape(item['title'])}</h1><p class="governance">{escape(GOVERNANCE_STATEMENT)}</p><nav aria-label="Document sections"><a href="#document-metadata">Document metadata</a> · <a href="#publication-provenance">Publication provenance</a> · <a href="#publication-pathway">Publication pathway</a> · <a href="#document-content">Document content</a></nav>{admin_actions}<section id="document-metadata"><h2>Document Metadata</h2><table>{rows}</table></section>{content_block}{attachment_sources_section}{associated_records_section}{provenance_section}{pathway_section}</main></body></html>"""
+<body><main>{public_primary_navigation(active="documents")}{public_breadcrumbs([("Home", "/"), ("Archive", archive_return), ("Published Documents", "/archive?type=published_document"), (str(item["title"]), None)])}{archive_back_link(archive_return)}<p>{object_type_badge("published_document")}</p><h1>{escape(item['title'])}</h1><p class="governance">{escape(GOVERNANCE_STATEMENT)}</p><nav aria-label="Document sections" data-cde-public-aria="ui_document_sections"><a href="#document-metadata" data-cde-public-i18n="ui_document_metadata">Document metadata</a> · <a href="#publication-provenance" data-cde-public-i18n="ui_publication_provenance">Publication provenance</a> · <a href="#publication-pathway" data-cde-public-i18n="ui_publication_pathway">Publication pathway</a> · <a href="#document-content" data-cde-public-i18n="ui_document_content">Document content</a></nav>{admin_actions}<section id="document-metadata"><h2 data-cde-public-i18n="ui_document_metadata_heading">Document Metadata</h2><table>{rows}</table></section>{content_block}{attachment_sources_section}{associated_records_section}{provenance_section}{pathway_section}</main></body></html>"""
 
 
 @router.get("/documents", response_class=HTMLResponse)
@@ -2254,7 +2270,7 @@ def public_email_attachment_relationship_page(relationship_id: str):
             ("Preservation timestamp", relationship.get("created_at")),
         )
     )
-    return HTMLResponse(content=f'''<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Email attachment relationship</title><style>*{{box-sizing:border-box}}body{{margin:0;background:#f7f7f4;color:#1f2933;font-family:system-ui,sans-serif}}main{{width:min(900px,calc(100% - 32px));margin:32px auto 64px}}h1{{color:#143a52}}a{{color:#245d61}}table{{width:100%;border-collapse:collapse;background:#fff}}th,td{{padding:10px;border:1px solid #e1dfd8;text-align:left;vertical-align:top;overflow-wrap:anywhere}}th{{width:220px;background:#faf9f5;color:#555}}.notice{{padding:14px;border-left:4px solid #2e8b9a;background:#fff}}.actions{{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}}.actions a{{padding:9px 12px;background:#245d61;color:#fff;text-decoration:none}}</style></head><body><main>{public_primary_navigation(active="documents")}<h1>Email attachment relationship</h1><p class="notice">This governed relationship records that an independent Published Document was transmitted with an independent source email. It does not create a Canonical Record or assign an evidential role.</p><table>{rows}</table><nav class="actions" aria-label="Relationship actions"><a href="/documents/{escape(str(source.get('intake_id')))}">Open source email</a><a href="/documents/{escape(str(attachment.get('intake_id')))}">Open attachment Published Document</a></nav></main></body></html>''')
+    return HTMLResponse(content=f'''<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Email attachment relationship</title><style>*{{box-sizing:border-box}}body{{margin:0;background:#f7f7f4;color:#1f2933;font-family:system-ui,sans-serif}}main{{width:min(900px,calc(100% - 32px));margin:32px auto 64px}}h1{{color:#143a52}}a{{color:#245d61}}table{{width:100%;border-collapse:collapse;background:#fff}}th,td{{padding:10px;border:1px solid #e1dfd8;text-align:left;vertical-align:top;overflow-wrap:anywhere}}th{{width:220px;background:#faf9f5;color:#555}}.notice{{padding:14px;border-left:4px solid #2e8b9a;background:#fff}}.actions{{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}}.actions a{{padding:9px 12px;background:#245d61;color:#fff;text-decoration:none}}</style></head><body><main>{public_primary_navigation(active="documents")}<h1 data-cde-public-i18n="ui_email_attachment_relationship">Email attachment relationship</h1><p class="notice">This governed relationship records that an independent Published Document was transmitted with an independent source email. It does not create a Canonical Record or assign an evidential role.</p><table>{rows}</table><nav class="actions" aria-label="Relationship actions" data-cde-public-aria="ui_relationship_actions"><a href="/documents/{escape(str(source.get('intake_id')))}" data-cde-public-i18n="ui_open_source_email">Open source email</a><a href="/documents/{escape(str(attachment.get('intake_id')))}" data-cde-public-i18n="ui_open_attachment_document">Open attachment Published Document</a></nav></main></body></html>''')
 
 
 def _content_disposition(disposition: str, filename: str) -> str:

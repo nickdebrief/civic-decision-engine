@@ -275,7 +275,7 @@ class PublicAssociationIndexTests(unittest.TestCase):
         self.assertIn(f'href="/documents/{self.document_id}"', content)
         self.assertNotIn(f'>{association["id"]}<', content)
         detail = association_routes.public_association_page(association["public_reference"]).content
-        self.assertIn('href="/associations">Back to Public Association Index</a>', detail)
+        self.assertIn('href="/associations" data-cde-public-i18n="ui_back_associations">Back to Public Association Index</a>', detail)
 
     def test_empty_states_do_not_disclose_hidden_counts(self):
         self.assertIn("No eligible public associations are currently listed.", self._index())

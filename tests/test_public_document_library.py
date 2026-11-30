@@ -372,6 +372,8 @@ class PublicDocumentLibraryTests(unittest.TestCase):
         content = self.content(response)
         digest = hashlib.sha256(b"%PDF-1.7\nfixture-published\n%%EOF\n").hexdigest()
         self.assertIn("Published Document", content)
+        self.assertIn('<th data-cde-public-i18n="ui_title">Title</th><td>Published Document</td>', content)
+        self.assertIn('<th>SHA-256</th>', content)
         self.assertIn("2026-07-08", content)
         self.assertIn(digest, content)
         self.assertIn(f'/documents/{document_id}/download', content)

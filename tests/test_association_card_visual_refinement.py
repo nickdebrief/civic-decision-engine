@@ -114,13 +114,13 @@ class AssociationCardVisualRefinementTests(unittest.TestCase):
         html = documents._render_associated_record_card(self.association)
         self.assertIn(
             'class="button-link association-card__action association-card__action--primary" '
-            'href="/verify/CLE-UHL-20180619-001">Open Canonical Record</a>',
+            'href="/verify/CLE-UHL-20180619-001" data-cde-public-i18n="ui_open_record">Open Canonical Record</a>',
             html,
         )
         self.assertIn(
             'class="button-link button-link--secondary association-card__action '
             'association-card__action--secondary" '
-            'href="/associations/CDE-ASSOC-20260805-001">View association</a>',
+            'href="/associations/CDE-ASSOC-20260805-001" data-cde-public-i18n="ui_view_association">View association</a>',
             html,
         )
         self.assertIn(".association-card a:focus-visible", documents.ASSOCIATION_CARD_STYLES)

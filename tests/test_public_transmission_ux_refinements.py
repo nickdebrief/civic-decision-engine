@@ -16,6 +16,14 @@ RELEASE_NOTE = Path("docs/releases/CDE_V13_0_1_PUBLIC_TRANSMISSION_UX_REFINEMENT
 
 
 class PublicTransmissionUxRefinementTests(GovernedPublicTransmissionTests):
+    def test_filter_summary_translates_labels_without_rewriting_values(self):
+        result = transmissions._render_active_filter_summary({"q": "<synthetic & query>", "sender": "Synthetic Office"})
+        self.assertIn('data-cde-public-i18n="ui_search"', result)
+        self.assertIn('data-cde-public-i18n="ui_sender"', result)
+        self.assertIn('&lt;synthetic &amp; query&gt;', result)
+        self.assertIn('Synthetic Office', result)
+        self.assertNotIn('<synthetic & query>', result)
+
     def test_active_platform_identity_renders_v13_0(self):
         self.assertEqual(PLATFORM_VERSION_LABEL, "v13.0")
         navigation = public_primary_navigation(active="transmissions")

@@ -263,13 +263,26 @@ class MailboxRelationshipGraphTests(unittest.TestCase):
         page = documents.public_document_page(item["intake_id"]).content
 
         self.assertIn("CDE Platform Stage 38C — Live Relationship Inspector Binding", page)
-        self.assertIn('href="#mailbox-relationship-graph">Relationship Graph</a>', page)
+        self.assertIn('href="#mailbox-relationship-graph" data-cde-public-i18n="ui_relationship_graph">Relationship Graph</a>', page)
         self.assertIn(f'data-mailbox-graph-endpoint="/api/mailbox/graph?document={item["intake_id"]}"', page)
         self.assertIn('id="mailbox-relationship-graph-canvas"', page)
         self.assertIn('id="mailbox-graph-fit"', page)
         self.assertIn("DOMContentLoaded", page)
         self.assertIn("Relationship Inspector", page)
         self.assertNotIn("Node Information", page)
+
+    def test_mailbox_graph_labels_preserve_controls_and_expose_translation_bindings(self):
+        item = self._publish(self._store_mailbox())
+        page = documents.public_document_page(item["intake_id"]).content
+        for key, control in (("ui_institution", "institution"), ("ui_mail_graph_person", "person"),
+                             ("ui_inspector_case", "case"), ("ui_mail_graph_reference", "reference"),
+                             ("ui_mail_graph_date_from", "from"), ("ui_mail_graph_date_to", "to"),
+                             ("ui_mail_graph_status", "status")):
+            self.assertRegex(page, rf'<label><span data-cde-public-i18n="{key}">[^<]+</span> <input id="mailbox-graph-filter-{control}"')
+        for key in ("ui_mail_graph_search", "ui_mail_graph_standard", "ui_mail_graph_high_contrast", "ui_mail_graph_cluster", "ui_mailbox_graph_theme"):
+            self.assertIn(f'data-cde-public-i18n="{key}"', page)
+        self.assertIn('name="mailbox-graph-theme" type="radio" value="standard" checked', page)
+        self.assertIn('name="cluster_mode" type="checkbox"', page)
 
     def test_stage38a_label_visibility_zoom_theme_and_legend_controls_render(self):
         item = self._publish(self._store_mailbox())
@@ -327,10 +340,10 @@ class MailboxRelationshipGraphTests(unittest.TestCase):
         self.assertIn('class="mailbox-graph-info-panel relationship-inspector"', page)
         self.assertIn("Click or search for any node to inspect it.", page)
         self.assertIn("The Inspector will display:", page)
-        self.assertIn("<li>relationship summary</li>", page)
-        self.assertIn("<li>connected entities</li>", page)
-        self.assertIn("<li>metadata</li>", page)
-        self.assertIn("<li>available actions</li>", page)
+        self.assertIn('<li data-cde-public-i18n="ui_empty_relationship_summary">relationship summary</li>', page)
+        self.assertIn('<li data-cde-public-i18n="ui_empty_connected_entities">connected entities</li>', page)
+        self.assertIn('<li data-cde-public-i18n="ui_empty_metadata">metadata</li>', page)
+        self.assertIn('<li data-cde-public-i18n="ui_empty_actions">available actions</li>', page)
         self.assertNotIn("lorem", page.lower())
 
     def test_stage38c_node_type_inspector_fields_and_quick_actions_render(self):

@@ -23,9 +23,9 @@ class PublicFooterAdministrationLinkTests(unittest.TestCase):
         self.assertIn('<div class="public-footer__identity">', content)
         identity_block = content.split('<div class="public-footer__identity">', 1)[1].split("</div>", 1)[0]
         self.assertIn('<span class="public-footer-identity">Civic Decision Engine</span>', identity_block)
-        self.assertIn('<p class="public-footer-tagline">Independent &middot; Transparent &middot; Traceable</p>', identity_block)
+        self.assertRegex(identity_block, r'<p class="public-footer-tagline"[^>]*>Independent &middot; Transparent &middot; Traceable</p>')
         self.assertIn('<p class="public-footer-version">Platform version v13.0</p>', identity_block)
-        self.assertIn('<a class="public-footer-link" href="/admin" target="_blank" rel="noopener noreferrer">Administration</a>', content)
+        self.assertRegex(content, r'<a\b(?=[^>]*class="public-footer-link")(?=[^>]*href="/admin")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>Administration</a>')
         self.assertIn('Administration', identity_block)
         self.assertIn('.public-footer-link {\n      font-size: 0.82rem;', content)
         self.assertLess(
@@ -35,7 +35,7 @@ class PublicFooterAdministrationLinkTests(unittest.TestCase):
 
     def test_administration_link_has_required_target_attributes(self):
         content = self.public_index_html()
-        self.assertIn('class="public-footer-link" href="/admin"', content)
+        self.assertRegex(content, r'<a\b(?=[^>]*class="public-footer-link")(?=[^>]*href="/admin")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>Administration</a>')
         self.assertIn('target="_blank"', content)
         self.assertIn('rel="noopener noreferrer"', content)
 
@@ -56,13 +56,16 @@ class PublicFooterAdministrationLinkTests(unittest.TestCase):
 
     def test_public_library_link_appears_after_api_docs(self):
         content = self.public_index_html()
+        for href, label in (("/api/docs", "API docs"), ("/documents", "Public Document Library")):
+            with self.subTest(href=href):
+                self.assertRegex(content, rf'<a\b(?=[^>]*href="{href}")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>{label}</a>')
         self.assertLess(
-            content.index('href="/api/docs" target="_blank" rel="noopener noreferrer">API docs</a>'),
-            content.index('href="/documents" target="_blank" rel="noopener noreferrer">Public Document Library</a>'),
+            content.index('href="/api/docs"'),
+            content.index('href="/documents"'),
         )
 
     def test_public_footer_does_not_add_admin_navigation_to_public_links(self):
-        footer_nav = self.public_index_html().split('<nav aria-label="Archive links" class="public-footer-nav">', 1)[1].split('</nav>', 1)[0]
+        footer_nav = self.public_index_html().split('<nav aria-label="Archive links" class="public-footer-nav"', 1)[1].split('>', 1)[1].split('</nav>', 1)[0]
         self.assertIn('href="/documents"', footer_nav)
         self.assertIn('>Public Document Library</a>', footer_nav)
         self.assertNotIn('>Public Library</a>', footer_nav)

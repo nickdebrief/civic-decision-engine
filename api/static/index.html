@@ -898,7 +898,7 @@ button.record-btn.copy-ok {
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
   <!-- PUBLIC RECORD CARD MODAL -->
-<div class="record-card-modal" id="recordCardModal" role="dialog" aria-modal="true" aria-label="Public Record Card">
+<div class="record-card-modal" id="recordCardModal" role="dialog" aria-modal="true" aria-label="Public Record Card" data-i18n-aria-label="ui_record_card">
   <div class="record-card-inner">
     <button class="record-card-close" id="recordCardClose" type="button">x</button>
     <p class="record-card-label" data-i18n="record_label">
@@ -938,7 +938,7 @@ button.record-btn.copy-ok {
   <button class="record-btn" id="recordDownloadDarkBtn" type="button" data-i18n="btn_download_pdf_dark">
     Download PDF (dark)
     </button>
-  <button class="record-btn" id="recordDownloadManifestBtn" type="button" disabled>
+  <button class="record-btn" id="recordDownloadManifestBtn" type="button" disabled data-i18n="ui_download_manifest">
       Download manifest
     </button>
   </div>
@@ -1036,7 +1036,7 @@ button.record-btn.copy-ok {
 
             <div class="field">
               <label for="simpleDaysOpen" data-i18n="label_days">How long has it been open? (days)</label>
-              <input id="simpleDaysOpen" type="number" min="0" placeholder="e.g. 45" />
+              <input id="simpleDaysOpen" type="number" min="0" placeholder="e.g. 45" data-i18n-placeholder="ui_example_45" />
             </div>
 
             <div class="field">
@@ -1110,22 +1110,22 @@ button.record-btn.copy-ok {
        <div class="strike-attach">
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
             <div style="display:flex; flex-direction:column; gap:4px;">
-              <label for="strikeTypeSelect" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;">Institution type</label>
+              <label for="strikeTypeSelect" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;" data-i18n="ui_institution_type">Institution type</label>
               <select id="strikeTypeSelect" style="font-family:ui-monospace,monospace; font-size:0.9rem; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px;">
-                <option value="LA">LA — Local Authority</option>
-                <option value="HS">HS — Health Service</option>
-                <option value="FS">FS — Financial Services</option>
-                <option value="LE">LE — Law Enforcement</option>
-                <option value="LG">LG — Legal Services</option>
-                <option value="ED">ED — Education</option>
-                <option value="HO">HO — Housing</option>
-                <option value="PL">PL — Planning</option>
-                <option value="GV">GV — Government</option>
-                <option value="OT">OT — Other</option>
+                <option value="LA" data-i18n="ui_institution_la">LA — Local Authority</option>
+                <option value="HS" data-i18n="ui_institution_hs">HS — Health Service</option>
+                <option value="FS" data-i18n="ui_institution_fs">FS — Financial Services</option>
+                <option value="LE" data-i18n="ui_institution_le">LE — Law Enforcement</option>
+                <option value="LG" data-i18n="ui_institution_lg">LG — Legal Services</option>
+                <option value="ED" data-i18n="ui_institution_ed">ED — Education</option>
+                <option value="HO" data-i18n="ui_institution_ho">HO — Housing</option>
+                <option value="PL" data-i18n="ui_institution_pl">PL — Planning</option>
+                <option value="GV" data-i18n="ui_institution_gv">GV — Government</option>
+                <option value="OT" data-i18n="ui_institution_ot">OT — Other</option>
               </select>
             </div>
             <div style="display:flex; flex-direction:column; gap:4px;">
-              <label for="strikeSequenceInput" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;">Sequence number</label>
+              <label for="strikeSequenceInput" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;" data-i18n="ui_sequence_number">Sequence number</label>
               <input
                 id="strikeSequenceInput"
                 type="number"
@@ -1136,7 +1136,7 @@ button.record-btn.copy-ok {
               />
             </div>
             <div style="display:flex; flex-direction:column; gap:4px;">
-              <label for="strikeReferencePreview" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;">Generated reference</label>
+              <label for="strikeReferencePreview" style="font-size:0.75rem; color:var(--muted); letter-spacing:0.05em;" data-i18n="ui_generated_reference">Generated reference</label>
               <output id="strikeReferencePreview" style="display:block; font-family:ui-monospace,monospace; font-size:0.9rem; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:220px; letter-spacing:0.04em;">Strike-LA-20260506-001</output>
             </div>
             <button class="attach-btn" id="attachStrikeBtn" type="button" disabled data-i18n="btn_attach">Attach to case</button>
@@ -1205,27 +1205,27 @@ button.record-btn.copy-ok {
         <span class="public-footer-copyright">
           &copy; <span id="copyrightYear"></span> Nick Moloney. All rights reserved.
         </span>
-        <span class="public-footer-metadata">
+        <span class="public-footer-metadata" data-i18n="ui_public_attachment_metadata">
           Public attachment metadata, where available, appears on the record verification page.
         </span>
-        <nav aria-label="Archive links" class="public-footer-nav">
-          <a class="public-footer-link" href="/archive" target="_blank" rel="noopener noreferrer">Archive</a>
-          <a class="public-footer-link" href="/records" target="_blank" rel="noopener noreferrer">Records</a>
-          <a class="public-footer-link" href="/conditions" target="_blank" rel="noopener noreferrer">Conditions</a>
-          <a class="public-footer-link" href="/patterns" target="_blank" rel="noopener noreferrer">Patterns</a>
-          <a class="public-footer-link" href="/stats" target="_blank" rel="noopener noreferrer">Stats</a>
-          <a class="public-footer-link" href="/graph" target="_blank" rel="noopener noreferrer">Graph</a>
-          <a class="public-footer-link" href="/api/docs" target="_blank" rel="noopener noreferrer">API docs</a>
-          <a class="public-footer-link" href="/documents" target="_blank" rel="noopener noreferrer">Public Document Library</a>
-          <a class="public-footer-link" href="/transmissions" target="_blank" rel="noopener noreferrer">Public Transmission Library</a>
+        <nav aria-label="Archive links" class="public-footer-nav" data-i18n-aria-label="ui_archive_links">
+          <a class="public-footer-link" href="/archive" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_archive">Archive</a>
+          <a class="public-footer-link" href="/records" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_records">Records</a>
+          <a class="public-footer-link" href="/conditions" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_conditions">Conditions</a>
+          <a class="public-footer-link" href="/patterns" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_patterns">Patterns</a>
+          <a class="public-footer-link" href="/stats" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_stats">Stats</a>
+          <a class="public-footer-link" href="/graph" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_graph">Graph</a>
+          <a class="public-footer-link" href="/api/docs" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_api_docs">API docs</a>
+          <a class="public-footer-link" href="/documents" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_documents">Public Document Library</a>
+          <a class="public-footer-link" href="/transmissions" target="_blank" rel="noopener noreferrer" data-i18n="ui_nav_transmissions">Public Transmission Library</a>
           <a class="public-footer-link" href="/privacy" data-i18n="privacy_notice">Privacy notice</a>
         </nav>
       </div>
       <div class="public-footer__identity">
         <span class="public-footer-identity">Civic Decision Engine</span>
-        <p class="public-footer-tagline">Independent &middot; Transparent &middot; Traceable</p>
+        <p class="public-footer-tagline" data-i18n="ui_identity_tagline">Independent &middot; Transparent &middot; Traceable</p>
         <p class="public-footer-version">Platform version v13.0</p>
-        <a class="public-footer-link" href="/admin" target="_blank" rel="noopener noreferrer">Administration</a>
+        <a class="public-footer-link" data-i18n="ui_administration" href="/admin" target="_blank" rel="noopener noreferrer">Administration</a>
       </div>
     </footer>
   </div>
@@ -1475,6 +1475,10 @@ button.record-btn.copy-ok {
 
       document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
         el.placeholder = t(el.getAttribute("data-i18n-placeholder"));
+      });
+
+      document.querySelectorAll("[data-i18n-aria-label]").forEach(el => {
+        el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria-label")));
       });
 
       document.querySelectorAll("option[data-i18n]").forEach(el => {
@@ -1955,7 +1959,7 @@ function renderConditionDistribution(caseHistory) {
       }
 
       const items = [...caseHistory].reverse().map((entry, index) => {
-        const ref = entry.strike_reference || "No reference";
+        const ref = entry.strike_reference || t("ui_history_no_reference");
         const time = entry.generated_at ? new Date(entry.generated_at).toLocaleString() : "";
         const state = entry.system_state || "—";
         const traj = (entry.trajectory || "UNKNOWN").toUpperCase();
@@ -1996,7 +2000,7 @@ function renderConditionDistribution(caseHistory) {
             printBtn.disabled = false;
             attachStrikeBtn.disabled = false;
             exportRecordBtn.disabled = false;
-            statusText.textContent = `${t("restored_prefix")} ${entry.strike_reference || "analysis"}`;
+            statusText.textContent = `${t("restored_prefix")} ${entry.strike_reference || t("ui_history_analysis")}`;
             if (entry.strike_reference) showAttachedReference(entry.strike_reference);
             closeSidebar();
           }
@@ -2088,7 +2092,7 @@ function renderConditionDistribution(caseHistory) {
         await navigator.clipboard.writeText(text);
         statusText.textContent = t("status_copied");
       } catch(e) {
-        statusText.textContent = "Unable to copy result.";
+        statusText.textContent = t("ui_copy_failed");
       }
     });
 
@@ -2210,7 +2214,7 @@ function renderConditionDistribution(caseHistory) {
       const ts = new Date().toISOString().replace(/[:.]/g, "-");
       const filename = `cde-report${ref}-${ts}.json`;
       triggerDownload(JSON.stringify(latestReportData, null, 2), filename, "application/json");
-      statusText.textContent = `JSON downloaded: ${filename}`;
+      statusText.textContent = `${t("ui_json_downloaded")} ${filename}`;
       trackEvent("cde_export", { format: "json", strike_reference: latestReportData.strike_reference || "none" });
     });
 
@@ -2287,7 +2291,7 @@ function renderConditionDistribution(caseHistory) {
       const filename = `cde-report${safeRef ? `-${safeRef}` : ""}-${currentLang}-${safeTs}.md`;
 
       triggerDownload(md, filename, "text/markdown");
-      statusText.textContent = `Markdown downloaded: ${filename}`;
+      statusText.textContent = `${t("ui_markdown_downloaded")} ${filename}`;
       trackEvent("cde_export", { format: "markdown", language: currentLang, strike_reference: r.strike_reference || "none" });
     });
 
@@ -2312,14 +2316,15 @@ function renderConditionDistribution(caseHistory) {
         strikeReferencePreview.style.color = "var(--text)";
         strikeValidationMsg.style.display  = "none";
       } else {
-        strikeReferencePreview.textContent = "Invalid sequence";
+        strikeReferencePreview.textContent = t("ui_invalid_sequence");
         strikeReferencePreview.style.color = "#f87171";
-        strikeValidationMsg.textContent    = "Sequence must be between 1 and 999.";
+        strikeValidationMsg.textContent    = t("ui_sequence_range");
         strikeValidationMsg.style.display  = "block";
       }
     }
 
     strikeTypeSelect.addEventListener("change", updateStrikePreview);
+    document.addEventListener("cde-i18n-applied", updateStrikePreview);
     strikeSequenceInput.addEventListener("input", updateStrikePreview);
     updateStrikePreview();
 
@@ -2330,7 +2335,7 @@ function renderConditionDistribution(caseHistory) {
       }
       const ref = buildStrikeReference();
       if (!ref) {
-        statusText.textContent = "Invalid reference — check sequence number.";
+        statusText.textContent = t("ui_invalid_reference");
         return;
       }
       latestReportData.strike_reference = ref;
@@ -2386,7 +2391,7 @@ function renderConditionDistribution(caseHistory) {
                   <span class="expand-icon">▾</span>
                 </div>
                 <div class="condition-detail">
-                  <strong>Definition:</strong><br>${condDef}
+                  <strong>${t("ui_definition_colon")}</strong><br>${condDef}
                   ${signalList ? `<ul style="margin:8px 0 0;padding-left:16px;">${signalList}</ul>` : ""}
                 </div>
               </div>

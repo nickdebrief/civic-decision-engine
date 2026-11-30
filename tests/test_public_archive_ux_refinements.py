@@ -41,6 +41,14 @@ class PublicArchiveUXRefinementsTests(unittest.TestCase):
         self.assertLess(content.index("Search and Filters"), content.index("Archive Results"))
         self.assertIn("Every result links to the governed object that owns its identity", content)
 
+    def test_localized_filter_options_preserve_values_and_do_not_mark_dynamic_labels(self):
+        options = archive._option_list(archive.MEDIA_FILTERS, "image", "Any media type")
+        self.assertIn('value="image" selected data-cde-public-i18n="ui_media_image"', options)
+        self.assertIn('value="" data-cde-public-i18n="ui_any_media_type"', options)
+        dynamic = archive._option_list(["Private-sounding synthetic label"], "", "Any collection")
+        self.assertIn('value="Private-sounding synthetic label">Private-sounding synthetic label</option>', dynamic)
+        self.assertNotIn('data-cde-public-i18n="ui_media_image"', dynamic)
+
     def test_result_cards_use_specific_action_labels_and_public_metadata(self):
         content = self.page(search="woodstock")
         self.assertIn("Open Canonical Record", content)
