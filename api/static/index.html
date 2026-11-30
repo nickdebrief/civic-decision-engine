@@ -131,6 +131,8 @@
     .hero-text .lead { margin: 0 0 10px; font-size: 1.25rem; color: var(--accent); }
     .hero-text .sub  { margin: 0 0 10px; color: var(--muted); font-size: 1.05rem; }
     .hero-text .record { margin-top: 24px; color: var(--text); font-size: 0.98rem; }
+    .orientation-link { color: var(--text); text-decoration-thickness: 2px; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+    .orientation-link:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 
     .hero-image {
       border: 1px solid var(--line);
@@ -1009,6 +1011,7 @@ button.record-btn.copy-ok {
           <p class="sub" data-i18n="hero_sub1">Observation sometimes becomes clearer when structure is applied.</p>
           <p class="sub" data-i18n="hero_sub2">Not designed for attention. Designed for understanding.</p>
           <p class="record" data-i18n="hero_record">The record does not argue.</p>
+          <p><a class="orientation-link" href="/understanding-the-record" data-i18n="ui_understanding_record">Understanding the Record</a></p>
         </div>
         <div class="hero-image">
           <img src="/static/lens.jpeg" alt="Lens image" />

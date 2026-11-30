@@ -74,6 +74,13 @@ def root():
     return FileResponse("api/static/index.html")
 
 
+@app.get("/understanding-the-record", include_in_schema=False)
+def understanding_the_record():
+    """Serve the founder-authorized public orientation in its original English."""
+    content = Path("api/public_content/understanding_the_record.html").read_text(encoding="utf-8")
+    return HTMLResponse(content=content, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/privacy", include_in_schema=False)
 def privacy_notice():
     """Serve the public privacy and optional-analytics notice without tracking."""

@@ -5312,6 +5312,7 @@ async def sitemap():
 
         # Static routes
         static_urls = [
+            {"loc": f"{base}/understanding-the-record", "priority": "0.7"},
             {"loc": f"{base}/archive-manifest.json", "priority": "0.6"},
             {"loc": f"{base}/documents", "priority": "0.8"},
             {"loc": f"{base}/records", "priority": "0.9"},

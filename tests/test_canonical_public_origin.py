@@ -1,5 +1,7 @@
 import os
 import asyncio
+import hashlib
+from html.parser import HTMLParser
 import json
 import re
 import shutil
@@ -1051,6 +1053,34 @@ var localStorage={getItem:function(){return 'de'}};
             start, body = self.asgi_get("/", "civicdecisionengine.ie", b"sensitive=1")
             self.assertEqual(start["status"], 200)
             self.assertNotIn(b"data-cde-clarity-consent", body)
+
+    def test_orientation_route_preserves_accepted_english_content_and_public_origin(self):
+        start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie")
+        self.assertEqual(start["status"], 200)
+        text = body.decode("utf-8")
+        self.assertIn('href="https://civicdecisionengine.ie/understanding-the-record"', text)
+        self.assertIn('<article lang="en">', text)
+        self.assertNotIn("DOCUMENTARY DRAFT FOR FOUNDER CONSIDERATION", text)
+        self.assertNotIn("Part B — Documentary provenance", text)
+        self.assertNotIn("data-cde-clarity-consent", text)
+        self.assertFalse(public_origin.is_analytics_eligible_public_path("/understanding-the-record"))
+        self.assertTrue(public_origin.is_public_indexable_path("/understanding-the-record"))
+        class ArticleText(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.active = False; self.title = False; self.parts = []
+            def handle_starttag(self, tag, attrs):
+                if tag == "article": self.active = True
+                if self.active and tag == "h1": self.title = True
+            def handle_endtag(self, tag):
+                if tag == "h1": self.title = False
+                if tag == "article": self.active = False
+            def handle_data(self, data):
+                if self.active and not self.title and data.strip(): self.parts.append(data.strip())
+        parser = ArticleText(); parser.feed(text)
+        self.assertEqual(hashlib.sha256("\n".join(parser.parts).encode()).hexdigest(),
+                         "ae107a95981f2088af4bd8c4cbaec251daa9b35a59dd1aeaff8e67f25c7485f2")
+        self.assertIn('href="/understanding-the-record" data-i18n="ui_understanding_record"',
+                      Path("api/static/index.html").read_text(encoding="utf-8"))
 
     def test_only_explicit_public_paths_are_indexable(self):
         for path in ("/", "/records", "/determinations", "/verify/R-1"):

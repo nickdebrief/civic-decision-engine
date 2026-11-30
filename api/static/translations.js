@@ -22,6 +22,8 @@ window.CDE_I18N = {
   TRANSLATIONS: {
 
     en: {
+      ui_understanding_record: "Understanding the Record",
+      ui_orientation_english: "This orientation is available in English.",
       ui_mail_graph_person: "Person",
       ui_mail_graph_reference: "Reference Number",
       ui_mail_graph_date_from: "Date from",
@@ -778,6 +780,8 @@ window.CDE_I18N = {
     },
 
     ga: {
+      ui_understanding_record: "An Taifead a Thuiscint",
+      ui_orientation_english: "Tá an treoir seo ar fáil i mBéarla.",
       ui_mail_graph_person: "Duine",
       ui_mail_graph_reference: "Uimhir thagartha",
       ui_mail_graph_date_from: "Dáta ó",
@@ -1530,6 +1534,8 @@ window.CDE_I18N = {
     },
 
     fr: {
+      ui_understanding_record: "Comprendre le dossier",
+      ui_orientation_english: "Cette présentation est disponible en anglais.",
       ui_mail_graph_person: "Personne",
       ui_mail_graph_reference: "Numéro de référence",
       ui_mail_graph_date_from: "Date de début",
@@ -2282,6 +2288,8 @@ window.CDE_I18N = {
     },
 
     de: {
+      ui_understanding_record: "Die Akte verstehen",
+      ui_orientation_english: "Diese Einführung ist auf Englisch verfügbar.",
       ui_mail_graph_person: "Person",
       ui_mail_graph_reference: "Referenznummer",
       ui_mail_graph_date_from: "Datum von",
@@ -3034,6 +3042,8 @@ window.CDE_I18N = {
     },
 
     es: {
+      ui_understanding_record: "Comprender el registro",
+      ui_orientation_english: "Esta orientación está disponible en inglés.",
       ui_mail_graph_person: "Persona",
       ui_mail_graph_reference: "Número de referencia",
       ui_mail_graph_date_from: "Fecha desde",
@@ -3786,6 +3796,8 @@ window.CDE_I18N = {
     },
 
     pl: {
+      ui_understanding_record: "Zrozumieć zapis",
+      ui_orientation_english: "To wprowadzenie jest dostępne w języku angielskim.",
       ui_mail_graph_person: "Osoba",
       ui_mail_graph_reference: "Numer referencyjny",
       ui_mail_graph_date_from: "Data od",
@@ -4538,6 +4550,8 @@ window.CDE_I18N = {
     },
 
     ro: {
+      ui_understanding_record: "Înțelegerea înregistrării",
+      ui_orientation_english: "Această prezentare este disponibilă în limba engleză.",
       ui_mail_graph_person: "Persoană",
       ui_mail_graph_reference: "Număr de referință",
       ui_mail_graph_date_from: "Data de la",
@@ -5290,6 +5304,8 @@ window.CDE_I18N = {
     },
 
     uk: {
+      ui_understanding_record: "Розуміння запису",
+      ui_orientation_english: "Цей вступ доступний англійською мовою.",
       ui_mail_graph_person: "Особа",
       ui_mail_graph_reference: "Номер посилання",
       ui_mail_graph_date_from: "Дата від",

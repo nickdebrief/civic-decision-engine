@@ -232,6 +232,7 @@ def is_public_indexable_path(path: str) -> bool:
         "/stats/timeline",
         "/traceability",
         "/transmissions",
+        "/understanding-the-record",
     }
     if path in exact:
         return True
