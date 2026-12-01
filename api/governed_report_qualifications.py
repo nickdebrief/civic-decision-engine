@@ -400,10 +400,10 @@ def rendering_projection(
     specification_digest: str,
     qualification_id: int | str,
     qualification_digest: str,
-) -> dict[str, Any]:
-    """Project a validated persisted envelope into the exact adapter contract."""
+) -> dict[str, Any] | None:
+    """Validate the persisted qualification; disclose only sole-administrator mode."""
     report = conn.execute(
-        "SELECT id,distribution_class,lifecycle_status FROM record_governed_reports WHERE id=?",
+        "SELECT id,distribution_class,lifecycle_status,created_by FROM record_governed_reports WHERE id=?",
         (int(report_id),),
     ).fetchone()
     version = conn.execute(
@@ -428,6 +428,16 @@ def rendering_projection(
     if len(chain) != len(GATES) or not chain or chain[-1]["completed_gate"] != "approval":
         raise ValueError("governed_report_rendering_qualification_chain_invalid")
     final_row = chain[-1]
+    # Validate every recorded gate against the report creator; this verifies
+    # recorded actor separation, not the actors' real-world identities.
+    creator = str(report["created_by"])
+    for gate in chain:
+        if gate["creator_actor"] != creator:
+            raise ValueError("governed_report_rendering_qualification_envelope_invalid")
+        if gate["review_mode"] == INDEPENDENT_MODE and gate["qualifier_actor"] == creator:
+            raise ValueError("governed_report_rendering_qualification_envelope_invalid")
+        if gate["review_mode"] == SOLE_MODE and gate["qualifier_actor"] != creator:
+            raise ValueError("governed_report_rendering_qualification_envelope_invalid")
     try:
         final_payload = json.loads(final_row["qualification_payload_json"])
     except (TypeError, ValueError, json.JSONDecodeError):
@@ -453,16 +463,29 @@ def rendering_projection(
         or payload["specification_digest"] != str(specification_digest)
         or payload["revision_number"] != 4
         or payload["completed_gate"] != "approval"
-        or payload["review_mode"] != SOLE_MODE
-        or payload["operating_constraint"] != "no_independent_administrator_available"
         or not isinstance(payload["creator_actor"], str) or not payload["creator_actor"].strip()
-        or not isinstance(payload["qualifier_actor"], str) or payload["qualifier_actor"] != payload["creator_actor"]
+        or not isinstance(payload["qualifier_actor"], str) or not payload["qualifier_actor"].strip()
         or not isinstance(payload["rationale"], str) or not payload["rationale"].strip() or len(payload["rationale"]) > 4000
-        or payload["disclosure_version"] != DISCLOSURE_VERSION
-        or payload["distribution_restriction"] != "internal_working"
     ):
         raise ValueError("governed_report_rendering_qualification_envelope_invalid")
-    if not isinstance(declaration, dict) or set(declaration) != {"acknowledged", "no_independent_administrator_available", "application_did_not_verify_declaration"} or any(value is not True for value in declaration.values()):
+    if payload["review_mode"] == INDEPENDENT_MODE:
+        if (payload["operating_constraint"] != "independent_actor_separation"
+                or payload["qualifier_actor"] == payload["creator_actor"]
+                or payload["disclosure_version"] != "none"
+                or payload["distribution_restriction"] != report["distribution_class"]
+                or not isinstance(declaration, dict) or declaration != {"acknowledged": True}):
+            raise ValueError("governed_report_rendering_qualification_envelope_invalid")
+        # The adapter's qualification payload is solely the disclosed sole-mode
+        # exception; a validated independent review needs no such disclosure.
+        return None
+    if (payload["review_mode"] != SOLE_MODE
+            or payload["operating_constraint"] != "no_independent_administrator_available"
+            or payload["qualifier_actor"] != payload["creator_actor"]
+            or payload["disclosure_version"] != DISCLOSURE_VERSION
+            or payload["distribution_restriction"] != "internal_working"
+            or not isinstance(declaration, dict)
+            or set(declaration) != {"acknowledged", "no_independent_administrator_available", "application_did_not_verify_declaration"}
+            or any(value is not True for value in declaration.values())):
         raise ValueError("governed_report_rendering_qualification_envelope_invalid")
     projection = {
         "review_mode": SOLE_MODE,

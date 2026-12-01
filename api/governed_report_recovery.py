@@ -1447,7 +1447,7 @@ def _diagnostic_evidence_snapshot(conn: sqlite3.Connection) -> tuple[list[dict[s
         empty = canonical_json([]).encode("utf-8")
         return [], digest_bytes(empty)
     rows = conn.execute(
-        "SELECT id,report_version_id,state,attempt_count,governed_action,retry_of_job_id FROM stage77_report_jobs "
+        "SELECT id,report_version_id,state,attempt_count,governed_action,retry_of_job_id,terminal_at FROM stage77_report_jobs "
         "WHERE state='failed_terminal' ORDER BY id"
     ).fetchall()
     inventory: list[dict[str, Any]] = []
@@ -1495,7 +1495,7 @@ def _diagnostic_evidence_snapshot(conn: sqlite3.Connection) -> tuple[list[dict[s
         ):
             continue
         try:
-            selected = diagnostics.select_diagnostic_contract(attempt_raw=attempt_raw, terminal_raw=terminal_raw)
+            selected = diagnostics.select_diagnostic_contract(attempt_raw=attempt_raw, terminal_raw=terminal_raw, terminal_written_at=job["terminal_at"])
             projection = None
             if selected["contract_id"] == diagnostics.STRUCTURED_FAILURE_DIAGNOSTIC_CONTRACT:
                 diagnostic = diagnostics.validate_diagnostic(attempt_value[0])

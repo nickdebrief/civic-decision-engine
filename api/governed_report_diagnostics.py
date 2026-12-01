@@ -340,7 +340,7 @@ def _legacy_payload_is_safe(value: str) -> bool:
     return not any(token in lowered for token in ("traceback", "stderr", "stdout", "command", "/data/", "/tmp/", "\\", "exception:"))
 
 
-def select_diagnostic_contract(*, attempt_raw: str, terminal_raw: str) -> dict[str, Any]:
+def select_diagnostic_contract(*, attempt_raw: str, terminal_raw: str, terminal_written_at: str | None = None) -> dict[str, Any]:
     """Select one closed diagnostic contract from both immutable payloads."""
     attempt = _strict_json(attempt_raw)
     terminal = _strict_json(terminal_raw)
@@ -380,13 +380,31 @@ def select_diagnostic_contract(*, attempt_raw: str, terminal_raw: str) -> dict[s
     if not isinstance(terminal, Mapping) or set(terminal) != expected_terminal_keys:
         raise ValueError("bounded_diagnostic_contract_invalid")
     terminal_diagnostic = validate_diagnostic(terminal["diagnostic"])
+    # A terminal event records its transaction write-time after the attempt
+    # was recorded. Accept only that documented lifecycle transition; every
+    # other diagnostic field must remain identical.
+    pair_matches = diagnostic == terminal_diagnostic
+    if not pair_matches and "failure_record" in diagnostic and "failure_record" in terminal_diagnostic:
+        attempt_record = diagnostic["failure_record"]
+        terminal_record = terminal_diagnostic["failure_record"]
+        written = terminal_record["persisted_at"]
+        if (attempt_record["persisted_at"] is None and isinstance(written, str)
+                and written == terminal_written_at
+                and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", written)):
+            try:
+                datetime.fromisoformat(written[:-1] + "+00:00")
+            except ValueError:
+                pass
+            else:
+                comparable = {**terminal_diagnostic, "failure_record": {**terminal_record, "persisted_at": None}}
+                pair_matches = diagnostic == comparable
     if (
-        diagnostic != terminal_diagnostic
+        not pair_matches
         or terminal["phase"] != diagnostic["failure_phase"]
         or terminal["operation"] != diagnostic["failure_operation"]
         or terminal["checkpoint"] != diagnostic["failure_checkpoint"]
         or terminal["code"] != diagnostic["failure_code"]
-        or any(terminal[name] != diagnostic[name] for name in diagnostic)
+        or any(terminal[name] != terminal_diagnostic[name] for name in terminal_diagnostic)
     ):
         raise ValueError("bounded_diagnostic_contract_invalid")
     return {
