@@ -1360,6 +1360,12 @@ var localStorage={getItem:function(){return 'de'}};
 
 
 class OrientationTranslationIntegrityTests(unittest.TestCase):
+    def test_orientation_has_no_page_local_language_selector(self):
+        html = Path("api/public_content/understanding_the_record.html").read_text(encoding="utf-8")
+        self.assertNotIn('class="lang-bar"', html)
+        self.assertNotIn('class="lang-btn', html)
+        self.assertNotIn('data-lang=', html)
+
     def test_french_finding_is_not_described_as_a_decision(self):
         asset = Path("api/static/translations.js").read_text(encoding="utf-8")
         marker = "window.CDE_I18N.ORIENTATION_TRANSLATIONS = "
