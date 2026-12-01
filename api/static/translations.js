@@ -7186,15 +7186,1098 @@ window.CDE_I18N = {
  
 }; // end window.CDE_I18N
 
+// Orientation translations are indexed against the unchanged English article.
+// French is preliminary and requires independent linguistic review.
+window.CDE_I18N.ORIENTATION_TRANSLATIONS = {
+  "uk": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Розуміння запису"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Система, яка робить поведінку установ видимою."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "Спостереження іноді стає зрозумілішим, коли його структурують."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Створено не для привернення уваги, а для розуміння."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Запис не веде суперечки."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Що таке Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, або CDE, допомагає зрозуміти поведінку установ за допомогою записів, що підпорядковані правилам управління. Запис може показати, що було сказано, які докази були доступні, хто ухвалив рішення і що сталося потім. Він також може показати, де виклад є спірним або неповним."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Мета не в тому, щоб запис обстоював справу замість вас. Йдеться про те, щоб полегшити вивчення матеріалу та його контексту, зберігаючи видимою різницю між твердженням і висновком."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "Чому запис зберігають?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Збереження вихідних матеріалів допомагає зрозуміти, звідки походить інформація та як вона вписується в послідовність подій. Авторство, дати, зміни й контекст можуть бути такими ж важливими, як слова на сторінці. Пізніший виклад може бути корисним, але не обов’язково тотожний оригіналу."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "Збереження не доводить, що кожне твердження в записі є правдивим. Запис може містити помилку, звинувачення, заперечення або думку. Його джерело й обмеження допомагають читачеві вирішити, якої ваги йому надати."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "Чи встановлює звинувачення висновок?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Ні. Звинувачення — це твердження про те, що щось сталося. Відповідна особа чи установа може відповісти, прийняти його частину, заперечити або запропонувати інше пояснення. Одні докази можуть підтримувати твердження, інші — суперечити йому."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Висновок — це результат, якого дійшли в межах визначеного процесу. Його слід читати разом з обґрунтуванням, розглянутими доказами та будь-якими обмеженнями ухваленого рішення. Якщо питання залишається спірним або без відповіді, запис не повинен представляти його як вирішене."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Хто ухвалив рішення і що воно встановило?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Мають значення особа та роль того, хто ухвалює рішення. Також важливі повноваження, на підставі яких ця особа діяла, межі її відповідальності та будь-які обмеження мандата. Посада в установі не надає людині автоматично повноважень на кожну дію."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "Рішення може вирішити конкретне питання, не розв’язавши всіх пов’язаних проблем. Його підстави та межі допомагають зрозуміти, що було вирішено, на які докази спиралися і що залишилося відкритим."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Що відбувається, коли рішення переглядають або виправляють?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "Перегляд може розглядати, чи слід залишити попереднє рішення чинним, змінити його або повторно розглянути у світлі нових доказів. Пізніше виправлення може стосуватися однієї частини запису, не замінюючи всього попереднього."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "Попереднє рішення, нова інформація та пізніше визначення можуть бути важливими для розуміння процесу. Їхні дати та зв’язок між ними мають бути зрозумілими; пізніша подія не доводить автоматично причину попередньої."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "Чи було рішення виконано?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Рішення або рекомендація — це не те саме, що дія. Установа може пообіцяти крок, повідомити про дію або надати докази того, що завершено лише частину роботи. Перевірка порушує подальше питання: які докази показують, що дія справді відбулася та відповідала межам рішення?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "Вибачення або визнання можуть бути важливими, але самі по собі не встановлюють, що захід виправлення було завершено. Часткові дії та наслідки, що тривають, можуть існувати одночасно."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Що залишається невирішеним?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Процедура може завершитися, тоді як пов’язана вимога, розбіжність або питання залишаються відкритими. Частковий захід виправлення не обов’язково є повним розв’язанням. Роботу також можуть відкласти за визначених умов, не відмовляючись від неї."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Висвітлення цих відмінностей допомагає читачам зрозуміти, на користь чого свідчить запис і чого він ще не може встановити. Відсутні докази слід позначати як відсутні; це не є автоматичним доказом того, що подія сталася або не сталася."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Що означає публікація?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "Публікація робить матеріал загальнодоступним відповідно до застосовних умов публікації. Вона автоматично не встановлює, що кожне твердження є правдивим, юридично дійсним, схваленим установою або повністю вирішеним. Загальнодоступність також не обов’язково дозволяє необмежене використання чи обробку кожної частини матеріалу."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "З чого почати?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Почніть із питання, яке хочете зрозуміти. Шукайте джерело твердження, відповідь, якщо її записано, заявлені повноваження особи, яка ухвалила рішення, та межі будь-якого рішення. Потім розгляньте, які дії підтверджено доказами і що залишається невизначеним. Не кожен запис відповість на кожне питання; питання без відповіді є частиною контексту, а не запрошенням заповнити прогалину припущенням."
+    ]
+  ],
+  "ro": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Înțelegerea înregistrării"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Un sistem care face vizibil comportamentul instituțional."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "Observația devine uneori mai clară atunci când i se aplică o structură."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Conceput pentru înțelegere, nu pentru a atrage atenția."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Înregistrarea nu argumentează."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Ce este Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, sau CDE, urmărește să facă inteligibil comportamentul instituțional prin înregistrări guvernate. O înregistrare poate arăta ce s-a spus, ce dovezi erau disponibile, cine a luat o decizie și ce s-a întâmplat după aceea. Poate arăta și unde relatarea este contestată sau incompletă."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Scopul nu este să cerem înregistrării să susțină un caz în locul dumneavoastră. Scopul este să faciliteze examinarea materialului și a contextului său, păstrând vizibilă diferența dintre o afirmație și o concluzie."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "De ce este păstrată înregistrarea?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Păstrarea materialelor sursă îi ajută pe oameni să înțeleagă de unde provin informațiile și cum se încadrează într-o succesiune de evenimente. Autorul, datele, modificările și contextul pot conta la fel de mult ca vorbele de pe o pagină. Un rezumat ulterior poate fi util, dar nu este neapărat același lucru cu originalul."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "Păstrarea nu dovedește că fiecare declarație dintr-o înregistrare este adevărată. Aceasta poate conține o greșeală, o acuzație, o negare sau o opinie. Sursa și limitele ei ajută cititorul să decidă ce greutate să îi acorde."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "Stabilește o acuzație o constatare?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Nu. O acuzație este o afirmație că s-a întâmplat ceva. Persoana sau instituția vizată poate răspunde, poate accepta o parte, poate nega sau poate oferi o altă explicație. Unele dovezi pot susține afirmația; altele o pot contrazice."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "O constatare este o concluzie la care se ajunge printr-un proces identificabil. Ea trebuie citită împreună cu raționamentul său, dovezile analizate și limitele celor decise. Când o întrebare rămâne contestată sau fără răspuns, înregistrarea nu trebuie să o prezinte ca fiind soluționată."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Cine a luat decizia și ce a stabilit aceasta?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Identitatea și rolul persoanei care decide sunt importante. La fel sunt autoritatea în baza căreia a acționat, întinderea responsabilității și eventualele limite ale mandatului. Poziția unei persoane într-o instituție nu îi conferă automat autoritate pentru orice acțiune."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "O decizie poate soluționa o anumită întrebare fără a rezolva toate problemele din jurul ei. Motivele și domeniul ei ajută la explicarea a ceea ce s-a decis, a dovezilor folosite și a ceea ce a rămas deschis."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Ce se întâmplă dacă o decizie este revizuită sau corectată?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "O revizuire poate analiza dacă o decizie anterioară trebuie menținută, schimbată sau reconsiderată în lumina unor dovezi noi. O corectare ulterioară poate privi o parte a înregistrării fără a înlocui tot ce a existat înainte."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "Decizia anterioară, informațiile noi și decizia ulterioară pot fi toate relevante pentru înțelegerea procesului. Datele și relația dintre ele trebuie să fie clare; un eveniment ulterior nu dovedește automat cauza unuia anterior."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "A fost pusă în aplicare decizia?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "O decizie sau o recomandare nu este același lucru cu o acțiune. O instituție poate promite un pas, poate raporta că a acționat sau poate prezenta dovezi că doar o parte a lucrării este completă. Verificarea ridică o altă întrebare: ce dovezi arată că acțiunea a avut într-adevăr loc și a respectat domeniul deciziei?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "O scuză sau o recunoaștere poate fi importantă fără să stabilească, prin ea însăși, că o măsură reparatorie a fost finalizată. Acțiunea parțială și consecințele continue pot exista simultan."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Ce rămâne nerezolvat?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "O procedură se poate încheia în timp ce o cerință, un dezacord sau o întrebare conexă rămâne deschisă. O măsură reparatorie parțială nu este neapărat o rezolvare completă. Lucrările pot fi și amânate în condiții precizate fără a fi abandonate."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Evidențierea acestor distincții îi ajută pe cititori să înțeleagă atât ce susține înregistrarea, cât și ce nu poate stabili încă. Dovezile lipsă trebuie identificate ca lipsă; ele nu dovedesc automat că un eveniment a avut loc sau nu."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Ce înseamnă publicarea?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "Publicarea face materialul disponibil publicului în condițiile de publicare aplicabile. Ea nu stabilește automat că fiecare declarație este adevărată, valabilă juridic, susținută de o instituție sau complet soluționată. Nici disponibilitatea publică nu permite neapărat folosirea sau prelucrarea fără restricții a fiecărei părți a materialului."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "De unde ar trebui să încep?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Începeți cu întrebarea pe care doriți să o înțelegeți. Căutați sursa unei declarații, răspunsul dacă este înregistrat, autoritatea invocată de persoana care a decis și domeniul oricărei decizii. Apoi analizați ce acțiune este susținută de dovezi și ce rămâne incert. Nu fiecare înregistrare va răspunde fiecărei întrebări; o întrebare fără răspuns face parte din context, nu este o invitație de a umple golul cu o presupunere."
+    ]
+  ],
+  "pl": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Zrozumieć zapis"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "System, który uwidacznia działania instytucji."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "Obserwacja bywa jaśniejsza, gdy nada się jej strukturę."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Stworzony dla zrozumienia, a nie dla zwracania uwagi."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Zapis nie prowadzi sporu."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Czym jest Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, czyli CDE, służy zrozumieniu działań instytucji poprzez zapisy objęte zasadami zarządzania. Zapis może pomóc pokazać, co powiedziano, jakie dowody były dostępne, kto podjął decyzję i co wydarzyło się później. Może też wskazać, które części relacji są sporne lub niepełne."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Celem nie jest powierzenie zapisowi prowadzenia sprawy w Twoim imieniu. Chodzi o ułatwienie zbadania materiału i jego kontekstu przy zachowaniu widocznej różnicy między twierdzeniem a wnioskiem."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "Dlaczego zapis jest zachowywany?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Zachowanie materiałów źródłowych pomaga zrozumieć, skąd pochodzą informacje i jak wpisują się w kolejność zdarzeń. Autorstwo, daty, zmiany i kontekst mogą być równie ważne jak słowa na stronie. Późniejsze podsumowanie może być użyteczne, ale nie musi być tym samym co oryginał."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "Zachowanie zapisu nie dowodzi prawdziwości każdego zawartego w nim stwierdzenia. Zapis może zawierać błąd, zarzut, zaprzeczenie lub opinię. Jego źródło i ograniczenia pomagają czytelnikowi zdecydować, jaką wagę mu nadać."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "Czy zarzut ustanawia ustalenie?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Nie. Zarzut jest twierdzeniem, że coś się wydarzyło. Osoba lub instytucja, której dotyczy, może odpowiedzieć, przyjąć jego część, zaprzeczyć mu albo przedstawić inne wyjaśnienie. Niektóre dowody mogą wspierać twierdzenie, a inne mu przeczyć."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Ustalenie jest wnioskiem osiągniętym w możliwym do zidentyfikowania postępowaniu. Należy je czytać wraz z uzasadnieniem, rozważonymi dowodami i ograniczeniami tego, co rozstrzygnięto. Jeśli kwestia pozostaje sporna lub bez odpowiedzi, zapis nie powinien przedstawiać jej jako rozstrzygniętej."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Kto podjął decyzję i co ona ustaliła?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Znaczenie mają tożsamość i rola osoby podejmującej decyzję. Znaczenie mają też podstawa jej uprawnień, zakres odpowiedzialności oraz ograniczenia mandatu. Stanowisko osoby w instytucji nie daje jej automatycznie uprawnienia do każdego działania."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "Decyzja może rozstrzygać konkretną kwestię bez rozwiązania wszystkich otaczających ją problemów. Jej uzasadnienie i zakres pomagają wyjaśnić, co rozstrzygnięto, na jakich dowodach się oparto i co pozostawiono otwarte."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Co, jeśli decyzja zostanie ponownie rozpatrzona lub poprawiona?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "Przegląd może obejmować rozważenie, czy wcześniejszą decyzję utrzymać, zmienić czy ponownie rozpatrzyć w świetle nowych dowodów. Późniejsza korekta może dotyczyć jednej części zapisu, nie zastępując wszystkiego, co ją poprzedzało."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "Wcześniejsza decyzja, nowe informacje i późniejsze rozstrzygnięcie mogą być istotne dla zrozumienia procesu. Ich daty i wzajemny związek powinny być jasne; późniejsze zdarzenie nie dowodzi automatycznie przyczyny wcześniejszego."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "Czy decyzję wdrożono?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Decyzja lub zalecenie nie są tym samym co działanie. Instytucja może obiecać krok, poinformować o podjęciu działania albo przedstawić dowody, że wykonano tylko część pracy. Weryfikacja to dalsze pytanie: jakie dowody pokazują, że działanie rzeczywiście nastąpiło i odpowiadało zakresowi decyzji?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "Przeprosiny lub uznanie problemu mogą być ważne, ale same w sobie nie dowodzą, że środek naprawczy został w pełni wykonany. Częściowe działanie i utrzymujące się konsekwencje mogą występować jednocześnie."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Co pozostaje nierozwiązane?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Postępowanie może się zakończyć, podczas gdy powiązany wymóg, spór lub pytanie pozostaje otwarte. Częściowy środek naprawczy nie musi oznaczać pełnego rozwiązania. Prace mogą też zostać odroczone pod określonymi warunkami, bez ich porzucenia."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Uwidocznienie tych różnic pomaga zrozumieć zarówno to, za czym przemawia zapis, jak i to, czego nie może jeszcze ustalić. Brakujące dowody należy wskazać jako brakujące; nie są one automatycznie dowodem, że zdarzenie nastąpiło lub nie nastąpiło."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Co oznacza publikacja?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "Publikacja udostępnia materiał publicznie zgodnie z obowiązującymi zasadami publikacji. Nie ustala automatycznie, że każde stwierdzenie jest prawdziwe, prawnie ważne, zaakceptowane przez instytucję lub w pełni rozstrzygnięte. Publiczna dostępność nie musi też zezwalać na nieograniczone wykorzystanie lub przetwarzanie każdej części materiału."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "Od czego zacząć?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Zacznij od pytania, które chcesz zrozumieć. Poszukaj źródła stwierdzenia, odpowiedzi, jeśli została zapisana, deklarowanej podstawy uprawnień decydenta i zakresu decyzji. Następnie rozważ, jakie działanie jest udokumentowane i co pozostaje niepewne. Nie każdy zapis odpowie na każde pytanie; pytanie bez odpowiedzi jest częścią kontekstu, a nie zachętą do wypełnienia luki założeniem."
+    ]
+  ],
+  "ga": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — An Taifead a Thuiscint"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Córas a fhágann iompar institiúideach infheicthe."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "Uaireanta is soiléire an bhreathnóireacht nuair a chuirtear struchtúr uirthi."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Ní chun aird a tharraingt a dearadh é. Chun tuiscint a chothú a dearadh é."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Ní dhéanann an taifead argóint."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Cad é Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Baineann Civic Decision Engine, nó CDE, le hiompar institiúideach a dhéanamh intuigthe trí thaifid rialaithe. Is féidir le taifead cabhrú lena léiriú cad a dúradh, cén fhianaise a bhí ar fáil, cé a rinne cinneadh agus cad a tharla ina dhiaidh. Is féidir leis a léiriú freisin cá bhfuil an cuntas faoi dhíospóid nó neamhiomlán."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Ní hé an aidhm iarraidh ar an taifead cás a mhaíomh ar do shon. Is é atá i gceist an t-ábhar agus a chomhthéacs a dhéanamh níos éasca a scrúdú, agus an difríocht idir éileamh agus conclúid a choinneáil infheicthe."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "Cén fáth a gcaomhnaítear an taifead?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Cuidíonn caomhnú an bhunábhair le daoine a thuiscint cén áit ar tháinig faisnéis agus conas a oireann sí do sheicheamh imeachtaí. D’fhéadfadh údar, dátaí, athruithe agus comhthéacs a bheith chomh tábhachtach leis na focail ar leathanach. D’fhéadfadh achoimre níos déanaí a bheith úsáideach, ach ní gá gurb ionann í agus an bunleagan."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "Ní chruthaíonn caomhnú go bhfuil gach ráiteas i dtaifead fíor. D’fhéadfadh botún, líomhain, séanadh nó tuairim a bheith ann. Cabhraíonn a fhoinse agus a theorainneacha le léitheoir cinneadh a dhéanamh faoin meáchan atá le tabhairt dó."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "An leor líomhain chun toradh a shuíomh?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Ní leor. Is éard is líomhain ann éileamh gur tharla rud éigin. Féadfaidh an duine nó an institiúid lena mbaineann freagra a thabhairt, glacadh le cuid di, í a shéanadh nó míniú eile a thabhairt. D’fhéadfadh roinnt fianaise tacú leis an éileamh; d’fhéadfadh fianaise eile é a bhréagnú."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Is éard is toradh ann ná conclúid a bhaintear amach trí phróiseas inaitheanta. Ba cheart é a léamh in éineacht leis an réasúnaíocht atá mar bhonn leis, leis an bhfianaise a breithníodh agus le haon teorainneacha ar an méid a cinneadh. Má tá ceist fós faoi chonspóid nó gan freagra, níor cheart don taifead a thabhairt le tuiscint go bhfuil sí socraithe."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Cé a rinne an cinneadh, agus cad a shuigh sé?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Tá tábhacht le céannacht agus ról an chinnteora. Tá tábhacht freisin leis an údarás faoinar ghníomhaigh sé nó sí, le raon na freagrachta agus le haon teorainneacha ar an sainordú. Ní thugann seasamh duine in institiúid údarás go huathoibríoch dó nó di gach gníomh a dhéanamh."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "D’fhéadfadh cinneadh ceist áirithe a réiteach gan gach saincheist a bhaineann léi a réiteach. Cuidíonn a chúiseanna agus a raon lena mhíniú cad a cinneadh, cén fhianaise ar brathadh uirthi agus cad a fágadh oscailte."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Cad má dhéantar athbhreithniú nó ceartú ar chinneadh?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "D’fhéadfadh athbhreithniú breithniú a dhéanamh ar cheart cinneadh níos luaithe a choinneáil, a athrú nó a athmheas i bhfianaise fianaise nua. D’fhéadfadh ceartú níos déanaí dul i ngleic le cuid amháin den taifead gan gach rud a tháinig roimhe a ionadú."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "D’fhéadfadh an cinneadh níos luaithe, an fhaisnéis nua agus an cinneadh níos déanaí a bheith ábhartha chun an próiseas a thuiscint. Ba cheart a ndátaí agus an gaol eatarthu a bheith soiléir; ní chruthaíonn imeacht níos déanaí go huathoibríoch cad ba chúis le himeacht níos luaithe."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "Ar cuireadh an cinneadh i bhfeidhm?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Ní hionann cinneadh nó moladh agus gníomh. D’fhéadfadh institiúid céim a ghealladh, tuairisciú gur ghníomhaigh sí, nó fianaise a sholáthar nach bhfuil ach cuid den obair críochnaithe. Ceist eile is ea fíorú: cén fhianaise a léiríonn gur tharla an gníomh i ndáiríre agus gur chomhlíon sé raon an chinnidh?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "D’fhéadfadh leithscéal nó admháil a bheith suntasach gan a shuíomh, as féin, go bhfuil leigheas curtha i gcrích. D’fhéadfadh páirtghníomh agus iarmhairtí leanúnacha a bheith ann ag an am céanna."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Cad atá fós gan réiteach?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Féadfaidh nós imeachta críochnú agus riachtanas, easaontas nó ceist ghaolmhar fós oscailte. Ní gá gur réiteach iomlán é leigheas páirteach. Féadfar obair a chur siar freisin faoi choinníollacha sonraithe gan í a thréigean."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Má dhéantar na difríochtaí sin infheicthe, cabhraítear le léitheoirí a thuiscint cad a thacaíonn an taifead leis agus cad nach féidir leis a shuíomh fós. Ba cheart fianaise atá ar iarraidh a aithint mar fhianaise atá ar iarraidh; ní cruthúnas uathoibríoch í gur tharla nó nár tharla imeacht."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Cad is brí le foilsiú?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "Cuireann foilsiú ábhar ar fáil don phobal faoi na socruithe foilsithe is infheidhme. Ní shuíonn sé go huathoibríoch go bhfuil gach ráiteas fíor, bailí ó thaobh dlí, formhuinithe ag institiúid nó réitithe go hiomlán. Ní gá ach oiread go gceadaíonn infhaighteacht phoiblí úsáid nó próiseáil gan srian ar gach cuid den ábhar."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "Cá háit ar cheart dom tosú?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Tosaigh leis an gceist is mian leat a thuiscint. Féach ar fhoinse ráitis, ar an bhfreagra má tá sé taifeadta, ar údarás luaite an chinnteora agus ar raon aon chinnidh. Ansin breithnigh cén gníomh a bhfuil fianaise air agus cad atá fós éiginnte. Ní fhreagróidh gach taifead gach ceist; is cuid den chomhthéacs í ceist gan freagra, ní cuireadh í an bhearna a líonadh le toimhde."
+    ]
+  ],
+  "de": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Die Akte verstehen"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Ein System, das institutionelles Verhalten sichtbar macht."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "Beobachtungen werden manchmal klarer, wenn sie strukturiert werden."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Nicht für Aufmerksamkeit geschaffen, sondern für Verständnis."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Die Akte argumentiert nicht."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Was ist Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, kurz CDE, befasst sich damit, institutionelles Verhalten durch geregelte Aufzeichnungen verständlich zu machen. Eine Akte kann zeigen, was gesagt wurde, welche Belege vorlagen, wer eine Entscheidung traf und was danach geschah. Sie kann auch zeigen, wo die Darstellung umstritten oder unvollständig ist."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Das Ziel ist nicht, die Akte für Sie einen Fall vertreten zu lassen. Material und Kontext sollen leichter überprüfbar werden, während der Unterschied zwischen einer Behauptung und einer Schlussfolgerung sichtbar bleibt."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "Warum wird die Akte aufbewahrt?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Die Aufbewahrung von Ausgangsmaterial hilft zu verstehen, woher Informationen stammen und wie sie in eine Abfolge von Ereignissen passen. Urheberschaft, Daten, Änderungen und Kontext können ebenso wichtig sein wie die Worte auf einer Seite. Eine spätere Zusammenfassung kann nützlich sein, ist aber nicht unbedingt dasselbe wie das Original."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "Die Aufbewahrung beweist nicht, dass jede Aussage in einer Akte wahr ist. Eine Akte kann einen Fehler, einen Vorwurf, eine Zurückweisung oder eine Meinung enthalten. Quelle und Grenzen helfen Lesenden zu entscheiden, welches Gewicht sie ihr beimessen."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "Begründet ein Vorwurf eine Feststellung?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Nein. Ein Vorwurf ist die Behauptung, dass etwas geschehen ist. Die betroffene Person oder Institution kann antworten, einen Teil akzeptieren, ihn bestreiten oder eine andere Erklärung anbieten. Manche Belege können die Behauptung stützen; andere können ihr widersprechen."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Eine Feststellung ist eine Schlussfolgerung, die in einem nachvollziehbaren Verfahren erreicht wurde. Sie sollte zusammen mit ihrer Begründung, den berücksichtigten Belegen und den Grenzen des Entschiedenen gelesen werden. Bleibt eine Frage umstritten oder unbeantwortet, darf die Akte sie nicht als geklärt erscheinen lassen."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Wer hat die Entscheidung getroffen und was wurde damit festgestellt?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Identität und Rolle der entscheidenden Person sind wichtig. Das gilt auch für die Befugnis, aufgrund derer sie handelte, den Umfang ihrer Verantwortung und etwaige Grenzen ihres Mandats. Die Stellung einer Person in einer Institution verleiht ihr nicht automatisch für jede Handlung eine Befugnis."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "Eine Entscheidung kann eine bestimmte Frage klären, ohne alle damit verbundenen Fragen zu lösen. Ihre Gründe und ihr Umfang helfen zu erklären, was entschieden wurde, auf welche Belege man sich stützte und was offenblieb."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Was geschieht, wenn eine Entscheidung überprüft oder korrigiert wird?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "Eine Überprüfung kann untersuchen, ob eine frühere Entscheidung bestehen bleiben, geändert oder angesichts neuer Belege erneut geprüft werden sollte. Eine spätere Korrektur kann einen Teil der Akte betreffen, ohne alles Vorherige zu ersetzen."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "Die frühere Entscheidung, die neuen Informationen und die spätere Festlegung können alle für das Verständnis des Verfahrens relevant sein. Ihre Daten und ihre Beziehung zueinander sollten klar sein; ein späteres Ereignis beweist nicht automatisch die Ursache eines früheren."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "Wurde die Entscheidung umgesetzt?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Eine Entscheidung oder Empfehlung ist nicht dasselbe wie eine Handlung. Eine Institution kann einen Schritt versprechen, berichten, dass sie gehandelt hat, oder Belege vorlegen, dass nur ein Teil der Arbeit abgeschlossen ist. Die Überprüfung wirft eine weitere Frage auf: Welche Belege zeigen, dass die Handlung tatsächlich erfolgte und dem Umfang der Entscheidung entsprach?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "Eine Entschuldigung oder Anerkennung kann bedeutsam sein, ohne für sich genommen zu belegen, dass eine Abhilfe vollständig umgesetzt wurde. Teilweises Handeln und fortbestehende Folgen können gleichzeitig bestehen."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Was bleibt ungelöst?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Ein Verfahren kann enden, während eine damit verbundene Anforderung, Meinungsverschiedenheit oder Frage offenbleibt. Eine teilweise Abhilfe ist nicht unbedingt eine vollständige Lösung. Arbeiten können unter genannten Bedingungen auch zurückgestellt werden, ohne aufgegeben zu sein."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Diese Unterschiede sichtbar zu machen, hilft zu verstehen, was die Akte stützt und was sie noch nicht feststellen kann. Fehlende Belege sollten als fehlend bezeichnet werden; sie beweisen nicht automatisch, dass ein Ereignis stattgefunden hat oder nicht."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Was bedeutet Veröffentlichung?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "Die Veröffentlichung macht Material nach den geltenden Veröffentlichungsregelungen öffentlich zugänglich. Sie belegt nicht automatisch, dass jede Aussage wahr, rechtlich gültig, von einer Institution gebilligt oder vollständig geklärt ist. Öffentlicher Zugang erlaubt auch nicht unbedingt die uneingeschränkte Nutzung oder Verarbeitung jedes Teils des Materials."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "Wo soll ich beginnen?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Beginnen Sie mit der Frage, die Sie verstehen möchten. Suchen Sie nach der Quelle einer Aussage, einer gegebenenfalls dokumentierten Antwort, der angegebenen Befugnis der entscheidenden Person und dem Umfang einer Entscheidung. Prüfen Sie dann, welches Handeln belegt ist und was ungewiss bleibt. Nicht jede Akte beantwortet jede Frage; eine unbeantwortete Frage gehört zum Kontext und lädt nicht dazu ein, die Lücke durch eine Annahme zu füllen."
+    ]
+  ],
+  "es": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Comprender el registro"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Un sistema que hace visible el comportamiento institucional."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "La observación a veces se aclara cuando se le aplica una estructura."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "No está diseñado para llamar la atención, sino para comprender."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "El registro no argumenta."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "¿Qué es Civic Decision Engine?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, o CDE, se ocupa de hacer comprensible el comportamiento institucional mediante registros sujetos a gobernanza. Un registro puede ayudar a mostrar qué se dijo, qué pruebas estaban disponibles, quién tomó una decisión y qué ocurrió después. También puede mostrar dónde el relato está discutido o incompleto."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "El objetivo no es pedir al registro que defienda un caso por usted. Es facilitar el examen del material y su contexto, manteniendo visible la diferencia entre una afirmación y una conclusión."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "¿Por qué se conserva el registro?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "Conservar el material original ayuda a comprender de dónde procede la información y cómo encaja en una secuencia de acontecimientos. La autoría, las fechas, los cambios y el contexto pueden importar tanto como las palabras de una página. Un resumen posterior puede ser útil, pero no es necesariamente lo mismo que el original."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "La conservación no demuestra que todas las declaraciones de un registro sean verdaderas. Un registro puede contener un error, una alegación, una negación o una opinión. Su fuente y sus limitaciones ayudan al lector a decidir qué peso atribuirle."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "¿Establece una alegación una conclusión?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "No. Una alegación es una afirmación de que algo ocurrió. La persona o institución afectada puede responder, aceptar una parte, negarla u ofrecer otra explicación. Algunas pruebas pueden respaldar la afirmación; otras pueden contradecirla."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Una conclusión es un resultado alcanzado mediante un procedimiento identificable. Debe leerse junto con su razonamiento, las pruebas examinadas y los límites de lo decidido. Cuando una cuestión sigue siendo controvertida o no tiene respuesta, el registro no debe presentarla como resuelta."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "¿Quién tomó la decisión y qué estableció?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "Importan la identidad y la función de quien toma la decisión. También importan la autoridad con la que actuó, el alcance de su responsabilidad y los límites de su mandato. El puesto de una persona en una institución no le confiere automáticamente autoridad para cualquier actuación."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "Una decisión puede resolver una cuestión concreta sin resolver todos los problemas que la rodean. Sus motivos y su alcance ayudan a explicar qué se determinó, en qué pruebas se basó y qué quedó abierto."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "¿Qué ocurre si se revisa o corrige una decisión?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "Una revisión puede considerar si una decisión anterior debe mantenerse, modificarse o reconsiderarse a la luz de nuevas pruebas. Una corrección posterior puede abordar una parte del registro sin sustituir todo lo anterior."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "La decisión anterior, la nueva información y la determinación posterior pueden ser relevantes para comprender el procedimiento. Sus fechas y la relación entre ellas deben ser claras; un hecho posterior no demuestra automáticamente qué causó uno anterior."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "¿Se ha aplicado la decisión?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Una decisión o recomendación no es lo mismo que una actuación. Una institución puede prometer una medida, informar de que ha actuado o aportar pruebas de que solo se ha completado parte del trabajo. La verificación plantea otra pregunta: ¿qué pruebas muestran que la actuación ocurrió realmente y cumplió el alcance de la decisión?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "Una disculpa o un reconocimiento pueden ser importantes sin establecer por sí solos que se haya completado una reparación. Una actuación parcial y unas consecuencias persistentes pueden coexistir."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "¿Qué queda sin resolver?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Un procedimiento puede concluir mientras una obligación, un desacuerdo o una cuestión relacionada siguen abiertos. Una reparación parcial no es necesariamente una resolución completa. También puede aplazarse un trabajo bajo condiciones establecidas sin abandonarlo."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Hacer visibles estas distinciones ayuda a comprender tanto lo que el registro respalda como lo que aún no puede establecer. Las pruebas que faltan deben señalarse como ausentes; su ausencia no demuestra automáticamente que un hecho ocurriera o no."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "¿Qué significa la publicación?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "La publicación pone el material a disposición del público conforme a las disposiciones aplicables. No establece automáticamente que todas las declaraciones sean verdaderas, jurídicamente válidas, respaldadas por una institución o estén plenamente resueltas. La disponibilidad pública tampoco permite necesariamente el uso o tratamiento sin restricciones de todas las partes del material."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "¿Por dónde debo empezar?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Empiece por la pregunta que desea comprender. Busque la fuente de una declaración, la respuesta si consta, la autoridad declarada de quien tomó la decisión y el alcance de cualquier decisión. Después considere qué actuaciones están respaldadas por pruebas y qué sigue siendo incierto. No todos los registros responderán a todas las preguntas; una pregunta sin respuesta forma parte del contexto, no es una invitación a llenar el vacío con una suposición."
+    ]
+  ],
+  "fr": [
+    [
+      "a0036963dddf8211acc2",
+      "CDE — Comprendre le dossier"
+    ],
+    [
+      "590a139b86e20878f722",
+      "Civic Decision Engine"
+    ],
+    [
+      "9d738819b405c6ccb5ca",
+      "Un système qui rend visibles les comportements institutionnels."
+    ],
+    [
+      "e1f444e083611b86b389",
+      "L’observation devient parfois plus claire lorsqu’on lui donne une structure."
+    ],
+    [
+      "41d06caa7c4992599988",
+      "Conçu pour comprendre, non pour attirer l’attention."
+    ],
+    [
+      "9f05ae9308f3c25aa9b0",
+      "Le dossier ne plaide pas."
+    ],
+    [
+      "8c9187056d1367c64995",
+      "Qu’est-ce que Civic Decision Engine ?"
+    ],
+    [
+      "88a63e8bda8aba45e47b",
+      "Civic Decision Engine, ou CDE, vise à rendre les comportements institutionnels compréhensibles au moyen de dossiers soumis à des règles de gouvernance. Un dossier peut aider à montrer ce qui a été dit, les éléments de preuve disponibles, qui a pris une décision et ce qui s’est passé ensuite. Il peut aussi montrer les points contestés ou incomplets du récit."
+    ],
+    [
+      "55a6db6d52ff650650a4",
+      "Le but n’est pas de demander au dossier de plaider une cause à votre place. Il s’agit de faciliter l’examen des documents et de leur contexte, tout en maintenant visible la distinction entre une affirmation et une conclusion."
+    ],
+    [
+      "f4f2e6b7a7bf3cf73e8d",
+      "Pourquoi le dossier est-il conservé ?"
+    ],
+    [
+      "7641298c1188df8e9fa2",
+      "La conservation des documents sources aide à comprendre l’origine des informations et leur place dans une succession d’événements. L’auteur, les dates, les modifications et le contexte peuvent compter autant que les mots sur une page. Un résumé ultérieur peut être utile, mais il n’est pas nécessairement identique à l’original."
+    ],
+    [
+      "c33f7d95da9d58c39f9f",
+      "La conservation ne prouve pas que chaque déclaration d’un dossier est vraie. Un dossier peut contenir une erreur, une allégation, une dénégation ou une opinion. Sa source et ses limites aident le lecteur à décider du poids à lui accorder."
+    ],
+    [
+      "6c9bd4a21499559e2085",
+      "Une allégation établit-elle une constatation ?"
+    ],
+    [
+      "31a495f300d5a430ce42",
+      "Non. Une allégation est l’affirmation qu’un événement s’est produit. La personne ou l’institution concernée peut répondre, en accepter une partie, la nier ou proposer une autre explication. Certains éléments de preuve peuvent étayer l’affirmation ; d’autres peuvent la contredire."
+    ],
+    [
+      "d5ac25c986628f2a5913",
+      "Une constatation est une conclusion à laquelle on parvient par une procédure identifiable. Elle doit être lue avec son raisonnement, les éléments de preuve examinés et les limites de ce qui a été décidé. Lorsqu’une question demeure contestée ou sans réponse, le dossier ne doit pas la présenter comme réglée."
+    ],
+    [
+      "d921e24bb2773eaeb913",
+      "Qui a pris la décision et qu’a-t-elle établi ?"
+    ],
+    [
+      "3f239a71ba26787d0088",
+      "L’identité et le rôle de la personne qui décide sont importants. Il en va de même de l’autorité en vertu de laquelle elle a agi, de l’étendue de ses responsabilités et des limites éventuelles de son mandat. La position d’une personne dans une institution ne lui donne pas automatiquement autorité pour chaque acte."
+    ],
+    [
+      "3b763886c6c23f8e0b18",
+      "Une décision peut régler une question précise sans résoudre tous les problèmes qui l’entourent. Ses motifs et sa portée aident à comprendre ce qui a été décidé, les éléments de preuve retenus et ce qui reste ouvert."
+    ],
+    [
+      "15841dc8d6d3a01e5ddf",
+      "Que se passe-t-il si une décision est réexaminée ou corrigée ?"
+    ],
+    [
+      "776b3deec99e9fdd023e",
+      "Un réexamen peut porter sur la question de savoir si une décision antérieure doit être maintenue, modifiée ou reconsidérée à la lumière de nouveaux éléments de preuve. Une correction ultérieure peut porter sur une partie du dossier sans remplacer tout ce qui l’a précédée."
+    ],
+    [
+      "3ddd43369dab32db61c4",
+      "La décision antérieure, les nouvelles informations et la détermination ultérieure peuvent toutes être pertinentes pour comprendre la procédure. Leurs dates et leurs liens doivent être clairs ; un événement ultérieur ne prouve pas automatiquement la cause d’un événement antérieur."
+    ],
+    [
+      "be53a887a4e65722882c",
+      "La décision a-t-elle été mise en œuvre ?"
+    ],
+    [
+      "f53ee1e91cfbb1805d6f",
+      "Une décision ou une recommandation n’est pas la même chose qu’une action. Une institution peut promettre une mesure, déclarer avoir agi ou fournir des éléments montrant qu’une partie seulement du travail est achevée. La vérification pose une autre question : quels éléments démontrent que l’action a réellement eu lieu et qu’elle correspondait à la portée de la décision ?"
+    ],
+    [
+      "f2d3c05dc668a6cc4642",
+      "Des excuses ou une reconnaissance peuvent être importantes sans établir, à elles seules, qu’une réparation a été menée à terme. Une action partielle et des conséquences persistantes peuvent coexister."
+    ],
+    [
+      "fd22eb94e375dd3c3ed2",
+      "Qu’est-ce qui reste non résolu ?"
+    ],
+    [
+      "36371a5e925654033e6a",
+      "Une procédure peut se conclure alors qu’une exigence, un désaccord ou une question connexe reste ouvert. Une réparation partielle n’est pas nécessairement une résolution complète. Des travaux peuvent aussi être reportés sous certaines conditions sans être abandonnés."
+    ],
+    [
+      "235b76ae6e31bcada734",
+      "Rendre ces distinctions visibles aide les lecteurs à comprendre ce que le dossier étaye et ce qu’il ne permet pas encore d’établir. Les éléments de preuve manquants doivent être signalés comme tels ; leur absence ne prouve pas automatiquement qu’un événement a eu lieu ou non."
+    ],
+    [
+      "ceb7be9de32609c8d1f4",
+      "Que signifie la publication ?"
+    ],
+    [
+      "333db61e4c3ebbffea8e",
+      "La publication rend des documents accessibles au public selon les modalités de publication applicables. Elle n’établit pas automatiquement que chaque déclaration est vraie, juridiquement valide, approuvée par une institution ou entièrement résolue. L’accès public ne permet pas non plus nécessairement l’utilisation ou le traitement sans restriction de chaque partie des documents."
+    ],
+    [
+      "32e8227acda92d93d053",
+      "Par où commencer ?"
+    ],
+    [
+      "23318d7ce7afc8e10bb7",
+      "Commencez par la question que vous souhaitez comprendre. Cherchez la source d’une déclaration, la réponse si elle est consignée, l’autorité invoquée par la personne qui décide et la portée de toute décision. Examinez ensuite les actions étayées par des éléments de preuve et ce qui demeure incertain. Tous les dossiers ne répondent pas à toutes les questions ; une question sans réponse fait partie du contexte et n’invite pas à combler le vide par une supposition."
+    ]
+  ]
+};
+
+// Source-derived stable identifiers, tags and canonical text.
+window.CDE_I18N.ORIENTATION_SOURCE = [
+  [
+    "a0036963dddf8211acc2",
+    "h1",
+    "CDE — Understanding the Record"
+  ],
+  [
+    "590a139b86e20878f722",
+    "p",
+    "Civic Decision Engine"
+  ],
+  [
+    "9d738819b405c6ccb5ca",
+    "p",
+    "A system that makes institutional behaviour visible."
+  ],
+  [
+    "e1f444e083611b86b389",
+    "p",
+    "Observation sometimes becomes clearer when structure is applied."
+  ],
+  [
+    "41d06caa7c4992599988",
+    "p",
+    "Not designed for attention. Designed for understanding."
+  ],
+  [
+    "9f05ae9308f3c25aa9b0",
+    "p",
+    "The record does not argue."
+  ],
+  [
+    "8c9187056d1367c64995",
+    "h2",
+    "What is Civic Decision Engine?"
+  ],
+  [
+    "88a63e8bda8aba45e47b",
+    "p",
+    "Civic Decision Engine, or CDE, is concerned with making institutional behaviour understandable through governed records. A record can help show what was said, what evidence was available, who made a decision, and what happened afterwards. It can also show where the account is disputed or incomplete."
+  ],
+  [
+    "55a6db6d52ff650650a4",
+    "p",
+    "The aim is not to ask the record to argue a case for you. It is to make the material and its context easier to examine, while keeping the difference between a claim and a conclusion visible."
+  ],
+  [
+    "f4f2e6b7a7bf3cf73e8d",
+    "h2",
+    "Why is the record preserved?"
+  ],
+  [
+    "7641298c1188df8e9fa2",
+    "p",
+    "Preserving source material helps people understand where information came from and how it fits into a sequence of events. Authorship, dates, changes and context can matter as much as the words on a page. A later summary may be useful, but it is not necessarily the same thing as the original."
+  ],
+  [
+    "c33f7d95da9d58c39f9f",
+    "p",
+    "Preservation does not prove that every statement in a record is true. A record may contain a mistake, an allegation, a denial or an opinion. Its source and limitations help a reader decide what weight to give it."
+  ],
+  [
+    "6c9bd4a21499559e2085",
+    "h2",
+    "Does an allegation establish a finding?"
+  ],
+  [
+    "31a495f300d5a430ce42",
+    "p",
+    "No. An allegation is a claim that something happened. The person or institution concerned may respond, accept part of it, deny it or offer another explanation. Some evidence may support the claim; other evidence may contradict it."
+  ],
+  [
+    "d5ac25c986628f2a5913",
+    "p",
+    "A finding is a conclusion reached through an identifiable process. It should be read with its reasoning, the evidence considered and any limits on what was decided. Where a question remains contested or unanswered, the record should not make it appear settled."
+  ],
+  [
+    "d921e24bb2773eaeb913",
+    "h2",
+    "Who made the decision, and what did it establish?"
+  ],
+  [
+    "3f239a71ba26787d0088",
+    "p",
+    "The identity and role of the decision-maker matter. So do the authority under which they acted, the scope of their responsibility and any limits on their mandate. A person's position in an institution does not automatically give them authority for every action."
+  ],
+  [
+    "3b763886c6c23f8e0b18",
+    "p",
+    "A decision may resolve a particular question without resolving every issue around it. Its reasons and scope help explain what was determined, what evidence was relied upon and what was left open."
+  ],
+  [
+    "15841dc8d6d3a01e5ddf",
+    "h2",
+    "What if a decision is reviewed or corrected?"
+  ],
+  [
+    "776b3deec99e9fdd023e",
+    "p",
+    "A review may consider whether an earlier decision should stand, change or be reconsidered in light of new evidence. A later correction may address one part of the record without replacing everything that came before."
+  ],
+  [
+    "3ddd43369dab32db61c4",
+    "p",
+    "The earlier decision, the new information and the later determination can all be relevant to understanding the process. Their dates and the relationship between them should be clear; a later event does not automatically prove what caused an earlier one."
+  ],
+  [
+    "be53a887a4e65722882c",
+    "h2",
+    "Has the decision been implemented?"
+  ],
+  [
+    "f53ee1e91cfbb1805d6f",
+    "p",
+    "A decision or recommendation is not the same as action. An institution may promise a step, report that it has acted, or provide evidence that only part of the work is complete. Verification is a further question: what evidence shows that the action actually happened and met the decision's scope?"
+  ],
+  [
+    "f2d3c05dc668a6cc4642",
+    "p",
+    "An apology or acknowledgement can be significant without, by itself, establishing that a remedy has been completed. Partial action and continuing consequences may exist at the same time."
+  ],
+  [
+    "fd22eb94e375dd3c3ed2",
+    "h2",
+    "What remains unresolved?"
+  ],
+  [
+    "36371a5e925654033e6a",
+    "p",
+    "A procedure can conclude while a related requirement, disagreement or question remains open. A partial remedy is not necessarily a complete resolution. Work may also be deferred under stated conditions without being abandoned."
+  ],
+  [
+    "235b76ae6e31bcada734",
+    "p",
+    "Making these distinctions visible helps readers understand both what the record supports and what it cannot yet establish. Missing evidence should be identified as missing; it is not automatically proof that an event did or did not occur."
+  ],
+  [
+    "ceb7be9de32609c8d1f4",
+    "h2",
+    "What does publication mean?"
+  ],
+  [
+    "333db61e4c3ebbffea8e",
+    "p",
+    "Publication makes material publicly available under the applicable publication arrangements. It does not automatically establish that every statement is true, legally valid, endorsed by an institution or fully resolved. Nor does public availability necessarily permit unrestricted use or processing of every part of the material."
+  ],
+  [
+    "32e8227acda92d93d053",
+    "h2",
+    "Where should I begin?"
+  ],
+  [
+    "23318d7ce7afc8e10bb7",
+    "p",
+    "Begin with the question you want to understand. Look for the source of a statement, the response if one is recorded, the decision-maker's stated authority and the scope of any decision. Then consider what action is evidenced and what remains uncertain. Not every record will answer every question; an unanswered question is part of the context, not an invitation to fill the gap with an assumption."
+  ]
+];
+
 // Shared public-navigation presentation uses the existing catalog and stored language.
 // Only static navigation labels are changed; record content and document language remain untouched.
 (function () {
   if (typeof document === "undefined") return;
+  var orientationState = null;
+  var orientationLanguage = null;
   function localizePublicNavigation() {
     var navs = document.querySelectorAll(".public-primary-navigation");
     var supported = ["en", "ga", "fr", "de", "es", "pl", "ro", "uk"], lang = "en";
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
+    if (orientationLanguage && supported.includes(orientationLanguage)) lang = orientationLanguage;
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
+    var orientation = window.location && window.location.pathname === "/understanding-the-record" ? document.querySelector("article") : null;
+    var translation = window.CDE_I18N.ORIENTATION_TRANSLATIONS[lang];
+    if (orientation) {
+      var sections = Array.from(orientation.children);
+      var canonical = window.CDE_I18N.ORIENTATION_SOURCE;
+      if (!orientationState) {
+        var valid = sections.length === canonical.length && sections.every(function (node, i) {
+          return node.tagName.toLowerCase() === canonical[i][1] && node.textContent === canonical[i][2];
+        });
+        orientationState = { valid: valid, nodes: sections, rendered: canonical.map(function (entry) { return entry[2]; }) };
+      }
+      var unchanged = orientationState.valid && sections.length === orientationState.nodes.length && sections.every(function (node, i) {
+        return node === orientationState.nodes[i] && node.textContent === orientationState.rendered[i];
+      });
+      var ids = canonical.map(function (entry) { return entry[0]; });
+      var lookup = Object.create(null);
+      var complete = new Set(ids).size === canonical.length && Array.isArray(translation) && translation.length === canonical.length && translation.every(function (entry) {
+        if (!Array.isArray(entry) || entry.length !== 2 || !ids.includes(entry[0]) || Object.prototype.hasOwnProperty.call(lookup, entry[0]) || typeof entry[1] !== "string" || !entry[1].trim()) return false;
+        lookup[entry[0]] = entry[1]; return true;
+      }) && ids.every(function (id) { return Object.prototype.hasOwnProperty.call(lookup, id); });
+      if (unchanged) {
+        var rendered = complete ? ids.map(function (id) { return lookup[id]; }) : canonical.map(function (entry) { return entry[2]; });
+        sections.forEach(function (node, index) { node.textContent = rendered[index]; });
+        orientationState.rendered = rendered.slice();
+        orientation.lang = complete ? lang : "en";
+        var note = document.querySelector(".language-note");
+        if (note) note.hidden = complete || lang === "en";
+      }
+      document.querySelectorAll(".lang-btn[data-lang]").forEach(function (button) {
+        var selected = button.getAttribute("data-lang") === lang;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
     var keys = {"/":"ui_nav_home", "/understanding-the-record":"ui_understanding_record", "/archive":"ui_nav_archive", "/traceability":"ui_nav_traceability", "/records":"ui_nav_records", "/documents":"ui_nav_documents_short", "/transmissions":"ui_nav_transmissions_short", "/associations":"ui_nav_associations", "/collections":"ui_nav_collections"};
     document.querySelectorAll("[data-cde-public-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-cde-public-i18n");
@@ -7266,6 +8349,18 @@ window.CDE_I18N = {
       if (key && catalog[key]) { link.textContent = catalog[key]; link.lang = lang; }
     }); });
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", localizePublicNavigation);
-  else localizePublicNavigation();
+  function initialize() {
+    localizePublicNavigation();
+    if (window.location && window.location.pathname === "/understanding-the-record") {
+      document.querySelectorAll(".lang-btn[data-lang]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          orientationLanguage = button.getAttribute("data-lang");
+          try { localStorage.setItem("cde_lang", button.getAttribute("data-lang")); } catch (_) {}
+          localizePublicNavigation();
+        });
+      });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize);
+  else initialize();
 })();

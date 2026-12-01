@@ -9,9 +9,11 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#07111f;color:#f4f8ff;font:1rem/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{width:min(900px,calc(100% - 32px));margin:48px auto;padding:32px;background:#0d1c2d;border:1px solid #254260;border-radius:14px}nav{display:flex;flex-wrap:wrap;gap:12px 20px;margin-bottom:24px}a{color:#b9e4ff;text-decoration-thickness:2px;text-underline-offset:.16em;overflow-wrap:anywhere}a:focus-visible{outline:3px solid #fff;outline-offset:3px}h1,h2{line-height:1.25;overflow-wrap:anywhere}h2{margin-top:2rem}p{overflow-wrap:anywhere}.language-note{color:#c2cfdf}@media(max-width:600px){main{width:calc(100% - 24px);margin:24px auto;padding:20px}}
 </style>
+<style>.lang-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 1rem}.lang-btn{border:1px solid #64748b;border-radius:4px;background:#14263a;color:#f4f8ff;padding:.4rem .6rem;cursor:pointer}.lang-btn.active{border-color:#fff;background:#254260}.lang-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}</style>
 </head>
 <body><main>
 <nav aria-label="Public navigation" data-cde-public-aria="ui_primary_navigation"><a href="/" data-cde-public-i18n="ui_return_cde">Return to Civic Decision Engine</a><a href="/records" data-cde-public-i18n="ui_nav_records">Records</a><a href="/archive" data-cde-public-i18n="ui_nav_archive">Archive</a></nav>
+<div class="lang-bar" role="group" aria-label="Language" data-cde-public-aria="lang_label"><span data-cde-public-i18n="lang_label">Language:</span> <button class="lang-btn" type="button" data-lang="en">English</button> <button class="lang-btn" type="button" data-lang="ga">Gaeilge</button> <button class="lang-btn" type="button" data-lang="fr">Français</button> <button class="lang-btn" type="button" data-lang="de">Deutsch</button> <button class="lang-btn" type="button" data-lang="es">Español</button> <button class="lang-btn" type="button" data-lang="pl">Polski</button> <button class="lang-btn" type="button" data-lang="ro">Română</button> <button class="lang-btn" type="button" data-lang="uk">Українська</button></div>
 <p class="language-note" data-cde-public-i18n="ui_orientation_english">This orientation is available in English.</p>
 <article lang="en"><h1>CDE — Understanding the Record</h1>
 <p>Civic Decision Engine</p>
