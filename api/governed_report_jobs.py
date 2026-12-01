@@ -1258,6 +1258,7 @@ def _validate_diagnostic_retry_predecessor_evidence(conn: sqlite3.Connection, pr
         contract = select_diagnostic_contract(
             attempt_raw=str(attempt["diagnostics_json"]),
             terminal_raw=str(terminal["payload_json"]),
+            terminal_written_at=predecessor.get("terminal_at"),
         )
     except (TypeError, ValueError, json.JSONDecodeError):
         raise ValueError("governed_report_diagnostic_retry_diagnostic_invalid") from None
@@ -1576,34 +1577,73 @@ def _terminal_payload(*, phase: str | None, code: str | None, diagnostic: Mappin
     return payload
 
 
-def _terminal(conn, job_id: int, token: str, state: str, actor: str, *, phase: str | None = None, code: str | None = None, diagnostic: Mapping[str, Any] | None = None, commit: bool = True) -> bool:
+def _terminal(conn, job_id: int, token: str, state: str, actor: str, *, phase: str | None = None, code: str | None = None, diagnostic: Mapping[str, Any] | None = None, commit: bool = True, failure_outcome_staged: bool = False) -> bool:
     allowed_states = "'cancel_requested'" if state == "cancelled" else "'leased','running'"
-    if not isinstance(commit, bool): raise ValueError("stage77_terminal_commit_ownership_invalid")
-    if not commit and not conn.in_transaction: raise ValueError("stage77_terminal_caller_transaction_required")
-    if commit and not conn.in_transaction: conn.execute("BEGIN")
+    if not isinstance(commit, bool) or not isinstance(failure_outcome_staged, bool):
+        raise ValueError("stage77_terminal_commit_ownership_invalid")
+    if not commit and not conn.in_transaction:
+        raise ValueError("stage77_terminal_caller_transaction_required")
+    # Caller-owned operations are staged in their existing transaction. A
+    # helper-owned operation without one starts an explicit outer transaction,
+    # so releasing the terminal savepoint cannot itself be the commit boundary.
+    if commit and not conn.in_transaction:
+        conn.execute("BEGIN")
     conn.execute("SAVEPOINT stage77_terminal_event")
     try:
         write_time = utc_now()
         cur = conn.execute(f"UPDATE stage77_report_jobs SET state=?,terminal_at=?,terminal_outcome=?,failure_phase=?,failure_code=? WHERE id=? AND lease_token=? AND state IN ({allowed_states})", (state, write_time, code or state, phase, code, job_id, token))
         if cur.rowcount != 1:
             conn.execute("RELEASE SAVEPOINT stage77_terminal_event")
-            if commit: conn.commit()
+            if commit:
+                # Helper ownership includes the staged failure outcome.
+                conn.rollback()
+            elif failure_outcome_staged:
+                # Revert only the generation failure outcome, leaving the
+                # caller's earlier transaction work under caller ownership.
+                conn.execute("ROLLBACK TO SAVEPOINT stage75_failure_outcome")
+                conn.execute("RELEASE SAVEPOINT stage75_failure_outcome")
             return False
-        persisted = with_persisted_at(diagnostic, persisted_at=write_time) if diagnostic is not None else None
-        _event(conn, job_id, "terminal", state, actor, _terminal_payload(phase=phase, code=code, diagnostic=persisted))
+        persisted_diagnostic = with_persisted_at(diagnostic, persisted_at=write_time) if diagnostic is not None else None
+        payload = _terminal_payload(phase=phase, code=code, diagnostic=persisted_diagnostic)
+        _event(conn, job_id, "terminal", state, actor, payload)
         auth = conn.execute("SELECT post_correction_authorization_id FROM stage77_report_jobs WHERE id=?", (job_id,)).fetchone()
         if auth and auth[0]:
             consumed = conn.execute("UPDATE stage77_post_correction_authorizations SET state='consumed',consumed_at=? WHERE id=? AND state='authorized'", (utc_now(), auth[0]))
-            if consumed.rowcount != 1: raise ValueError("stage77_post_correction_authorization_consumption_invalid")
+            if consumed.rowcount != 1:
+                raise ValueError("stage77_post_correction_authorization_consumption_invalid")
         conn.execute("RELEASE SAVEPOINT stage77_terminal_event")
-    except Exception as error:
+        if failure_outcome_staged:
+            conn.execute("RELEASE SAVEPOINT stage75_failure_outcome")
+    except Exception as primary_error:
         try:
             conn.execute("ROLLBACK TO SAVEPOINT stage77_terminal_event")
             conn.execute("RELEASE SAVEPOINT stage77_terminal_event")
-        except Exception as cleanup:
-            raise error.with_traceback(error.__traceback__) from cleanup
+            if failure_outcome_staged:
+                conn.execute("ROLLBACK TO SAVEPOINT stage75_failure_outcome")
+                conn.execute("RELEASE SAVEPOINT stage75_failure_outcome")
+                if commit:
+                    conn.rollback()
+        except Exception as cleanup_error:
+            if commit:
+                close = getattr(conn, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception as disposal_error:
+                        cleanup_error.add_note(f"stage77_helper_connection_disposal_failed: {type(disposal_error).__name__}")
+            raise primary_error.with_traceback(primary_error.__traceback__) from cleanup_error
         raise
-    if commit: conn.commit()
+    if commit:
+        try:
+            conn.commit()
+        except Exception as primary_error:
+            close = getattr(conn, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception as disposal_error:
+                    raise primary_error.with_traceback(primary_error.__traceback__) from disposal_error
+            raise
     return True
 
 
@@ -1731,7 +1771,7 @@ def execute_job(db_path: str, job: Mapping[str, Any]) -> None:
                 else:
                     conn.rollback()
             else:
-                _terminal(conn, job["id"], token, "failed_terminal", WORKER_IDENTITY, phase="rendering", code=code, diagnostic=diagnostic)
+                _terminal(conn, job["id"], token, "failed_terminal", WORKER_IDENTITY, phase="rendering", code=code, diagnostic=diagnostic, failure_outcome_staged=isinstance(exc, reports.GovernedReportGenerationFailure) and exc.failure_outcome_staged)
             return
         if not _artifact_rows_valid(conn, int(job["report_version_id"])):
             _terminal(conn, job["id"], token, "failed_terminal", WORKER_IDENTITY, phase="validation", code="artifact_integrity_failed", diagnostic=make_diagnostic(phase="validation", operation="artifact_integrity", checkpoint="validation", code="artifact_integrity_failed"))

@@ -51,7 +51,8 @@ BOUNDARY = "A REPORT PRESENTS THE RECORD—IT DOES NOT REPLACE IT. Inclusion is 
 class GovernedReportGenerationFailure(ValueError):
     """A generation failure carrying only the bounded diagnostic contract."""
 
-    def __init__(self, diagnostic: Mapping[str, Any]) -> None:
+    def __init__(self, diagnostic: Mapping[str, Any], *, failure_outcome_staged: bool = False) -> None:
+        self.failure_outcome_staged = failure_outcome_staged
         self.diagnostic = validate_diagnostic(diagnostic)
         self.code = self.diagnostic["failure_code"]
         display_code = "governed_report_generation_failed" if self.code == "governed_report_generation_validation_failed" else self.code
@@ -1341,12 +1342,30 @@ def generate_report(conn: sqlite3.Connection, *, report_id: int | str, actor: st
     else:
         diagnostics = None
     if diagnostics is not None:
-        conn.execute("UPDATE record_governed_report_generation_attempts SET result=?,diagnostics_json=? WHERE idempotency_key=?", ("validation_failed", canonical_json(diagnostics), key))
-        conn.execute("UPDATE record_governed_reports SET lifecycle_status='validation_failed' WHERE id=?", (int(report_id),))
-        conn.execute("UPDATE record_governed_report_versions SET lifecycle_status='validation_failed' WHERE id=?", (version["id"],))
-        conn.execute("INSERT INTO record_governed_report_events (report_id,version_id,event_type,resulting_status,rationale,actor,actor_role,declaration_json,occurred_at,idempotency_key,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (int(report_id), version["id"], "validation_failed", "validation_failed", "Rendering or output validation failed.", actor_value, role_value, '{"acknowledged":true}', utc_now(), key + ":failed", canonical_json({"diagnostics": diagnostics})))
-        conn.commit() if _commit else None
-        raise GovernedReportGenerationFailure(diagnostics[0]) from None
+        # The worker terminal transition commits the failure outcome together
+        # with its job/event updates. A previously recorded request remains a
+        # request if that terminal transaction is interrupted.
+        owns_failure_transaction = finalization_transaction and not conn.in_transaction
+        if owns_failure_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        failure_outcome_staged = finalization_transaction and not _commit
+        if failure_outcome_staged:
+            conn.execute("SAVEPOINT stage75_failure_outcome")
+        try:
+            conn.execute("UPDATE record_governed_report_generation_attempts SET result=?,diagnostics_json=? WHERE idempotency_key=?", ("validation_failed", canonical_json(diagnostics), key))
+            conn.execute("UPDATE record_governed_reports SET lifecycle_status='validation_failed' WHERE id=?", (int(report_id),))
+            conn.execute("UPDATE record_governed_report_versions SET lifecycle_status='validation_failed' WHERE id=?", (version["id"],))
+            conn.execute("INSERT INTO record_governed_report_events (report_id,version_id,event_type,resulting_status,rationale,actor,actor_role,declaration_json,occurred_at,idempotency_key,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (int(report_id), version["id"], "validation_failed", "validation_failed", "Rendering or output validation failed.", actor_value, role_value, '{"acknowledged":true}', utc_now(), key + ":failed", canonical_json({"diagnostics": diagnostics})))
+            if _commit:
+                conn.commit()
+        except Exception:
+            if failure_outcome_staged and conn.in_transaction:
+                conn.execute("ROLLBACK TO SAVEPOINT stage75_failure_outcome")
+                conn.execute("RELEASE SAVEPOINT stage75_failure_outcome")
+            if owns_failure_transaction:
+                conn.rollback()
+            raise
+        raise GovernedReportGenerationFailure(diagnostics[0], failure_outcome_staged=failure_outcome_staged) from None
     if execution_guard is not None and not execution_guard():
         _cleanup_generation_output(target_dir)
         raise ValueError("governed_report_generation_cancelled")
