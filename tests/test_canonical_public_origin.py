@@ -1357,3 +1357,52 @@ var localStorage={getItem:function(){return 'de'}};
         start, body = self.asgi_get(f"{path}/extra", "civicdecisionengine.ie")
         self.assertEqual(start["status"], 404)
         self.assertNotIn(key.encode("ascii"), body)
+
+
+class OrientationTranslationIntegrityTests(unittest.TestCase):
+    def test_french_finding_is_not_described_as_a_decision(self):
+        asset = Path("api/static/translations.js").read_text(encoding="utf-8")
+        marker = "window.CDE_I18N.ORIENTATION_TRANSLATIONS = "
+        translations = json.JSONDecoder().raw_decode(asset[asset.index(marker) + len(marker):])[0]
+        finding = dict(translations["fr"])["d5ac25c986628f2a5913"]
+        self.assertIn("Une constatation est une conclusion", finding)
+        self.assertNotIn("Une conclusion est une décision", finding)
+
+    def test_source_derived_ids_and_all_language_mappings(self):
+        asset = Path("api/static/translations.js").read_text(encoding="utf-8")
+        def data(name):
+            start = asset.index("window.CDE_I18N." + name + " = ")
+            start = asset.index("= ", start) + 2
+            return json.JSONDecoder().raw_decode(asset[start:])[0]
+
+        source = data("ORIENTATION_SOURCE")
+        translations = data("ORIENTATION_TRANSLATIONS")
+        self.assertEqual(set(translations), {"ga", "fr", "de", "es", "pl", "ro", "uk"})
+        self.assertEqual(len(source), 31)
+        ids = []
+        for identifier, tag, text in source:
+            expected = hashlib.sha256((tag + "\0" + text).encode()).hexdigest()[:20]
+            self.assertEqual(identifier, expected)
+            ids.append(identifier)
+        self.assertEqual(len(set(ids)), len(ids))
+        for language, entries in translations.items():
+            with self.subTest(language=language):
+                keys = [key for key, value in entries]
+                self.assertEqual(len(keys), len(set(keys)))
+                self.assertEqual(set(keys), set(ids))
+                self.assertTrue(all(isinstance(value, str) and value.strip() for key, value in entries))
+
+        class Article(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.article = False; self.tag = None; self.text = ""; self.items = []
+            def handle_starttag(self, tag, attrs):
+                if tag == "article": self.article = True
+                elif self.article and tag in ("h1", "h2", "p"): self.tag, self.text = tag, ""
+            def handle_data(self, text):
+                if self.tag: self.text += text
+            def handle_endtag(self, tag):
+                if tag == self.tag: self.items.append([tag, self.text]); self.tag = None
+                if tag == "article": self.article = False
+        article = Article()
+        article.feed(Path("api/public_content/understanding_the_record.html").read_text(encoding="utf-8"))
+        self.assertEqual(article.items, [entry[1:] for entry in source])
