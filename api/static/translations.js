@@ -8237,12 +8237,10 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
 (function () {
   if (typeof document === "undefined") return;
   var orientationState = null;
-  var orientationLanguage = null;
   function localizePublicNavigation() {
     var navs = document.querySelectorAll(".public-primary-navigation");
     var supported = ["en", "ga", "fr", "de", "es", "pl", "ro", "uk"], lang = "en";
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
-    if (orientationLanguage && supported.includes(orientationLanguage)) lang = orientationLanguage;
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
     var orientation = window.location && window.location.pathname === "/understanding-the-record" ? document.querySelector("article") : null;
     var translation = window.CDE_I18N.ORIENTATION_TRANSLATIONS[lang];
@@ -8272,11 +8270,6 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
         var note = document.querySelector(".language-note");
         if (note) note.hidden = complete || lang === "en";
       }
-      document.querySelectorAll(".lang-btn[data-lang]").forEach(function (button) {
-        var selected = button.getAttribute("data-lang") === lang;
-        button.classList.toggle("active", selected);
-        button.setAttribute("aria-pressed", String(selected));
-      });
     }
     var keys = {"/":"ui_nav_home", "/understanding-the-record":"ui_understanding_record", "/archive":"ui_nav_archive", "/traceability":"ui_nav_traceability", "/records":"ui_nav_records", "/documents":"ui_nav_documents_short", "/transmissions":"ui_nav_transmissions_short", "/associations":"ui_nav_associations", "/collections":"ui_nav_collections"};
     document.querySelectorAll("[data-cde-public-i18n]").forEach(function (el) {
@@ -8349,18 +8342,6 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
       if (key && catalog[key]) { link.textContent = catalog[key]; link.lang = lang; }
     }); });
   }
-  function initialize() {
-    localizePublicNavigation();
-    if (window.location && window.location.pathname === "/understanding-the-record") {
-      document.querySelectorAll(".lang-btn[data-lang]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          orientationLanguage = button.getAttribute("data-lang");
-          try { localStorage.setItem("cde_lang", button.getAttribute("data-lang")); } catch (_) {}
-          localizePublicNavigation();
-        });
-      });
-    }
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize);
-  else initialize();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", localizePublicNavigation);
+  else localizePublicNavigation();
 })();
