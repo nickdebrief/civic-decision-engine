@@ -135,3 +135,17 @@ class MboxApplicationTests(unittest.TestCase):
             update_intake_status(ids[0],state,actor='synthetic-admin',actor_role='admin',note='Independent attachment publication',root=self.root,lifecycle_db_path=self.db)
         self.assertEqual(self.client.get(url).status_code,200)
         self.assertEqual(self.client.get('/documents/'+self.ident+'/download').status_code,404)
+
+    def test_durable_archive_before_sidecar_projection_remains_private(self):
+        from api.document_lifecycle_events import record_lifecycle_decision
+        self.client.cookies.set(admin_session.SESSION_COOKIE_NAME,self.session)
+        self.assertEqual(self.action(self.client,self.form(self.client),'grant_complete').status_code,303)
+        keys=[e.get('lifecycle_decision_key') for e in self.item.get('status_history',[]) if e.get('lifecycle_decision_key')]
+        record_lifecycle_decision(intake_id=self.ident,document_identifier=self.item.get('document_identifier'),previous_status='published',new_status='archived',actor='synthetic-admin',actor_role='admin',rationale='Synthetic unprojected archival',sha256_hash=self.item['sha256_hash'],sha512_hash=self.item.get('sha512_hash'),applied_decision_keys=keys,db_path=self.db)
+        response=self.client.get('/documents/'+self.ident)
+        self.assertEqual(response.status_code,404)
+        self.assertEqual(self.client.get('/documents/'+self.ident+'/download').status_code,404)
+        from api.document_intake import list_published_documents
+        from api.record_document_associations import published_document_context
+        self.assertNotIn(self.ident, [d['intake_id'] for d in list_published_documents(root=self.root)])
+        self.assertIsNone(published_document_context(self.ident, root=self.root))

@@ -582,6 +582,7 @@ def find_document_by_reference(
             or (
                 document.get("status") == "published"
                 and not is_private_original_source_media(document)
+                and (not is_mailbox_document(document) or mbox_public_lifecycle_consistent(document, root=root))
             )
         ):
             return document
@@ -589,6 +590,7 @@ def find_document_by_reference(
         if published_only and (
             document.get("status") != "published"
             or is_private_original_source_media(document)
+            or (is_mailbox_document(document) and not mbox_public_lifecycle_consistent(document, root=root))
         ):
             continue
         if document_reference_matches(
@@ -2849,6 +2851,32 @@ def _episode_public_projection_is_consistent(
     return True
 
 
+def mbox_public_lifecycle_consistent(item: dict[str, Any], *, root: Path | None = None) -> bool:
+    """Reject stale MBOX public projections when durable lifecycle says otherwise."""
+    if item.get("status") != "published":
+        return False
+    if os.getenv("RECORDS_DB_PATH"):
+        db_path = Path(os.environ["RECORDS_DB_PATH"])
+    elif root is not None:
+        db_path = Path(root).resolve(strict=False).parent / "records.db"
+    else:
+        db_path = Path("records.db")
+    if not db_path.is_file():
+        return False
+    try:
+        events = list_lifecycle_decisions(intake_id=str(item.get("intake_id") or ""), db_path=db_path)
+        if not events:
+            # Legacy sidecar-only records have no durable transition to contradict them.
+            return True
+        latest = max(events, key=lambda e: int(e.get("decision_sequence") or 0))
+        if latest.get("new_status") != "published" or latest.get("sha256_hash") != item.get("sha256_hash"):
+            return False
+        return any(isinstance(entry, dict) and entry.get("lifecycle_decision_key") == latest.get("decision_key")
+                   and entry.get("new_status") == "published" for entry in item.get("status_history", []))
+    except (OSError, sqlite3.Error, TypeError, ValueError):
+        return False
+
+
 def public_document_search_projection(item: dict[str, Any], *, root: Path | None = None) -> dict[str, Any]:
     """Do not allow public search to infer withheld MBOX correspondence."""
     projection = dict(item)
@@ -2900,6 +2928,8 @@ def list_published_documents(
                 continue
         if durable_status != "published":
             continue
+        if is_mailbox_document(item) and not mbox_public_lifecycle_consistent(item, root=root):
+            continue
         normalized_item = public_document_search_projection(item, root=root)
         normalized_item["publication_date"] = _publication_date(item)
         documents.append(normalized_item)
@@ -2949,6 +2979,8 @@ def load_published_document(
         if metadata is None:
             raise ValueError("public_document_not_found") from None
     if is_private_original_source_media(metadata):
+        raise ValueError("public_document_not_found")
+    if is_mailbox_document(metadata) and not mbox_public_lifecycle_consistent(metadata, root=root):
         raise ValueError("public_document_not_found")
     episodes = list_lifecycle_episodes(
         intake_id=str(metadata.get("intake_id") or document_id),
