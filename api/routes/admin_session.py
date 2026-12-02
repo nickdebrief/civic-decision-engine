@@ -47729,6 +47729,10 @@ def _render_document_intake_preview(
     publication_metadata_href = (
         f'/admin/documents/{escape(str(item.get("intake_id") or ""))}/publication-metadata'
     )
+    disclosure_link = (
+        f'<p><a href="/admin/document-intake/{escape(str(item.get("intake_id") or ""))}/mbox-disclosure">Inspect or change original MBOX disclosure authority</a></p>'
+        if is_mailbox_document(item) and item.get("status") == "published" else ""
+    )
     fields = [
         ("Current status", STATUS_LABELS.get(item["status"], item["status"])),
         ("Filename", item["original_filename"]),
@@ -47992,7 +47996,7 @@ def _render_document_intake_preview(
 <style>*{{box-sizing:border-box}}body{{margin:0;background:#f4f3ef;color:#222;font-family:system-ui,sans-serif}}main{{width:min(1040px,calc(100% - 32px));margin:32px auto 64px}}h1,h2{{color:#143a52}}a{{color:#245d61}}.admin-console-navigation{{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 0;border-bottom:1px solid #d8d4ca;margin-bottom:24px}}.admin-console-navigation a{{font-weight:650}}.notice{{padding:14px 16px;border-left:4px solid #2e8b9a;background:#fff}}table{{width:100%;border-collapse:collapse;background:#fff}}th,td{{padding:10px;border:1px solid #e1dfd8;text-align:left;vertical-align:top;overflow-wrap:break-word;word-break:normal}}th{{background:#143a52;color:#fff}}.metadata th{{width:210px;background:#faf9f5;color:#555}}.admin-image-preview-wrap{{background:#fff;border:1px solid #e1dfd8;padding:12px;margin:12px 0 18px}}.admin-document-image-preview{{display:block;max-width:100%;width:auto;height:auto}}.status-history-wrapper{{overflow-x:auto}}.status-history{{table-layout:auto;min-width:820px}}.history-timestamp{{min-width:180px;white-space:nowrap}}.history-status{{min-width:145px;overflow-wrap:normal}}.status-history-actor,.history-actor{{min-width:120px;width:120px;overflow-wrap:break-word;word-break:normal}}.status-history-note,.history-note{{width:100%;min-width:240px}}.status{{display:inline-block;padding:3px 7px;border:1px solid currentColor;font-weight:700;text-transform:uppercase}}.actions{{display:flex;flex-wrap:wrap;gap:12px}}.actions form,.notes-form{{display:grid;gap:8px;padding:12px;border:1px solid #d8d4ca;background:#fff}}.lifecycle-action--approved button{{background:#176b65}}.lifecycle-action--rejected button,.lifecycle-action--archived button{{background:#9b2c2c}}input,textarea{{padding:8px;border:1px solid #c9c6bd;font:inherit}}textarea{{min-height:90px}}button{{width:max-content;padding:9px 12px;border:0;background:#245d61;color:#fff;cursor:pointer}}button:focus-visible{{outline:3px solid #2e8b9a;outline-offset:2px}}.mailbox-attachment-summary{{padding:12px 14px;border:1px solid #d8d4ca;background:#faf9f5;margin:16px 0}}.mailbox-attachment-summary p{{margin:0}}.mailbox-attachment-group{{border:1px solid #d8d4ca;background:#fff;margin:12px 0}}.mailbox-attachment-group>summary{{display:grid;gap:4px;padding:12px 14px;background:#f3f1eb;cursor:pointer}}.mailbox-attachment-group>summary:focus-visible{{outline:3px solid #2e8b9a;outline-offset:2px}}.mailbox-attachment-group .summary-title{{font-weight:700;color:#143a52}}.mailbox-attachment-group .summary-subject{{font-weight:650;overflow-wrap:anywhere}}.mailbox-attachment-group .summary-meta{{color:#555;font-size:.88rem;overflow-wrap:anywhere}}.mailbox-attachment-group-body{{padding:12px}}.mailbox-attachment-group-note{{margin:0 0 12px;color:#555}}.mailbox-attachment-pagination{{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:16px 0}}.source-context-list{{display:grid;gap:14px;margin:14px 0}}.source-context-card{{border:1px solid #d8d4ca;background:#fff;padding:14px}}.source-context-card__type{{margin:0 0 8px;color:#143a52;font-weight:700}}.source-context-card__metadata{{display:grid;grid-template-columns:minmax(140px,max-content) minmax(0,1fr);gap:4px 12px;margin:0}}.source-context-card__metadata dt{{font-weight:650;color:#555}}.source-context-card__metadata dd{{margin:0;overflow-wrap:anywhere}}.source-context-card__actions{{margin:10px 0 0}}.source-context-card__actions a{{color:#245d61}}@media(max-width:560px){{.source-context-card__metadata{{grid-template-columns:1fr}}}}{ADMIN_TABLE_READABILITY_CSS}@media(max-width:720px){{.status-history{{min-width:760px}}.history-timestamp{{min-width:160px}}.history-status{{min-width:135px}}.status-history-actor,.history-actor{{min-width:110px;width:auto}}.status-history-note,.history-note{{min-width:220px}}.mailbox-attachment-group>summary{{padding:11px}}.mailbox-attachment-group-body{{padding:8px}}}}</style></head>
 <body><main>{_render_admin_console_navigation(admin_session=admin_session)}<p><a href="/admin/document-intake#intake-management">Back to intake management</a></p><h1>Document Intake Review</h1><p>{_status_badge(item['status'])}</p><p class="notice"><strong>This upload has not created or modified any public record.</strong> Approval does not publish or expose the document. Public availability occurs only after an authenticated administrator explicitly marks the document as Published.</p>{correction_notice}<table class="metadata">{rows}</table><p class="notice"><a href="{publication_metadata_href}">View Publication Metadata</a> — Read-only administrator metadata; this link does not publish or modify the document.</p>
 {image_preview}{audio_notice}{email_notice}{attachment_relationships}
-{canonical_record_section}
+{disclosure_link}{canonical_record_section}
 <h2>Internal notes</h2><form class="notes-form" method="post" action="/api/admin/session/document-intake/{escape(item['intake_id'])}/notes"><textarea name="notes" required>{escape(str(item.get('notes') or ''))}</textarea><button type="submit">Update private notes</button></form>
 <h2>Available admin actions</h2><div class="actions">{action_forms}</div>
 {episode_section}
@@ -50712,6 +50716,98 @@ def admin_document_publication_metadata(intake_id: str, request: Request):
     except (OSError, sqlite3.Error) as exc:
         raise _http_error(503, "publication_metadata_unavailable") from exc
     return _publication_metadata_projection(item, lifecycle_events)
+
+
+def _mbox_disclosure_context(intake_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
+    from api.mbox_disclosure import latest_decision
+    item = load_pending_document_read_only(intake_id, root=intake_root())
+    if not is_mailbox_document(item) or item.get("status") != "published":
+        raise ValueError("mbox_disclosure_published_mailbox_required")
+    decisions = list_lifecycle_decisions(intake_id=intake_id, db_path=DB_PATH)
+    if not decisions or decisions[-1].get("new_status") != "published":
+        raise ValueError("mbox_disclosure_publication_unavailable")
+    return item, decisions[-1], latest_decision(DB_PATH, intake_id)
+
+
+def _mbox_disclosure_token(session: dict[str, Any], item: dict[str, Any], publication: dict[str, Any], latest: dict[str, Any] | None) -> str:
+    secret = _session_secret()
+    if not secret:
+        raise _http_error(401, "admin_session_unauthorized")
+    now = int(time.time())
+    payload = {"purpose":"mbox_disclosure_v1", "actor":_admin_session_actor(session),
+               "intake_id":item["intake_id"], "digest":item.get("sha256_hash"),
+               "publication":publication.get("decision_key"), "latest":latest["id"] if latest else 0,
+               "issued_at":now, "expires_at":now+900}
+    encoded = _b64encode(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
+    return f"{encoded}.{_sign(encoded, secret)}"
+
+
+def _verify_mbox_disclosure_token(token: str, session: dict[str, Any], intake_id: str) -> dict[str, Any]:
+    try:
+        encoded, signature = token.split(".", 1)
+        secret = _session_secret()
+        if not secret or not hmac.compare_digest(_sign(encoded, secret), signature):
+            raise ValueError("invalid signature")
+        payload = json.loads(_b64decode(encoded).decode())
+        now = int(time.time())
+        if (not isinstance(payload, dict) or set(payload) != {"purpose","actor","intake_id","digest","publication","latest","issued_at","expires_at"}
+            or payload["purpose"] != "mbox_disclosure_v1" or payload["actor"] != _admin_session_actor(session)
+            or payload["intake_id"] != intake_id or type(payload["latest"]) is not int
+            or type(payload["issued_at"]) is not int or type(payload["expires_at"]) is not int
+            or payload["issued_at"] > now + 60 or payload["expires_at"] <= now
+            or payload["expires_at"] - payload["issued_at"] != 900):
+            raise ValueError("invalid claims")
+        return payload
+    except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("mbox_disclosure_token_invalid") from None
+
+
+@router.get("/admin/document-intake/{intake_id}/mbox-disclosure", response_class=HTMLResponse)
+def admin_mbox_disclosure_page(intake_id: str, request: Request):
+    session = require_admin_session(request)
+    _admin_session_role(session)
+    try:
+        item, publication, latest = _mbox_disclosure_context(intake_id)
+    except ValueError as exc:
+        raise _http_error(409, str(exc)) from exc
+    token = _mbox_disclosure_token(session, item, publication, latest)
+    from api.mbox_disclosure import complete_disclosure_allowed
+    effective = "authorized" if complete_disclosure_allowed(item, DB_PATH) else "not authorized"
+    current = "No decision recorded" if not latest else (f"{latest['action']} — {latest['actor']} ({latest['actor_role']}) at {latest['decided_at']}; {latest['rationale']}")
+    page = f'''<!doctype html><html><body><main><h1>Original MBOX disclosure authority</h1>
+    <p>Record publication does not authorize original-container disclosure. A complete grant covers all contained correspondence and embedded attachments; separately extracted attachments retain their own publication controls.</p>
+    <p>Document: {escape(str(item.get("document_identifier") or intake_id))}</p><p>Current effective authority: {escape(effective)}</p><p>Latest decision: {escape(current)}</p>
+    <form method="post" action="/api/admin/session/document-intake/{escape(intake_id)}/mbox-disclosure">
+    <input type="hidden" name="token" value="{escape(token)}">
+    <label>Decision <select name="action"><option value="withdraw">Withdraw authority</option><option value="grant_complete">Authorize complete original MBOX, correspondence and embedded attachments</option></select></label>
+    <label>Rationale <textarea name="rationale" maxlength="500" required></textarea></label>
+    <label><input type="checkbox" name="acknowledged" value="1" required> I confirm this decision and its full scope.</label>
+    <button type="submit">Record disclosure decision</button></form><a href="/admin/document-intake/{escape(intake_id)}">Return to record</a></main></body></html>'''
+    return HTMLResponse(content=page, headers={"Cache-Control":"private, no-store"})
+
+
+@router.post("/api/admin/session/document-intake/{intake_id}/mbox-disclosure", response_class=HTMLResponse)
+def admin_mbox_disclosure_record(intake_id: str, request: Request, token: str = Form(...),
+                                 action: str = Form(...), rationale: str = Form(...), acknowledged: str = Form("")):
+    from api.mbox_disclosure import record_decision
+    session = require_admin_session(request)
+    actor = _admin_session_actor(session)
+    role = _admin_session_role(session)
+    try:
+        payload = _verify_mbox_disclosure_token(token, session, intake_id)
+        if acknowledged != "1" or action not in {"grant_complete", "withdraw"}:
+            raise ValueError("mbox_disclosure_declaration_required")
+        item, publication, latest = _mbox_disclosure_context(intake_id)
+        if payload["digest"] != item.get("sha256_hash") or payload["publication"] != publication.get("decision_key") or payload["latest"] != (latest["id"] if latest else 0):
+            raise ValueError("mbox_disclosure_decision_stale")
+        record_decision(DB_PATH, intake_id=intake_id, source_sha256=payload["digest"],
+                        publication_decision_key=payload["publication"], action=action, actor=actor,
+                        actor_role=role, rationale=rationale, includes_correspondence=action == "grant_complete",
+                        includes_attachments=action == "grant_complete", expected_latest_id=payload["latest"])
+    except (ValueError, sqlite3.Error) as exc:
+        raise _http_error(409, str(exc)) from exc
+    return RedirectResponse(url=f"/admin/document-intake/{intake_id}/mbox-disclosure", status_code=303,
+                            headers={"Cache-Control":"private, no-store"})
 
 
 @router.get("/admin/archive/jobs", response_class=HTMLResponse)

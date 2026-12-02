@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from api import record_document_associations as rda
 from api.canonical_record_types import RECORD_TYPE_LABELS
@@ -21,6 +21,7 @@ from api.document_intake import (
     is_email_document,
     is_image_document,
     is_mailbox_document,
+    mbox_disclosure_authorized,
     is_gmail_takeout_document,
     is_imap_acquisition_document,
     is_outlook_archive_document,
@@ -390,7 +391,7 @@ def _presentation_mode(item: dict) -> str:
     if is_rich_text_document(item):
         return "Downloadable Rich Text Format file"
     if is_mailbox_document(item):
-        return "Mailbox archive metadata, paginated message inspection, safe body previews, and original-file download"
+        return ("Mailbox archive metadata, message projections and original-file download" if mbox_disclosure_authorized(item, root=intake_root()) else "Mailbox record metadata only; original and correspondence unavailable pending disclosure authority")
     if is_outlook_archive_document(item):
         return "Outlook archive metadata, parser status, verification hashes, and original-file download"
     if is_gmail_takeout_document(item):
@@ -416,7 +417,7 @@ def _original_download_availability(item: dict) -> str:
     if is_rich_text_document(item):
         return "Original RTF download available"
     if is_mailbox_document(item):
-        return "Original .mbox download available"
+        return "Original .mbox download available" if mbox_disclosure_authorized(item, root=intake_root()) else "Original .mbox download not authorised"
     if is_outlook_archive_document(item):
         return f"Original .{str(item.get('document_type') or 'pst').lower()} download available"
     if is_gmail_takeout_document(item):
@@ -2148,7 +2149,11 @@ def _render_document(item: dict, return_to: object | None = None, message: objec
     elif is_rich_text_document(item):
         content_block = f"""<section id="document-content"><section class="public-rich-text-summary"><h2 data-cde-public-i18n="ui_richtext_artefact">Rich Text Format Artefact</h2><p class="provenance-boundary">This Rich Text Format file is preserved and published as the original uploaded artefact. CDE does not convert, execute, or render the RTF as HTML; download the original file to inspect it with appropriate local software.</p></section><a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_rtf">Download original RTF</a></section>"""
     elif is_mailbox_document(item):
-        content_block = f"""<section id="document-content">{_render_mbox_document(item, message_index=message, page=page)}<a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_mbox">Download original .mbox</a></section>"""
+        if mbox_disclosure_authorized(item, root=intake_root()):
+            content_block = f"""<section id="document-content">{_render_mbox_document(item, message_index=message, page=page)}<a class="download" href="/documents/{escape(item['intake_id'])}/download" data-cde-public-i18n="ui_download_mbox">Download original .mbox</a></section>"""
+        else:
+            content_block = ('<section id="document-content"><p>Original mailbox and correspondence '
+                             'are unavailable pending disclosure authority.</p></section>')
     elif is_outlook_archive_document(item):
         download_label = f"Download original .{escape(str(item.get('document_type') or '').lower())}"
         content_block = f"""<section id="document-content">{_render_outlook_archive_document(item)}<a class="download" href="/documents/{escape(item['intake_id'])}/download">{download_label}</a></section>"""
@@ -2216,8 +2221,10 @@ def mailbox_relationship_graph(
     offset: int = Query(0, ge=0),
     limit: int = Query(1000, ge=1, le=5000),
 ):
-    documents = list_published_documents(root=intake_root())
-    return build_mailbox_relationship_graph(
+    # Mailbox graph nodes derive from message projections, not just public metadata.
+    documents = [item for item in list_published_documents(root=intake_root())
+                 if not is_mailbox_document(item) or mbox_disclosure_authorized(item, root=intake_root())]
+    graph = build_mailbox_relationship_graph(
         documents,
         filters=MailboxGraphFilters(
             document=document,
@@ -2232,6 +2239,7 @@ def mailbox_relationship_graph(
             limit=limit,
         ),
     )
+    return JSONResponse(content=graph, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/documents/{document_id}", response_class=HTMLResponse)
@@ -2240,7 +2248,8 @@ def public_document_page(document_id: str, return_to: str | None = None, message
         item = load_published_document(document_id, root=intake_root())
     except ValueError as exc:
         _not_found(exc)
-    return HTMLResponse(content=_render_document(item, return_to=return_to, message=message, page=page))
+    return HTMLResponse(content=_render_document(item, return_to=return_to, message=message, page=page),
+                        headers={"Cache-Control": "no-store"} if is_mailbox_document(item) else None)
 
 
 @router.get("/email-attachment-relationships/{relationship_id}", response_class=HTMLResponse)
@@ -2317,6 +2326,8 @@ def public_document_download(document_id: str):
             ),
             "X-Content-Type-Options": "nosniff",
         }
+    if is_mailbox_document(item):
+        headers = {**(headers or {}), "Cache-Control": "no-store"}
     return FileResponse(
         path=Path(file_path),
         media_type=document_media_type(item),
