@@ -14,6 +14,7 @@ from api.document_intake import (
     build_document_search_text,
     document_type_label,
     intake_root,
+    public_document_search_projection,
 )
 
 DB_PATH = Path(os.getenv("RECORDS_DB_PATH", "records.db"))
@@ -730,7 +731,7 @@ def resolve_public_object(
             "object_format": document_type_label(document.get("document_type")),
             "object_date": document.get("publication_date") or document.get("document_date"),
             "object_url": f"/documents/{document.get('intake_id') or reference}",
-            "search_text": build_document_search_text(document),
+            "search_text": build_document_search_text(public_document_search_projection(document, root=root or intake_root())),
             "document": document,
         }
     if normalized_type == "canonical_record":

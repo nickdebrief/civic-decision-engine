@@ -2849,6 +2849,15 @@ def _episode_public_projection_is_consistent(
     return True
 
 
+def public_document_search_projection(item: dict[str, Any], *, root: Path | None = None) -> dict[str, Any]:
+    """Do not allow public search to infer withheld MBOX correspondence."""
+    projection = dict(item)
+    if is_mailbox_document(item) and not mbox_disclosure_authorized(item, root=root):
+        for key in ("email_metadata", "body_text", "ocr_text"):
+            projection.pop(key, None)
+    return projection
+
+
 def list_published_documents(
     *,
     query: str | None = None,
@@ -2891,7 +2900,7 @@ def list_published_documents(
                 continue
         if durable_status != "published":
             continue
-        normalized_item = dict(item)
+        normalized_item = public_document_search_projection(item, root=root)
         normalized_item["publication_date"] = _publication_date(item)
         documents.append(normalized_item)
     normalized_institution = str(institution or "").strip().casefold()
@@ -2988,10 +2997,24 @@ def intake_document_file(
     return file_path, loaded_metadata
 
 
+def mbox_disclosure_authorized(metadata: dict[str, Any], *, root: Path | None = None) -> bool:
+    """A grant must match the durable publication decision and source identity."""
+    from api.mbox_disclosure import complete_disclosure_allowed
+    if os.getenv("RECORDS_DB_PATH"):
+        db_path = Path(os.environ["RECORDS_DB_PATH"])
+    elif root is not None:
+        db_path = Path(root).resolve(strict=False).parent / "records.db"
+    else:
+        db_path = Path("records.db")
+    return complete_disclosure_allowed(metadata, db_path)
+
+
 def published_document_file(
     document_id: str, *, root: Path | None = None
 ) -> tuple[Path, dict[str, Any]]:
     metadata = load_published_document(document_id, root=root)
+    if is_mailbox_document(metadata) and not mbox_disclosure_authorized(metadata, root=root):
+        raise ValueError("public_mbox_disclosure_not_authorized")
     return intake_document_file(document_id, metadata=metadata, root=root)
 
 
