@@ -41,9 +41,10 @@ reproducible report generation.
 ---
 
 ## Research Artefacts
-- DOI: https://doi.org/10.5281/zenodo.21033426
-- OSF Project: [Open Science Framework (OSF)](https://osf.io/wz29x/)
-- GitHub Repository: https://github.com/nickdebrief/civic-decision-engine
+ORCID: https://orcid.org/0009-0002-9617-1615
+DOI: https://doi.org/10.5281/zenodo.21033426
+OSF Project: Open Science Framework (OSF)
+GitHub Repository: https://github.com/nickdebrief/civic-decision-engine
 
 ---
 
