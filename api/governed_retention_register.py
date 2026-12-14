@@ -411,6 +411,17 @@ def verify_cross_store_fence(conn: sqlite3.Connection, *, boundary_id: Any,
             "boundary_id": boundary, "fence_epoch": row[1], "execution_authorized": False}
 
 
+def managed_store_roots() -> dict[str, Path | None]:
+    """Resolve the managed boundary without guessing an external/detached root."""
+    return {
+        "primary_database": Path(os.getenv("RECORDS_DB_PATH", "/data/records.db")),
+        "attachments_and_intake": Path(os.getenv("CDE_ATTACHMENT_ROOT", "/data/attachments")),
+        "report_artifacts": Path(os.environ["CDE_REPORT_ARTIFACT_ROOT"]) if os.environ.get("CDE_REPORT_ARTIFACT_ROOT") else None,
+        "recovery_artifacts": Path(os.getenv("CDE_RECOVERY_ROOT", "/data/recovery")),
+        "external_or_detached": Path(os.environ["CDE_STAGE84_EXTERNAL_ROOT"]) if os.environ.get("CDE_STAGE84_EXTERNAL_ROOT") else None,
+    }
+
+
 def require_governed_writer_for_inventory(conn: sqlite3.Connection, *, boundary_id: Any,
                                           writer_class: Any, store_roots: Any) -> dict[str, Any]:
     """Require both the writer guard and an unchanged authoritative inventory."""
@@ -856,6 +867,9 @@ def _mutate(conn: sqlite3.Connection, *, identifier: Any, token: Any, expected_v
             conn.rollback(); return receipt
         require_governed_writer(conn, boundary_id=STAGE84_MANAGED_BOUNDARY_ID,
                                 writer_class="administrative_paths")
+        require_governed_writer_for_inventory(
+            conn, boundary_id=STAGE84_MANAGED_BOUNDARY_ID,
+            writer_class="administrative_paths", store_roots=managed_store_roots())
         subject = _subject(conn, identifier); expected = _version(expected_version)
         if int(subject["version"]) != expected: raise ValueError("retention_version_conflict")
         if _tuple(subject) not in allowed: raise ValueError("retention_operation_state_invalid")
