@@ -7,9 +7,12 @@ content can be retained.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping
 
 from api.admin_session_verification import AdminSessionVerificationError, verify_signed_admin_session
@@ -138,7 +141,15 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS governed_retention_fence_events (
       id INTEGER PRIMARY KEY, epoch INTEGER NOT NULL, actor TEXT NOT NULL, reason TEXT NOT NULL,
       occurred_at TEXT NOT NULL)""")
-    for table in ("governed_retention_history", "governed_retention_inventory_assessments", "governed_retention_holds", "governed_retention_assessments", "governed_retention_decisions", "governed_retention_reviews", "governed_retention_approvals", "governed_retention_hold_actions", "governed_retention_recurring_reviews", "governed_retention_coverage_evidence", "governed_retention_fence_events"):
+    conn.execute("""CREATE TABLE IF NOT EXISTS governed_retention_authoritative_inventory (
+      id INTEGER PRIMARY KEY, boundary_id TEXT NOT NULL, fence_epoch INTEGER NOT NULL,
+      inventory_json TEXT NOT NULL, inventory_digest TEXT NOT NULL, actor TEXT NOT NULL,
+      occurred_at TEXT NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS governed_retention_cross_store_fences (
+      id INTEGER PRIMARY KEY, boundary_id TEXT NOT NULL, fence_epoch INTEGER NOT NULL,
+      inventory_id INTEGER NOT NULL, inventory_digest TEXT NOT NULL, actor TEXT NOT NULL,
+      occurred_at TEXT NOT NULL, FOREIGN KEY(inventory_id) REFERENCES governed_retention_authoritative_inventory(id))""")
+    for table in ("governed_retention_history", "governed_retention_inventory_assessments", "governed_retention_holds", "governed_retention_assessments", "governed_retention_decisions", "governed_retention_reviews", "governed_retention_approvals", "governed_retention_hold_actions", "governed_retention_recurring_reviews", "governed_retention_coverage_evidence", "governed_retention_fence_events", "governed_retention_authoritative_inventory", "governed_retention_cross_store_fences"):
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_immutable_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT,'retention_history_immutable'); END")
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_immutable_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT,'retention_history_immutable'); END")
 
@@ -298,6 +309,116 @@ def require_governed_writer(conn: sqlite3.Connection, *, boundary_id: Any,
     return {"writer_class": writer, "boundary_id": status["boundary_id"],
             "coverage_evidence_id": status["coverage_evidence_id"],
             "writer_fence_current": True, "execution_authorized": False}
+
+
+def _inventory_root(root: Any) -> tuple[int, str] | None:
+    if root is None:
+        return None
+    try:
+        path = Path(root)
+        state = path.lstat()
+    except (OSError, TypeError, ValueError):
+        return None
+    if path.is_symlink():
+        return None
+    digest = hashlib.sha256()
+    count = 0
+    def observe(current: Path, relative: str) -> bool:
+        nonlocal count
+        try:
+            item = current.lstat()
+        except OSError:
+            return False
+        if current.is_symlink():
+            return False
+        digest.update((relative + "\0" + str(item.st_mode) + "\0" + str(item.st_size) + "\0" + str(item.st_mtime_ns)).encode())
+        count += 1
+        if current.is_dir():
+            try:
+                children = sorted(current.iterdir(), key=lambda child: child.name)
+            except OSError:
+                return False
+            return all(observe(child, relative + "/" + child.name) for child in children)
+        return current.is_file()
+    if not (os.path.isfile(path) or os.path.isdir(path)) or not observe(path, "."):
+        return None
+    return count, digest.hexdigest()
+
+
+def _inventory_snapshot(store_roots: Any) -> dict[str, Any]:
+    if not isinstance(store_roots, Mapping) or set(store_roots) != set(MANAGED_STORE_CLASSES):
+        raise ValueError("retention_inventory_scope_invalid")
+    stores: dict[str, Any] = {}
+    for name in MANAGED_STORE_CLASSES:
+        observed = _inventory_root(store_roots[name])
+        stores[name] = ({"observed": False} if observed is None else
+                        {"observed": True, "entry_count": observed[0], "metadata_digest": observed[1]})
+    payload = {"stores": stores, "inventory_complete": all(value["observed"] for value in stores.values())}
+    return {**payload, "inventory_digest": hashlib.sha256(_json(payload).encode()).hexdigest()}
+
+
+def capture_authoritative_inventory(conn: sqlite3.Connection, *, boundary_id: Any,
+                                    store_roots: Any, actor: Any) -> dict[str, Any]:
+    """Capture metadata-only evidence for every managed root without file reads."""
+    boundary = _required(boundary_id, "retention_inventory_scope_invalid", 256)
+    authenticated = _actor(actor)
+    snapshot = _inventory_snapshot(store_roots)
+    epoch = _fence_epoch(conn)
+    conn.execute("INSERT INTO governed_retention_authoritative_inventory(boundary_id,fence_epoch,inventory_json,inventory_digest,actor,occurred_at) VALUES(?,?,?,?,?,?)", (
+        boundary, epoch, _json({"stores": snapshot["stores"], "inventory_complete": snapshot["inventory_complete"]}),
+        snapshot["inventory_digest"], authenticated, _now()))
+    return {**snapshot, "inventory_id": int(conn.execute("SELECT last_insert_rowid()").fetchone()[0]), "fence_epoch": epoch}
+
+
+def establish_cross_store_fence(conn: sqlite3.Connection, *, boundary_id: Any,
+                                inventory_id: Any, actor: Any) -> dict[str, Any]:
+    """Bind a complete captured inventory to the current writer-fence epoch."""
+    boundary = _required(boundary_id, "retention_inventory_scope_invalid", 256)
+    authenticated = _actor(actor)
+    if not isinstance(inventory_id, int) or inventory_id < 1:
+        raise ValueError("retention_inventory_binding_invalid")
+    row = conn.execute("SELECT boundary_id,fence_epoch,inventory_json,inventory_digest FROM governed_retention_authoritative_inventory WHERE id=?", (inventory_id,)).fetchone()
+    if not row or row[0] != boundary or row[1] != _fence_epoch(conn):
+        raise ValueError("retention_inventory_binding_invalid")
+    try:
+        inventory = json.loads(row[2])
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("retention_inventory_binding_invalid") from exc
+    if inventory.get("inventory_complete") is not True:
+        raise ValueError("retention_inventory_incomplete")
+    conn.execute("INSERT INTO governed_retention_cross_store_fences(boundary_id,fence_epoch,inventory_id,inventory_digest,actor,occurred_at) VALUES(?,?,?,?,?,?)", (boundary, row[1], inventory_id, row[3], authenticated, _now()))
+    return {"cross_store_fence_id": int(conn.execute("SELECT last_insert_rowid()").fetchone()[0]),
+            "boundary_id": boundary, "inventory_id": inventory_id, "fence_epoch": row[1],
+            "execution_authorized": False}
+
+
+def verify_cross_store_fence(conn: sqlite3.Connection, *, boundary_id: Any,
+                             store_roots: Any) -> dict[str, Any]:
+    """Re-capture metadata and reject changed, incomplete, or stale scope state."""
+    boundary = _required(boundary_id, "retention_inventory_scope_invalid", 256)
+    row = conn.execute("SELECT id,fence_epoch,inventory_digest FROM governed_retention_cross_store_fences WHERE boundary_id=? ORDER BY id DESC LIMIT 1", (boundary,)).fetchone()
+    if not row or row[1] != _fence_epoch(conn):
+        return {"cross_store_enforcement_current": False, "execution_authorized": False,
+                "blockers": ["cross_store_fence_missing_or_stale"]}
+    snapshot = _inventory_snapshot(store_roots)
+    if not snapshot["inventory_complete"]:
+        return {"cross_store_enforcement_current": False, "execution_authorized": False,
+                "blockers": ["authoritative_inventory_incomplete"]}
+    if snapshot["inventory_digest"] != row[2]:
+        return {"cross_store_enforcement_current": False, "execution_authorized": False,
+                "blockers": ["cross_store_inventory_changed"]}
+    return {"cross_store_enforcement_current": True, "cross_store_fence_id": row[0],
+            "boundary_id": boundary, "fence_epoch": row[1], "execution_authorized": False}
+
+
+def require_governed_writer_for_inventory(conn: sqlite3.Connection, *, boundary_id: Any,
+                                          writer_class: Any, store_roots: Any) -> dict[str, Any]:
+    """Require both the writer guard and an unchanged authoritative inventory."""
+    writer = require_governed_writer(conn, boundary_id=boundary_id, writer_class=writer_class)
+    cross_store = verify_cross_store_fence(conn, boundary_id=boundary_id, store_roots=store_roots)
+    if not cross_store["cross_store_enforcement_current"]:
+        raise ValueError("retention_cross_store_enforcement_unestablished")
+    return {**writer, **cross_store, "execution_authorized": False}
 
 
 def _validate_subject_binding(subject: Mapping[str, Any]) -> None:

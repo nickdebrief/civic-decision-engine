@@ -5,8 +5,10 @@ import hmac
 import json
 import os
 import sqlite3
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from api import governed_retention_register as retention
 
@@ -242,6 +244,35 @@ class RetentionRegisterTests(unittest.TestCase):
                                                  expected_version=1, idempotency_key="fresh-fence", reason="allowed")
         self.assertEqual(started["resulting_version"], 2)
         self.assertEqual(retention.coverage_evidence_status(self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID)["fence_epoch"], refreshed["fence_epoch"])
+
+    def test_authoritative_inventory_and_cross_store_fence_are_metadata_bound(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            database = root / "records.db"; database.write_bytes(b"synthetic-db")
+            stores = {"primary_database": database}
+            for name in retention.MANAGED_STORE_CLASSES[1:]:
+                directory = root / name; directory.mkdir(); (directory / "synthetic-metadata").write_text(name)
+                stores[name] = directory
+            inventory = retention.capture_authoritative_inventory(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                store_roots=stores, actor=self.owner)
+            self.assertTrue(inventory["inventory_complete"])
+            fence = retention.establish_cross_store_fence(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                inventory_id=inventory["inventory_id"], actor=self.owner)
+            current = retention.require_governed_writer_for_inventory(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                writer_class="administrative_paths", store_roots=stores)
+            self.assertEqual(current["cross_store_fence_id"], fence["cross_store_fence_id"])
+            self.assertFalse(current["execution_authorized"])
+            (root / "report_artifacts" / "changed").write_text("changed")
+            self.assertEqual(retention.verify_cross_store_fence(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                store_roots=stores)["blockers"], ["cross_store_inventory_changed"])
+            with self.assertRaisesRegex(ValueError, "cross_store_enforcement_unestablished"):
+                retention.require_governed_writer_for_inventory(
+                    self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    writer_class="administrative_paths", store_roots=stores)
 
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")
