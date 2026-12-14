@@ -31,7 +31,7 @@ _GOOGLE_ANALYTICS_MEASUREMENT_ID = re.compile(r"G-[A-Z0-9]{6,32}\Z")
 _CLARITY_PROJECT_ID = re.compile(r"[a-z0-9]{10}\Z")
 # Analytics is deliberately narrower than indexability.  In particular, it
 # excludes APIs, governed artefacts, verification, and record/detail pages.
-_GOOGLE_ANALYTICS_ELIGIBLE_PUBLIC_PATHS = frozenset({"/"})
+_GOOGLE_ANALYTICS_ELIGIBLE_PUBLIC_PATHS = frozenset({"/understanding-the-record"})
 _CLARITY_ELIGIBLE_PUBLIC_PATHS = frozenset(
     {
         "/",
@@ -59,18 +59,18 @@ _ANALYTICS_CONSENT_CONTROL = (
     '<script data-cde-clarity-consent="1" type="text/javascript">'
     '(function(){"use strict";'
     'var key="cde_optional_analytics_preferences_v2",legacyKey="cde_optional_analytics_consent_v1",maxAge=7776000000,clarityEnabled=__CLARITY_ENABLED__,googleEnabled=__GOOGLE_ENABLED__,generation=0;'
-    'function clear(){try{window.localStorage.removeItem(key);window.localStorage.removeItem(legacyKey)}catch(e){}eraseGoogle();eraseClarity()}'
-    'function stored(){try{var raw=window.localStorage.getItem(key);if(window.localStorage.getItem(legacyKey)!==null){clear();return null}if(!raw){return null}var v=JSON.parse(raw);if(v.v!==1||typeof v.expires!=="number"||v.expires<=Date.now()||typeof v.ga!=="boolean"||typeof v.clarity!=="boolean"){clear();return null}return v}catch(e){clear();return null}}'
-    'function save(v){try{window.localStorage.setItem(key,JSON.stringify({v:1,expires:Date.now()+maxAge,ga:!!v.ga,clarity:!!v.clarity}))}catch(e){}}'
+    'function clear(){try{window.localStorage.removeItem(key);window.localStorage.removeItem(legacyKey)}catch(e){}stop(null,{ga:false,clarity:false})}'
+    'function stored(){try{var raw=window.localStorage.getItem(key);if(window.localStorage.getItem(legacyKey)!==null){clear();return null}if(!raw){return null}var v=JSON.parse(raw);if(v.v!==1||typeof v.expires!=="number"||(!Number.isFinite(v.expires)||v.expires<=Date.now()||v.expires>Date.now()+maxAge)||typeof v.ga!=="boolean"||typeof v.clarity!=="boolean"){clear();return null}return v}catch(e){clear();return null}}'
+    'function save(v){try{var value=JSON.stringify({v:1,expires:Date.now()+maxAge,ga:!!v.ga,clarity:!!v.clarity});window.localStorage.setItem(key,value);return window.localStorage.getItem(key)===value}catch(e){return false}}'
     'function mask(){if(document.body){document.body.setAttribute("data-clarity-mask","true")}}'
     'function erase(pattern){var labels=location.hostname.split("."),scopes=[""];for(var i=0;i<labels.length-1;i++){var d=labels.slice(i).join(".");scopes.push(";domain="+d,";domain=."+d)}document.cookie.split(";").forEach(function(c){var n=c.split("=",1)[0].trim();if(pattern.test(n)){scopes.forEach(function(scope){document.cookie=n+"=;expires=Thu, 01 Jan 1970 00:00:00 GMT;Max-Age=0;path=/"+scope+";SameSite=Lax"})}})}'
     'function eraseGoogle(){erase(/^_ga(?:_|$)/)}function eraseClarity(){erase(/^_cl(?:ck|sk)$/)}'
     'function removeLoaders(selector){document.querySelectorAll(selector).forEach(function(node){node.remove()})}function current(token,name){var value=stored();return token===generation&&!!(value&&value[name])}'
     'function loadGoogle(token){if(!googleEnabled||!current(token,"ga")||document.querySelector("script[data-cde-google-loader=\\"1\\"]")){return};'
-    'window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};'
-    'var pageLocation=__GOOGLE_PAGE_LOCATION__,pageTitle="Civic Decision Engine";'
-    'window.gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});window.gtag("js",new Date());'
-    'window.gtag("config","__GOOGLE_MEASUREMENT_ID__",{anonymize_ip:true,send_page_view:false,page_location:pageLocation,page_title:pageTitle,page_referrer:"",ignore_referrer:true});'
+    'window["ga-disable-__GOOGLE_MEASUREMENT_ID__"]=false;window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};'
+    'var pageLocation=__GOOGLE_PAGE_LOCATION__,pageTitle="Understanding the Record";'
+    'window.gtag("consent","default",{analytics_storage:"granted",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});window.gtag("set",{send_page_view:false});window.gtag("set","cookie_expires",3600);window.gtag("js",new Date());'
+    'window.gtag("config","__GOOGLE_MEASUREMENT_ID__",{anonymize_ip:true,send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:pageLocation,page_title:pageTitle,page_referrer:"",ignore_referrer:true});'
     'window.gtag("event","page_view",{page_location:pageLocation,page_title:pageTitle,page_referrer:"",ignore_referrer:true});'
     'var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id=__GOOGLE_MEASUREMENT_ID__";g.setAttribute("data-cde-google-loader","1");g.onload=function(){if(!current(token,"ga")){removeLoaders("script[data-cde-google-loader=\\"1\\"]")}};if(current(token,"ga")){document.head.appendChild(g)}}'
     'function loadClarity(token){if(!clarityEnabled||!current(token,"clarity")||document.querySelector("script[data-cde-clarity-loader=\\"1\\"]")){return};'
@@ -79,20 +79,23 @@ _ANALYTICS_CONSENT_CONTROL = (
     'var s=document.createElement("script");s.async=true;s.src="https://www.clarity.ms/tag/__CLARITY_PROJECT_ID__";'
     's.setAttribute("data-cde-clarity-loader","1");s.onload=function(){if(!current(token,"clarity")){removeLoaders("script[data-cde-clarity-loader=\\"1\\"]")}};if(current(token,"clarity")){document.head.appendChild(s)}}'
     'function load(v){var token=generation;mask();if(v&&v.ga){loadGoogle(token)}if(v&&v.clarity){loadClarity(token)}}'
-    'function stop(previous,next){generation+=1;if(!next.ga){removeLoaders("script[data-cde-google-loader=\\"1\\"]");eraseGoogle();if(typeof window.gtag==="function"){window.gtag("consent","update",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"})}}if(!next.clarity){removeLoaders("script[data-cde-clarity-loader=\\"1\\"]");if(typeof window.clarity==="function"){window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"denied"})}eraseClarity()}}'
+    'function stop(previous,next){generation+=1;if(!next.ga){window["ga-disable-__GOOGLE_MEASUREMENT_ID__"]=true;removeLoaders("script[data-cde-google-loader=\\"1\\"]");eraseGoogle();if(typeof window.gtag==="function"){window.gtag("consent","update",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"})}}if(!next.clarity){removeLoaders("script[data-cde-clarity-loader=\\"1\\"]");if(typeof window.clarity==="function"){window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"denied"})}eraseClarity()}}'
     'function words(){var all=window.CDE_I18N&&window.CDE_I18N.TRANSLATIONS,lang=document.documentElement.lang||"en",catalog=all&&all[lang];return function(k){if(catalog&&catalog[k]){return catalog[k]}console.error("[CDE i18n] Missing analytics translation: "+k+" for "+lang);return "["+k+"]"}}'
     + _PRIVACY_DISMISS_HELPER
     + 'function ready(){mask();var t=words();'
     'var open=document.createElement("button");open.type="button";open.className="cde-analytics-entry cde-analytics-entry-button";open.setAttribute("data-cde-analytics-text","analytics_preferences");open.setAttribute("data-cde-clarity-preferences","1");'
     'var panel=document.createElement("section");panel.className="cde-analytics-dialog";panel.hidden=true;panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","false");panel.setAttribute("aria-labelledby","cde-analytics-preferences-title");panel.setAttribute("data-cde-clarity-dialog","1");'
     'panel.innerHTML="<h2 id=\\"cde-analytics-preferences-title\\" data-cde-analytics-text=\\"analytics_preferences_label\\"></h2><p data-cde-analytics-text=\\"analytics_description\\"></p><div data-cde-analytics-choice-list></div><p class=\\"cde-analytics-disabled-status\\" hidden data-cde-google-disabled><span data-cde-analytics-text=\\"analytics_ga_choice\\"></span>: <span data-cde-analytics-text=\\"analytics_provider_disabled\\"></span></p><p class=\\"cde-analytics-disabled-status\\" hidden data-cde-clarity-disabled><span data-cde-analytics-text=\\"analytics_clarity_choice\\"></span>: <span data-cde-analytics-text=\\"analytics_provider_disabled\\"></span></p><div class=\\"cde-analytics-actions\\"><button class=\\"cde-analytics-action\\" type=\\"button\\" data-cde-analytics-save data-cde-analytics-text=\\"analytics_save_choices\\"></button><button class=\\"cde-analytics-action\\" type=\\"button\\" data-cde-analytics-decline data-cde-analytics-text=\\"analytics_decline_both\\"></button></div><p><a href=\\"/privacy\\" data-cde-analytics-text=\\"analytics_privacy_notice\\"></a></p>";'
+    'if(!clarityEnabled){var description=panel.querySelector("[data-cde-analytics-text=\\"analytics_description\\"]");if(description){description.setAttribute("data-cde-analytics-text","analytics_description_ga_only")}}'
     'var choices=panel.querySelector("[data-cde-analytics-choice-list]");choices.innerHTML=(googleEnabled?"<label class=\\"cde-analytics-choice\\"><input type=\\"checkbox\\" data-cde-ga-choice> <span data-cde-analytics-text=\\"analytics_ga_choice\\"></span></label>":"")+(clarityEnabled?"<label class=\\"cde-analytics-choice\\"><input type=\\"checkbox\\" data-cde-clarity-choice> <span data-cde-analytics-text=\\"analytics_clarity_choice\\"></span></label>":"");document.body.appendChild(open);document.body.appendChild(panel);var position=setupPrivacyDismiss(open,open,panel);'
     'function translate(){t=words();document.querySelectorAll("[data-cde-analytics-text]").forEach(function(el){el.textContent=t(el.getAttribute("data-cde-analytics-text"))});open.setAttribute("aria-label",t("analytics_preferences"))}translate();document.addEventListener("cde-i18n-applied",translate);'
     'function showChoices(){var v=stored()||{ga:false,clarity:false},ga=panel.querySelector("[data-cde-ga-choice]"),clarity=panel.querySelector("[data-cde-clarity-choice]"),gaDisabled=panel.querySelector("[data-cde-google-disabled]"),clarityDisabled=panel.querySelector("[data-cde-clarity-disabled]");if(ga){ga.checked=v.ga}if(clarity){clarity.checked=v.clarity}gaDisabled.hidden=googleEnabled;clarityDisabled.hidden=clarityEnabled;panel.hidden=false;position();(googleEnabled?ga:(clarityEnabled?clarity:panel.querySelector("[data-cde-analytics-decline]"))).focus()}function hide(){panel.hidden=true}open.addEventListener("click",showChoices);'
-    'function apply(next){var previous=stored();save(next);stop(previous,next);hide();window.location.reload()}'
+    'function storageFailure(){var m={en:"Your choice could not be saved. Check your browser storage settings.",ga:"Níorbh fhéidir do rogha a shábháil. Seiceáil socruithe stórála do bhrabhsálaí.",fr:"Votre choix n’a pas pu être enregistré. Vérifiez les paramètres de stockage de votre navigateur.",de:"Ihre Auswahl konnte nicht gespeichert werden. Prüfen Sie die Speichereinstellungen Ihres Browsers.",es:"No se pudo guardar su elección. Compruebe la configuración de almacenamiento del navegador.",pl:"Nie można zapisać wyboru. Sprawdź ustawienia pamięci przeglądarki.",ro:"Opțiunea nu a putut fi salvată. Verificați setările de stocare ale browserului.",uk:"Не вдалося зберегти ваш вибір. Перевірте налаштування сховища браузера."},e=panel.querySelector("[data-cde-storage-error]");if(!e){e=document.createElement("p");e.setAttribute("data-cde-storage-error","1");e.setAttribute("role","alert");panel.appendChild(e)}e.textContent=m[document.documentElement.lang]||m.en;panel.hidden=false}'
+    'function apply(next){var previous=stored(),saved=save(next);stop(previous,saved?next:{ga:false,clarity:false});if(!saved){try{window.localStorage.removeItem(key)}catch(e){}storageFailure();return}hide();window.location.reload()}'
     'panel.querySelector("[data-cde-analytics-save]").addEventListener("click",function(){var ga=panel.querySelector("[data-cde-ga-choice]"),clarity=panel.querySelector("[data-cde-clarity-choice]");apply({ga:!!(ga&&ga.checked),clarity:!!(clarity&&clarity.checked)})});'
     'panel.querySelector("[data-cde-analytics-decline]").addEventListener("click",function(){apply({ga:false,clarity:false})});'
     'var current=stored();if(current){load(current);hide()}else if(googleEnabled||clarityEnabled){showChoices()}else{hide()}}'
+    'if(typeof window.addEventListener==="function"){window.addEventListener("storage",function(e){if(e.key===key||e.key===null){var v=stored();stop(null,v||{ga:false,clarity:false})}})}'
     'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",ready)}else{ready()}})();'
     '</script>'
 )
@@ -170,7 +173,7 @@ def analytics_identifier_configuration() -> tuple[str | None, str | None]:
         return None, None
     try:
         test_origin = _strict_https_origin(configured_origin)
-    except RuntimeError:
+    except (RuntimeError, ValueError):
         return None, None
 
     # Exact trusted-config equality prevents a request Host header from
@@ -285,7 +288,7 @@ def privacy_notice_google_analytics_status() -> str:
     not provider cookies or a particular visitor's processing destination.
     """
     return (
-        "Google Analytics loading is enabled only on the query-free home page after "
+        "Google Analytics loading is enabled only on the query-free Understanding the Record page after "
         "a valid affirmative choice. A saved refusal or no choice keeps it off."
         if google_analytics_effectively_enabled()
         else "Google Analytics loading is currently disabled. A saved browser "
@@ -316,7 +319,7 @@ def inject_canonical_link(html: bytes, path: str) -> bytes:
     return (text[: head.end()] + link + text[head.end() :]).encode("utf-8")
 
 
-def inject_public_html_head(html: bytes, path: str) -> bytes:
+def inject_public_html_head(html: bytes, path: str, *, google_eligible: bool = False) -> bytes:
     """Add one consent-gated analytics control to an eligible public page.
 
     The control contains no external ``script src``.  It only appends a
@@ -350,9 +353,11 @@ def inject_public_html_head(html: bytes, path: str) -> bytes:
         ).encode("utf-8")
 
     google_id, clarity_id = analytics_identifier_configuration()
-    clarity_enabled = clarity_is_enabled() and clarity_id is not None
+    clarity_enabled = (clarity_is_enabled() and clarity_id is not None
+                       and is_clarity_eligible_public_path(path))
     google_enabled = (
-        google_analytics_effectively_enabled()
+        google_eligible is True
+        and google_analytics_effectively_enabled()
         and is_google_analytics_eligible_public_path(path)
     )
     if not (clarity_enabled or google_enabled):

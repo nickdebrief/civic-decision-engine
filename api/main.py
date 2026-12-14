@@ -2,18 +2,20 @@ import os
 import sqlite3
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from api.public_origin import (
     inject_canonical_link,
     inject_public_html_head,
     is_analytics_eligible_public_path,
+    google_analytics_is_enabled,
     is_public_indexable_path,
-    privacy_notice_google_analytics_status,
     public_alias_redirect_location,
 )
 from api.platform_identity import PLATFORM_NAME, PLATFORM_VERSION_LABEL
+from api.ga4_measurement import (router as ga4_mp_router, configuration as ga4_mp_configuration,
+                                 canonical_information_request_filter)
 from api.routes import records
 
 from api.routes import health, civic, adaptation, timeline, pattern, admin_session, documents, associations, collections, archive, traceability, transmissions, governed_determination_publications, governed_report_publications
@@ -23,6 +25,7 @@ app = FastAPI(
     description="Structured API for civic case analysis, timeline detection, and pattern classification.",
     version=PLATFORM_VERSION_LABEL,
 )
+app.include_router(ga4_mp_router)
 
 
 @app.on_event("startup")
@@ -59,14 +62,40 @@ async def canonical_public_origin_middleware(request, call_next):
     body = b"".join([chunk async for chunk in response.body_iterator])
     # Query-bearing pages are excluded so their parameters cannot be exposed
     # to optional third-party analytics.
-    body = (
-        inject_public_html_head(body, request.url.path)
-        if not request.url.query and is_analytics_eligible_public_path(request.url.path)
-        else inject_canonical_link(body, request.url.path)
-    )
-    headers = dict(response.headers)
-    headers["content-length"] = str(len(body))
-    return Response(content=body, status_code=response.status_code, headers=headers, media_type="text/html")
+    # Only the first-party consent controller is injected. It does not load
+    # Google code or expose the Measurement Protocol secret to the browser.
+    if request.url.path == '/understanding-the-record':
+        body = inject_canonical_link(body, request.url.path)
+        if (ga4_mp_configuration() is not None
+                and not request.headers.getlist('cookie')
+                and canonical_information_request_filter(request)):
+            body = body.replace(b'</body>', b'<script src="/static/ga4_mp_consent.js" defer></script></body>', 1)
+    else:
+        body = (inject_public_html_head(body, request.url.path, google_eligible=False)
+                if not request.url.query and is_analytics_eligible_public_path(request.url.path)
+                else inject_canonical_link(body, request.url.path))
+    rewritten = Response(content=body, status_code=response.status_code)
+    rewritten.raw_headers = [(key, value) for key, value in response.raw_headers
+                             if key.lower() != b'content-length']
+    rewritten.raw_headers.append((b'content-length', str(len(body)).encode('ascii')))
+    # Cookie-dependent eligibility must not be reused across visitors by caches.
+    if request.url.path == '/understanding-the-record' and google_analytics_is_enabled():
+        rewritten.raw_headers = [(key, value) for key, value in rewritten.raw_headers
+                                 if key.lower() != b'cache-control']
+        rewritten.raw_headers.append((b'cache-control', b'private, no-store'))
+    return rewritten
+
+
+@app.get('/_public-analytics-status', include_in_schema=False)
+def public_analytics_status(request: Request):
+    # Reapply strict host, cookie and identity checks to each same-origin poll.
+    # The response contains only the enablement decision.
+    scope = dict(request.scope)
+    scope.update(path='/understanding-the-record', raw_path=b'/understanding-the-record')
+    eligible = canonical_information_request_filter(Request(scope))
+    return JSONResponse({'enabled': bool(ga4_mp_configuration() is not None and eligible
+                                         and not request.headers.getlist('cookie'))},
+                        headers={'Cache-Control': 'private, no-store'})
 
 
 @app.get("/")
@@ -88,8 +117,11 @@ def privacy_notice():
     status_marker = "<!-- CDE_ANALYTICS_STATUS -->"
     if status_marker not in content:
         raise RuntimeError("privacy_notice_status_marker_missing")
+    status = ('Google Analytics measurement is enabled only on the query-free Understanding the Record page after a valid affirmative choice.'
+              if ga4_mp_configuration() is not None else
+              'Google Analytics is currently disabled; measurement requires both a valid affirmative choice and a separate operational enablement.')
     return HTMLResponse(
-        content=content.replace(status_marker, privacy_notice_google_analytics_status()),
+        content=content.replace(status_marker, status),
         headers={"Cache-Control": "no-store"},
     )
 

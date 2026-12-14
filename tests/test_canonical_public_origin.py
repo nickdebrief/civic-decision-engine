@@ -7,12 +7,18 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from api import governed_report_publications as stage79_publications
 from unittest.mock import patch
 
 from api import public_origin
+
+
+def _public_html_with_legacy_fixture(html, path):
+    # Existing controller tests intentionally exercise the positive case.
+    return public_origin.inject_public_html_head(html, path, google_eligible=True)
 
 
 def _javascript_core() -> str | None:
@@ -26,7 +32,7 @@ def _javascript_core() -> str | None:
     return None
 
 
-def _run_generated_consent_controller(*, control: str, storage: dict | None, action: str) -> dict:
+def _run_generated_consent_controller(*, control: str, storage: dict | None, action: str, language: str = "en") -> dict:
     """Execute the generated controller in a synthetic DOM with no network API.
 
     ``appendChild`` records attempted provider-loader insertion but never fetches
@@ -43,6 +49,7 @@ def _run_generated_consent_controller(*, control: str, storage: dict | None, act
     harness = r'''
 var initialStorage = __STORAGE__;
 var action = __ACTION__;
+var console={error:function(){}};
 function Element(tag) { this.tagName=tag; this.attrs={}; this.children=[]; this.handlers={}; this.hidden=false; this.removed=false; this.onload=null; this.checked=false; this.style={}; }
 Element.prototype.getBoundingClientRect=function(){return {top:500}};
 Element.prototype.setAttribute=function(k,v){this.attrs[k]=String(v)};
@@ -58,18 +65,22 @@ function find(root, selector, all){var nodes=descendants(root).filter(function(n
 Element.prototype.querySelector=function(selector){return find(this,selector,false)};
 Element.prototype.querySelectorAll=function(selector){return find(this,selector,true)};
 Object.defineProperty(Element.prototype,"innerHTML",{set:function(markup){var tags=markup.match(/<[^>]+>/g)||[]; for(var i=0;i<tags.length;i++){var tag=/^<([a-z]+)/.exec(tags[i]); if(!tag){continue}; var child=new Element(tag[1]); var attrs=tags[i].match(/[^\s=>]+(?:="[^"]*")?/g)||[]; for(var j=1;j<attrs.length;j++){var parts=attrs[j].split("="); child.setAttribute(parts[0],parts.length>1?parts.slice(1).join("=").replace(/^"|"$/g,""):"")} this.children.push(child)}}});
-var document={readyState:action==="dispatch-ready-twice"?"loading":"complete",handlers:{},body:new Element("body"),head:new Element("head"),documentElement:{lang:"en"},createElement:function(tag){return new Element(tag)},addEventListener:function(type,fn){(this.handlers[type]=this.handlers[type]||[]).push(fn)},querySelector:function(selector){return find({children:[this.head,this.body]},selector,false)},querySelectorAll:function(selector){return find({children:[this.head,this.body]},selector,true)}};
+var document={readyState:action==="dispatch-ready-twice"?"loading":"complete",handlers:{},body:new Element("body"),head:new Element("head"),documentElement:{lang:__LANGUAGE__},createElement:function(tag){return new Element(tag)},addEventListener:function(type,fn){(this.handlers[type]=this.handlers[type]||[]).push(fn)},querySelector:function(selector){return find({children:[this.head,this.body]},selector,false)},querySelectorAll:function(selector){return find({children:[this.head,this.body]},selector,true)}};
 document.head.appendChild=function(node){this.children.push(node); if(node.src){attempts.push(node.src)} return node};
 document.body.appendChild=function(node){this.children.push(node); return node};
 var cookieWrites=[], cookies=["_ga=test","_clck=test"]; Object.defineProperty(document,"cookie",{get:function(){return cookies.join("; ")},set:function(value){cookieWrites.push(value)}});
-var values=initialStorage||{}; var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(values,k)?values[k]:null},setItem:function(k,v){values[k]=String(v)},removeItem:function(k){delete values[k]}};
+var values=initialStorage||{}, failWrites=false; var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(values,k)?values[k]:null},setItem:function(k,v){if(failWrites)throw Error("storage blocked");values[k]=String(v)},removeItem:function(k){if(failWrites && action==="all-writes-fail")throw Error("storage blocked");delete values[k]}};
 var attempts=[]; var reloads=0; var i18n=action==="without-i18n"?null:{TRANSLATIONS:{en:{analytics_preferences:"Privacy preferences",analytics_title:"Optional analytics",analytics_description:"desc",analytics_accept_both:"Accept both",analytics_decline_both:"Decline both",analytics_choose_separately:"Choose separately",analytics_preferences_label:"Preferences",analytics_close:"Close",analytics_ga_choice:"GA",analytics_clarity_choice:"Clarity",analytics_save_choices:"Save",analytics_privacy_notice:"Privacy",analytics_clear_preferences:"Clear analytics preferences",analytics_providers_disabled:"Disabled",analytics_provider_disabled:"Currently disabled"}}}; var window={innerHeight:800,document:document,localStorage:localStorage,location:{hostname:"consent.local",reload:function(){reloads+=1}},dataLayer:[],CDE_I18N:i18n};
+window.handlers={};window.addEventListener=function(type,fn){(this.handlers[type]=this.handlers[type]||[]).push(fn)};
 var location=window.location;
 __SOURCE__
 function click(selector){var node=document.querySelector(selector); if(!node){throw new Error("missing "+selector)} node.dispatch("click"); return node}
 if(action==="ga-only"){document.querySelector("[data-cde-ga-choice]").checked=true; document.querySelector("[data-cde-clarity-choice]").checked=false; click("[data-cde-analytics-save]")}
 if(action==="clarity-only"){document.querySelector("[data-cde-ga-choice]").checked=false; document.querySelector("[data-cde-clarity-choice]").checked=true; click("[data-cde-analytics-save]")}
 if(action==="decline"){click("[data-cde-analytics-decline]")}
+if(action==="cross-tab-withdrawal"){values["cde_optional_analytics_preferences_v2"]=JSON.stringify({v:1,expires:Date.now()+60000,ga:false,clarity:false});(window.handlers.storage||[]).forEach(function(fn){fn({key:"cde_optional_analytics_preferences_v2"})})}
+if(action==="cross-tab-corruption"){values["cde_optional_analytics_preferences_v2"]="bad-json";(window.handlers.storage||[]).forEach(function(fn){fn({key:"cde_optional_analytics_preferences_v2"})})}
+if(action==="write-failure"||action==="all-writes-fail"){failWrites=true;click("[data-cde-analytics-decline]")}
 if(action==="save-unchanged"){click("[data-cde-clarity-preferences]"); click("[data-cde-analytics-save]")}
 if(action==="dispatch-ready-twice"){(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()});(document.handlers.DOMContentLoaded||[]).forEach(function(fn){fn()})}
 if(action==="withdraw-ga"){click("[data-cde-clarity-preferences]"); document.querySelector("[data-cde-ga-choice]").checked=false; document.querySelector("[data-cde-clarity-choice]").checked=false; click("[data-cde-analytics-save]"); var pending=document.querySelector("script[data-cde-google-loader=\"1\"]"); if(pending&&pending.onload){pending.onload()}}
@@ -82,8 +93,8 @@ if(action==="dismiss-click"||action==="dismiss-escape"){
  opener.dispatch("click"); var reopenedGa=ga?ga.checked:null;
 }
 if(action==="clear"){click("[data-cde-analytics-preferences]"); click("[data-cde-analytics-clear-preferences]")}
-print(JSON.stringify({panelMaxHeight:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).style.maxHeight||null,afterDismiss:typeof afterDismiss!=="undefined"?afterDismiss:null,reopenedGa:typeof reopenedGa!=="undefined"?reopenedGa:null,attempts:attempts,reloads:reloads,storage:values,google:document.querySelectorAll("script[data-cde-google-loader=\"1\"]").length,clarity:document.querySelectorAll("script[data-cde-clarity-loader=\"1\"]").length,removedGoogle:document.head.children.filter(function(node){return node.getAttribute("data-cde-google-loader")==="1"&&node.removed}).length,removedClarity:document.head.children.filter(function(node){return node.getAttribute("data-cde-clarity-loader")==="1"&&node.removed}).length,cookieWrites:cookieWrites.length,clear:!!document.querySelector("[data-cde-analytics-clear-preferences]"),panelHidden:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden,gaChoiceCount:document.querySelectorAll("[data-cde-ga-choice]").length,clarityChoiceCount:document.querySelectorAll("[data-cde-clarity-choice]").length,preferencesText:(document.querySelector("[data-cde-analytics-preferences]")||{}).textContent||""}));
-'''.replace("__STORAGE__", json.dumps(storage or {})).replace("__ACTION__", json.dumps(action)).replace("__SOURCE__", source)
+print(JSON.stringify({disableGoogle:window["ga-disable-G-8405RVT76Q"]===true,storageError:(document.querySelector("[data-cde-storage-error]")||{}).textContent||"",panelMaxHeight:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).style.maxHeight||null,afterDismiss:typeof afterDismiss!=="undefined"?afterDismiss:null,reopenedGa:typeof reopenedGa!=="undefined"?reopenedGa:null,attempts:attempts,reloads:reloads,storage:values,google:document.querySelectorAll("script[data-cde-google-loader=\"1\"]").length,clarity:document.querySelectorAll("script[data-cde-clarity-loader=\"1\"]").length,removedGoogle:document.head.children.filter(function(node){return node.getAttribute("data-cde-google-loader")==="1"&&node.removed}).length,removedClarity:document.head.children.filter(function(node){return node.getAttribute("data-cde-clarity-loader")==="1"&&node.removed}).length,cookieWrites:cookieWrites.length,clear:!!document.querySelector("[data-cde-analytics-clear-preferences]"),panelHidden:(document.querySelector("[data-cde-clarity-dialog]")||document.querySelector("[data-cde-analytics-disabled-panel]")).hidden,gaChoiceCount:document.querySelectorAll("[data-cde-ga-choice]").length,clarityChoiceCount:document.querySelectorAll("[data-cde-clarity-choice]").length,preferencesText:(document.querySelector("[data-cde-analytics-preferences]")||{}).textContent||""}));
+'''.replace("__STORAGE__", json.dumps(storage or {})).replace("__ACTION__", json.dumps(action)).replace("__LANGUAGE__", json.dumps(language)).replace("__SOURCE__", source)
     with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script:
         script.write(harness)
         script.flush()
@@ -401,7 +412,7 @@ var localStorage={getItem:function(){return 'de'}};
         controller = self._controller()
         for action in ("save-unchanged", "ga-only", "clarity-only", "decline", "withdraw-ga"):
             with self.subTest(action=action):
-                storage = {"cde_lang": "de", "cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": 4102444800000, "ga": True, "clarity": True})}
+                storage = {"cde_lang": "de", "cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": True, "clarity": True})}
                 saved = _run_generated_consent_controller(control=controller, storage=storage, action=action)
                 self.assertEqual(saved["reloads"], 1)
                 restored = _run_language_startup(saved["storage"])
@@ -496,7 +507,7 @@ var localStorage={getItem:function(){return 'de'}};
             b'<html><head><script async src="https://www.googletagmanager.com/gtag/js?id=G-8405RVT76Q"></script>'
             b'</head><body>public content</body></html>'
         )
-        disabled = public_origin.inject_public_html_head(html, "/")
+        disabled = _public_html_with_legacy_fixture(html, "/")
         self.assertNotIn(b"data-cde-clarity-consent", disabled)
         self.assertIn(b"data-cde-analytics-preferences-clear", disabled)
         self.assertNotIn(
@@ -515,8 +526,8 @@ var localStorage={getItem:function(){return 'de'}};
             },
             clear=False,
         ):
-            first = public_origin.inject_public_html_head(html, "/")
-            second = public_origin.inject_public_html_head(first, "/")
+            first = _public_html_with_legacy_fixture(html, "/")
+            second = _public_html_with_legacy_fixture(first, "/")
 
         self.assertEqual(first, second)
         self.assertEqual(first.count(b'data-cde-clarity-consent="1"'), 1)
@@ -561,9 +572,12 @@ var localStorage={getItem:function(){return 'de'}};
             public_origin.CLARITY_ENABLED_ENV: "1" if clarity else "0",
             public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1" if google else "0",
         }
-        with patch.dict(os.environ, environment, clear=False):
-            html = public_origin.inject_public_html_head(
-                b"<html><head></head><body>public content</body></html>", "/"
+        with patch.dict(os.environ, environment, clear=False), patch.object(
+            public_origin, "_CLARITY_ELIGIBLE_PUBLIC_PATHS",
+            public_origin._CLARITY_ELIGIBLE_PUBLIC_PATHS | {"/understanding-the-record"},
+        ):
+            html = _public_html_with_legacy_fixture(
+                b"<html><head></head><body>public content</body></html>", "/understanding-the-record"
             )
         return html.decode("utf-8")
 
@@ -621,7 +635,7 @@ var localStorage={getItem:function(){return 'de'}};
         controller = self._controller()
         stored = {
             "cde_optional_analytics_preferences_v2": json.dumps(
-                {"v": 1, "expires": 4102444800000, "ga": True, "clarity": True}
+                {"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": True, "clarity": True}
             )
         }
         result = _run_generated_consent_controller(
@@ -643,7 +657,8 @@ var localStorage={getItem:function(){return 'de'}};
         for value in (
             "not-json",
             json.dumps({"v": 1, "expires": 1, "ga": True, "clarity": False}),
-            json.dumps({"v": 1, "expires": 4102444800000, "ga": "yes", "clarity": False}),
+            json.dumps({"v": 1, "expires": 4102444800000, "ga": True, "clarity": False}),
+            json.dumps({"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": "yes", "clarity": False}),
         ):
             with self.subTest(value=value):
                 result = _run_generated_consent_controller(
@@ -656,10 +671,10 @@ var localStorage={getItem:function(){return 'de'}};
 
     def test_identifier_free_clear_preferences_control_is_available_only_on_eligible_routes_when_disabled(self):
         with patch.dict(os.environ, {}, clear=True):
-            control = public_origin.inject_public_html_head(
+            control = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>public content</body></html>", "/"
             ).decode("utf-8")
-            excluded = public_origin.inject_public_html_head(
+            excluded = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>private</body></html>", "/records/R-1"
             )
         self.assertIn("data-cde-analytics-preferences-clear", control)
@@ -678,6 +693,46 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertEqual(cleared["attempts"], [])
         self.assertEqual(cleared["reloads"], 1)
 
+    def test_failed_consent_write_disables_current_page_without_reloading(self):
+        key = "cde_optional_analytics_preferences_v2"
+        grant = {key: json.dumps({"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": True, "clarity": False})}
+        for action in ("write-failure", "all-writes-fail"):
+            with self.subTest(action=action):
+                result = _run_generated_consent_controller(
+                    control=self._controller(clarity=False, google=True), storage=grant, action=action
+                )
+                self.assertEqual(result["reloads"], 0)
+                self.assertFalse(result["panelHidden"])
+                self.assertTrue(result["disableGoogle"])
+                self.assertIn("could not be saved", result["storageError"])
+                self.assertEqual(result["google"], 0)
+                self.assertEqual(result["removedGoogle"], 1)
+                self.assertEqual(key in result["storage"], action == "all-writes-fail")
+
+    def test_cross_tab_withdrawal_stops_current_google_loader(self):
+        key = "cde_optional_analytics_preferences_v2"
+        grant = {key: json.dumps({"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": True, "clarity": False})}
+        for action in ("cross-tab-withdrawal", "cross-tab-corruption"):
+            with self.subTest(action=action):
+                result = _run_generated_consent_controller(
+                    control=self._controller(clarity=False, google=True), storage=grant, action=action
+                )
+                self.assertTrue(result["disableGoogle"])
+                self.assertEqual(result["google"], 0)
+                self.assertEqual(result["removedGoogle"], 1)
+                self.assertEqual(result["reloads"], 0)
+
+    def test_storage_failure_message_is_present_in_each_supported_language(self):
+        for language in ("en", "ga", "fr", "de", "es", "pl", "ro", "uk"):
+            with self.subTest(language=language):
+                result = _run_generated_consent_controller(
+                    control=self._controller(clarity=False, google=True), storage=None,
+                    action="write-failure", language=language,
+                )
+                self.assertTrue(result["storageError"])
+                self.assertFalse(result["panelHidden"])
+                self.assertEqual(result["attempts"], [])
+
     def test_persistent_entry_has_bounded_intrinsic_presentation(self):
         for clarity, google in ((True, True), (False, False)):
             with self.subTest(clarity=clarity, google=google):
@@ -689,7 +744,7 @@ var localStorage={getItem:function(){return 'de'}};
                 self.assertNotIn("left:1rem;right:1rem;justify-content:space-between", control)
 
     def test_dismissal_preserves_saved_consent_and_restores_focus(self):
-        existing = {"cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": 4102444800000, "ga": False, "clarity": False})}
+        existing = {"cde_optional_analytics_preferences_v2": json.dumps({"v": 1, "expires": int(time.time() * 1000) + 86400000, "ga": False, "clarity": False})}
         for clarity, google in ((True, True), (False, False)):
             for action in ("dismiss-click", "dismiss-escape"):
                 with self.subTest(clarity=clarity, google=google, action=action):
@@ -705,7 +760,7 @@ var localStorage={getItem:function(){return 'de'}};
 
     def test_disabled_privacy_entry_is_visible_accessibly_styled_and_distinguishes_saved_preferences(self):
         with patch.dict(os.environ, {}, clear=True):
-            control = public_origin.inject_public_html_head(
+            control = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>public content</body></html>", "/"
             ).decode("utf-8")
         self.assertIn('data-cde-analytics-style="1"', control)
@@ -735,7 +790,7 @@ var localStorage={getItem:function(){return 'de'}};
 
     def test_disabled_provider_panel_opens_from_persistent_preferences_control(self):
         with patch.dict(os.environ, {}, clear=True):
-            control = public_origin.inject_public_html_head(
+            control = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>public content</body></html>", "/"
             ).decode("utf-8")
         result = _run_generated_consent_controller(control=control, storage=None, action="none")
@@ -746,7 +801,7 @@ var localStorage={getItem:function(){return 'de'}};
 
     def test_disabled_preferences_control_has_visible_english_fallback_without_i18n(self):
         with patch.dict(os.environ, {}, clear=True):
-            control = public_origin.inject_public_html_head(
+            control = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>public content</body></html>", "/"
             ).decode("utf-8")
         result = _run_generated_consent_controller(
@@ -761,7 +816,58 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertEqual(result["gaChoiceCount"], 1)
         self.assertEqual(result["clarityChoiceCount"], 0)
 
-    def test_google_is_limited_to_the_query_free_home_page(self):
+    def test_google_control_requires_explicit_request_eligibility(self):
+        html = b"<html><head></head><body>public content</body></html>"
+        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0"}, clear=False):
+            refused = public_origin.inject_public_html_head(html, "/understanding-the-record")
+            allowed = public_origin.inject_public_html_head(html, "/understanding-the-record", google_eligible=True)
+        self.assertNotIn(b"googletagmanager.com", refused)
+        self.assertIn(b"googletagmanager.com", allowed)
+
+    def test_asgi_google_control_refuses_cookie_and_identity_headers(self):
+        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0", "CDE_GA04R3_SYNTHETIC": "0", "CDE_GA4_MP_API_SECRET": "synthetic_secret"}, clear=False):
+            start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie")
+            self.assertIn(b"ga4_mp_consent.js", body)
+            self.assertNotIn(b"googletagmanager.com/gtag", body)
+            self.assertIn(b"no-store", dict(start["headers"])[b"cache-control"])
+            for header in ((b"cookie", b"cde_admin_session=synthetic"), (b"authorization", b"Bearer synthetic"), (b"x-forwarded-user", b"synthetic")):
+                with self.subTest(header=header[0]):
+                    start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie", extra_headers=(header,))
+                    self.assertEqual(start["status"], 200)
+                    self.assertIn(b"no-store", dict(start["headers"])[b"cache-control"])
+                    self.assertNotIn(b"googletagmanager.com/gtag", body)
+                    self.assertNotIn(b"ga4_mp_consent.js", body)
+
+    def test_information_article_has_no_case_entry_controls_or_case_storage(self):
+        article = Path("api/public_content/understanding_the_record.html").read_text(encoding="utf-8").lower()
+        for marker in ("<form", "<input", "<textarea", "<iframe", "cde_history", "cde_last_result"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, article)
+
+    def test_information_page_refuses_all_cookies(self):
+        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0", "CDE_GA04R3_SYNTHETIC": "0", "CDE_GA4_MP_API_SECRET": "synthetic_secret"}, clear=False):
+            for value in (b"_ga=GA1.1.123.456", b"_ga=GA1.1.123.456; _ga_8405RVT76Q=GS2.1.s123$o1"):
+                with self.subTest(accepted=value):
+                    start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie", extra_headers=((b"cookie", value),))
+                    self.assertEqual(start["status"], 200)
+                    self.assertNotIn(b"ga4_mp_consent.js", body)
+                    self.assertNotIn(b"googletagmanager.com/gtag", body)
+            for value in (b"_ga=GA1.1.123.456; cde_admin_session=synthetic", b"unknown=synthetic", b"_ga=x; _ga=y", b"_ga=", b"_ga=x; broken"):
+                with self.subTest(refused=value):
+                    start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie", extra_headers=((b"cookie", value),))
+                    self.assertEqual(start["status"], 200)
+                    self.assertNotIn(b"googletagmanager.com/gtag", body)
+                    self.assertNotIn(b"ga4_mp_consent.js", body)
+
+    def test_information_analytics_is_excluded_from_home_and_query(self):
+        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0", "CDE_GA04R3_SYNTHETIC": "0"}, clear=False):
+            for path, query in (("/", b""), ("/understanding-the-record", b"q=synthetic"), ("/records", b"")):
+                with self.subTest(path=path, query=query):
+                    _, body = self.asgi_get(path, "civicdecisionengine.ie", query)
+                    self.assertNotIn(b"googletagmanager.com/gtag", body)
+                    self.assertNotIn(b"ga4_mp_consent.js", body)
+
+    def test_google_is_limited_to_the_query_free_information_page(self):
         html = b"<html><head></head><body>public content</body></html>"
         with patch.dict(
             os.environ,
@@ -771,15 +877,18 @@ var localStorage={getItem:function(){return 'de'}};
             },
             clear=False,
         ):
-            root = public_origin.inject_public_html_head(html, "/")
-            archive = public_origin.inject_public_html_head(html, "/archive")
+            root = _public_html_with_legacy_fixture(html, "/")
+            archive = _public_html_with_legacy_fixture(html, "/archive")
+            information = _public_html_with_legacy_fixture(html, "/understanding-the-record")
+        information_result = _run_generated_consent_controller(control=information.decode(), storage=None, action="none")
         root_result = _run_generated_consent_controller(
             control=root.decode(), storage=None, action="none"
         )
         archive_result = _run_generated_consent_controller(
             control=archive.decode(), storage=None, action="none"
         )
-        self.assertEqual((root_result["gaChoiceCount"], root_result["clarityChoiceCount"]), (1, 1))
+        self.assertEqual((root_result["gaChoiceCount"], root_result["clarityChoiceCount"]), (0, 1))
+        self.assertEqual((information_result["gaChoiceCount"], information_result["clarityChoiceCount"]), (1, 0))
         self.assertEqual(
             (archive_result["gaChoiceCount"], archive_result["clarityChoiceCount"]),
             (0, 1),
@@ -790,11 +899,18 @@ var localStorage={getItem:function(){return 'de'}};
     def test_google_pageview_payload_uses_only_fixed_home_metadata(self):
         control = self._controller(clarity=False, google=True)
         self.assertIn(
-            'var pageLocation="https://civicdecisionengine.ie/",'
-            'pageTitle="Civic Decision Engine";',
+            'var pageLocation="https://civicdecisionengine.ie/understanding-the-record",'
+            'pageTitle="Understanding the Record";',
             control,
         )
         self.assertIn("send_page_view:false", control)
+        self.assertIn('window.gtag("set","cookie_expires",3600)', control)
+        self.assertIn("allow_google_signals:false", control)
+        self.assertIn("allow_ad_personalization_signals:false", control)
+        self.assertLess(
+            control.index('window.gtag("set",{send_page_view:false})'),
+            control.index('window.gtag("js",new Date())'),
+        )
         self.assertIn('page_referrer:"",ignore_referrer:true', control)
         self.assertIn(
             'window.gtag("event","page_view",{page_location:pageLocation,'
@@ -857,12 +973,15 @@ var localStorage={getItem:function(){return 'de'}};
                 public_origin.analytics_identifier_configuration(),
                 (google_id, clarity_id),
             )
-            result = public_origin.inject_public_html_head(
+            result = _public_html_with_legacy_fixture(
+                b"<html><head></head><body>synthetic</body></html>", "/understanding-the-record"
+            )
+            clarity_result = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>synthetic</body></html>", "/"
             )
 
         self.assertIn(google_id.encode(), result)
-        self.assertIn(clarity_id.encode(), result)
+        self.assertIn(clarity_id.encode(), clarity_result)
         self.assertNotIn(public_origin.GOOGLE_ANALYTICS_MEASUREMENT_ID.encode(), result)
         self.assertNotIn(public_origin.CLARITY_PROJECT_ID.encode(), result)
         self.assertLess(
@@ -886,6 +1005,7 @@ var localStorage={getItem:function(){return 'de'}};
         }
         invalid = (
             {},
+            {public_origin.ANALYTICS_TEST_ORIGIN_ENV: "https://["},
             {public_origin.ANALYTICS_TEST_GOOGLE_MEASUREMENT_ID_ENV: "bad\";alert(1)//"},
             {public_origin.ANALYTICS_TEST_CLARITY_PROJECT_ID_ENV: "bad<script>"},
             {
@@ -901,12 +1021,27 @@ var localStorage={getItem:function(){return 'de'}};
                     environment.pop(public_origin.ANALYTICS_TEST_GOOGLE_MEASUREMENT_ID_ENV)
                 with patch.dict(os.environ, environment, clear=True):
                     self.assertEqual(public_origin.analytics_identifier_configuration(), (None, None))
-                    result = public_origin.inject_public_html_head(
+                    result = _public_html_with_legacy_fixture(
                         b"<html><head></head><body>synthetic</body></html>", "/"
                     )
                 self.assertNotIn(b"data-cde-clarity-consent", result)
                 self.assertNotIn(public_origin.GOOGLE_ANALYTICS_MEASUREMENT_ID.encode(), result)
                 self.assertNotIn(public_origin.CLARITY_PROJECT_ID.encode(), result)
+
+    def test_malformed_analytics_test_origin_does_not_break_information_page(self):
+        environment = {
+            public_origin.CANONICAL_PUBLIC_ORIGIN_ENV: "https://analytics-test.example.test",
+            public_origin.ANALYTICS_TEST_MODE_ENV: "1",
+            public_origin.ANALYTICS_TEST_ORIGIN_ENV: "https://[",
+            public_origin.ANALYTICS_TEST_GOOGLE_MEASUREMENT_ID_ENV: "G-TEST1234",
+            public_origin.ANALYTICS_TEST_CLARITY_PROJECT_ID_ENV: "abc123def4",
+            public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1",
+            public_origin.CLARITY_ENABLED_ENV: "0",
+        }
+        with patch.dict(os.environ, environment, clear=True):
+            start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie")
+        self.assertEqual(start["status"], 200)
+        self.assertNotIn(b"googletagmanager.com/gtag", body)
 
     def test_test_mode_rejects_production_origins_and_known_aliases(self):
         for origin in (
@@ -941,15 +1076,20 @@ var localStorage={getItem:function(){return 'de'}};
         }
         with patch.dict(os.environ, environment, clear=True):
             _, body = self.asgi_get(
-                "/",
+                "/understanding-the-record",
                 "civicdecisionengine.ie",
                 extra_headers=((b"x-forwarded-host", b"attacker.example"),),
             )
 
-        self.assertIn(b"G-TEST1234", body)
-        self.assertIn(b"abc123def4", body)
+        self.assertNotIn(b"ga4_public_parent.js", body)
+        self.assertNotIn(b"G-TEST1234", body)
+        self.assertNotIn(b"abc123def4", body)
         self.assertNotIn(public_origin.GOOGLE_ANALYTICS_MEASUREMENT_ID.encode(), body)
         self.assertNotIn(public_origin.CLARITY_PROJECT_ID.encode(), body)
+        with patch.dict(os.environ, environment, clear=True):
+            start, status = self.asgi_get('/_public-analytics-status', 'civicdecisionengine.ie')
+        self.assertEqual(start['status'], 200)
+        self.assertIn(b'"enabled":false', status)
 
     def test_optional_analytics_preference_schema_fails_closed_for_legacy_or_invalid_values(self):
         with patch.dict(
@@ -960,7 +1100,7 @@ var localStorage={getItem:function(){return 'de'}};
             },
             clear=False,
         ):
-            result = public_origin.inject_public_html_head(
+            result = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>ok</body></html>", "/"
             )
         self.assertIn(b"JSON.parse(raw)", result)
@@ -969,7 +1109,7 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertIn(b"typeof v.ga!==\"boolean\"", result)
         self.assertIn(b"typeof v.clarity!==\"boolean\"", result)
         self.assertIn(b"window.localStorage.removeItem(legacyKey)", result)
-        self.assertIn(b"eraseGoogle();eraseClarity()", result)
+        self.assertIn(b"stop(null,{ga:false,clarity:false})", result)
         self.assertLess(
             result.index(b"window.gtag(\"consent\",\"default\""),
             result.index(b"window.gtag(\"config\""),
@@ -1003,12 +1143,12 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertIn(b'scopes.push(";domain="+d,";domain=."+d)', result)
         self.assertIn(b'Max-Age=0;path=/"+scope+";SameSite=Lax', result)
         self.assertIn(b'function eraseGoogle(){erase(/^_ga(?:_|$)/)}', result)
-        self.assertIn(b'if(!next.ga){removeLoaders("script[data-cde-google-loader=', result)
+        self.assertIn(b'removeLoaders("script[data-cde-google-loader=', result)
         self.assertIn(b'eraseGoogle();if(typeof window.gtag==="function")', result)
         self.assertIn(b'if(!next.clarity){removeLoaders("script[data-cde-clarity-loader=', result)
         self.assertIn(b'if(typeof window.clarity==="function")', result)
         self.assertLess(
-            result.index(b'if(!next.ga){removeLoaders("script[data-cde-google-loader='),
+            result.index(b'removeLoaders("script[data-cde-google-loader='),
             result.index(b'window.location.reload()'),
         )
 
@@ -1021,8 +1161,8 @@ var localStorage={getItem:function(){return 'de'}};
             },
             clear=False,
         ):
-            result = public_origin.inject_public_html_head(
-                b"<html><head></head><body>ok</body></html>", "/"
+            result = _public_html_with_legacy_fixture(
+                b"<html><head></head><body>ok</body></html>", "/understanding-the-record"
             )
         self.assertIn(b"googleEnabled=true", result)
         self.assertIn(b"clarityEnabled=false", result)
@@ -1040,7 +1180,7 @@ var localStorage={getItem:function(){return 'de'}};
             "/governed-reports/gr-1.json",
         ):
             with self.subTest(path=path):
-                result = public_origin.inject_public_html_head(html, path)
+                result = _public_html_with_legacy_fixture(html, path)
                 self.assertNotIn(b"data-cde-clarity-consent", result)
 
         with patch.dict(
@@ -1064,7 +1204,7 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertNotIn("DOCUMENTARY DRAFT FOR FOUNDER CONSIDERATION", text)
         self.assertNotIn("Part B — Documentary provenance", text)
         self.assertNotIn("data-cde-clarity-consent", text)
-        self.assertFalse(public_origin.is_analytics_eligible_public_path("/understanding-the-record"))
+        self.assertTrue(public_origin.is_google_analytics_eligible_public_path("/understanding-the-record"))
         self.assertTrue(public_origin.is_public_indexable_path("/understanding-the-record"))
         class ArticleText(HTMLParser):
             def __init__(self):
@@ -1192,6 +1332,7 @@ var localStorage={getItem:function(){return 'de'}};
                 block = source[block_start : next_start if next_start != -1 else None]
                 for key in (
                     "analytics_description",
+                    "analytics_description_ga_only",
                     "analytics_decline_both",
                     "analytics_preferences",
                     "analytics_preferences_label",
@@ -1230,7 +1371,7 @@ var localStorage={getItem:function(){return 'de'}};
             },
             clear=False,
         ):
-            result = public_origin.inject_public_html_head(
+            result = _public_html_with_legacy_fixture(
                 b"<html><head></head><body>ok</body></html>", "/"
             )
         self.assertEqual(result.count(b'class=\\"cde-analytics-action\\"'), 2)
@@ -1263,11 +1404,11 @@ var localStorage={getItem:function(){return 'de'}};
         )
         self.assertIn(b"separate operational enablement", body)
         self.assertIn(b"Microsoft Clarity \xe2\x80\x94 disabled", body)
-        self.assertIn(b"treated as expired when CDE reads it", body)
+        self.assertIn(b"Consent applies only to the current page document", body)
         self.assertNotIn(b"temporary validation", body)
         self.assertIn(b"Controller: Nick Moloney", body)
         self.assertIn(b"nickdebrief@gmail.com", body)
-        self.assertIn(b"cde_optional_analytics_preferences_v2", body)
+        self.assertIn(b"old saved choices are ignored", body)
         self.assertNotIn(b"data-cde-clarity-consent", body)
         self.assertNotIn(b"googletagmanager.com/gtag/js", body)
         self.assertNotIn(b"clarity.ms/tag/", body)
@@ -1280,19 +1421,19 @@ var localStorage={getItem:function(){return 'de'}};
             {
                 public_origin.CLARITY_ENABLED_ENV: "1",
                 public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1",
+                "CDE_GA4_MP_API_SECRET": "synthetic_secret",
             },
             clear=False,
         ):
             start, body = self.asgi_get("/privacy", "civicdecisionengine.ie")
         self.assertEqual(start["status"], 200)
-        self.assertIn(b"Google Analytics loading is enabled only", body)
+        self.assertIn(b"Google Analytics measurement is enabled only", body)
         self.assertIn(b"Microsoft Clarity is disabled", body)
         self.assertIn(b"Microsoft Clarity \xe2\x80\x94 disabled", body)
         self.assertIn(b"Microsoft Clarity is currently disabled", body)
         self.assertNotIn(b"Google Analytics is currently disabled", body)
-        self.assertIn(b"must disable and verify the stream\xe2\x80\x99s top-level Enhanced Measurement control", body)
-        self.assertIn(b"does not itself emit scroll, outbound-click, site-search, form-interaction, video-engagement, or file-download events", body)
-        self.assertIn(b"may still generate documented automatic events", body)
+        self.assertIn(b"through CDE\xe2\x80\x99s server", body)
+        self.assertIn(b"It does not send the raw referrer, query string, case content, account identity or visitor IP address", body)
         self.assertNotIn(b"CDE does not enable enhanced measurement", body)
 
     def test_privacy_notice_link_is_present_in_the_public_footer(self):
