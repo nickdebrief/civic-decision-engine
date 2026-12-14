@@ -5,8 +5,10 @@ import hmac
 import json
 import os
 import sqlite3
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from api import governed_retention_register as retention
 
@@ -48,9 +50,34 @@ class RetentionRegisterTests(unittest.TestCase):
 
     def setUp(self):
         self.db = sqlite3.connect(":memory:"); self.db.row_factory = sqlite3.Row; retention.ensure_tables(self.db)
-        self.old = os.environ.get("CDE_ADMIN_SESSION_SECRET"); os.environ["CDE_ADMIN_SESSION_SECRET"] = "stage84-test-secret"
+        self.old = {key: os.environ.get(key) for key in ("CDE_ADMIN_SESSION_SECRET", "RECORDS_DB_PATH", "CDE_ATTACHMENT_ROOT", "CDE_REPORT_ARTIFACT_ROOT", "CDE_RECOVERY_ROOT", "CDE_STAGE84_EXTERNAL_ROOT")}
+        self.scope = tempfile.TemporaryDirectory(); root = Path(self.scope.name)
+        database = root / "records.db"; database.write_bytes(b"synthetic-db")
+        roots = {"primary_database": database}
+        for name in retention.MANAGED_STORE_CLASSES[1:]:
+            directory = root / name; directory.mkdir(); (directory / "synthetic-metadata").write_text(name)
+            roots[name] = directory
+        os.environ.update({"CDE_ADMIN_SESSION_SECRET": "stage84-test-secret", "RECORDS_DB_PATH": str(database),
+                           "CDE_ATTACHMENT_ROOT": str(roots["attachments_and_intake"]),
+                           "CDE_REPORT_ARTIFACT_ROOT": str(roots["report_artifacts"]),
+                           "CDE_RECOVERY_ROOT": str(roots["recovery_artifacts"]),
+                           "CDE_STAGE84_EXTERNAL_ROOT": str(roots["external_or_detached"])})
         self.owner = _token("owner-a")
         self.reviewer = _token("reviewer-b")
+        coverage = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                   "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        retention.record_coverage_evidence(
+            self.db, inventory=coverage, writers=writers,
+            cross_store={"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID, "enforced": True},
+            evidence=["synthetic-stage84-fence"], actor=self.owner)
+        inventory = retention.capture_authoritative_inventory(
+            self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+            store_roots=retention.managed_store_roots(), actor=self.owner)
+        retention.establish_cross_store_fence(
+            self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+            inventory_id=inventory["inventory_id"], actor=self.owner)
         self.db.execute("INSERT INTO governed_retention_policies(policy_id,revision,policy_json,available) VALUES(?,?,?,1)", ("policy-syn", 1, json.dumps(self._policy_document())))
         self.db.execute("INSERT INTO governed_retention_authorities(authority_id,revision,username,role,available) VALUES(?,?,?,?,1)", ("synthetic-owner", 1, "owner-a", "owner"))
         self.db.execute("INSERT INTO governed_retention_authorities(authority_id,revision,username,role,available) VALUES(?,?,?,?,1)", ("synthetic-reviewer", 1, "reviewer-b", "reviewer"))
@@ -59,9 +86,11 @@ class RetentionRegisterTests(unittest.TestCase):
         self.db.commit()
 
     def tearDown(self):
-        if self.old is None: os.environ.pop("CDE_ADMIN_SESSION_SECRET", None)
-        else: os.environ["CDE_ADMIN_SESSION_SECRET"] = self.old
+        for key, value in self.old.items():
+            if value is None: os.environ.pop(key, None)
+            else: os.environ[key] = value
         self.db.close()
+        self.scope.cleanup()
 
     def _seed_current_approved_chain(self, *, outcome="eligible", review="assessed", procedure="under_review", version=50):
         """Disposable immutable chain fixture for recovery-path tests only."""
@@ -155,6 +184,128 @@ class RetentionRegisterTests(unittest.TestCase):
                 writer_coverage_complete=True,
                 cross_store_enforcement_complete=True,
             )
+
+    def test_coverage_boundary_requires_all_store_writer_and_cross_store_classes(self):
+        inventory = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        incomplete = retention.evaluate_coverage_boundary(
+            inventory={"boundary_id": "synthetic-boundary", "coverage": {**inventory["coverage"], "external_or_detached": False}},
+            writers={"boundary_id": "synthetic-boundary", "coverage": {**writers["coverage"], "direct_store_access": False}},
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": False},
+        )
+        self.assertEqual(incomplete["missing_store_classes"], ["external_or_detached"])
+        self.assertEqual(incomplete["missing_writer_classes"], ["direct_store_access"])
+        self.assertEqual(incomplete["blockers"], ["authoritative_inventory_incomplete", "writer_coverage_incomplete", "cross_store_enforcement_incomplete"])
+        complete = retention.evaluate_coverage_boundary(
+            inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+        )
+        self.assertTrue(complete["coverage_evidence_complete"])
+        self.assertTrue(complete["cross_store_boundary_bound"])
+        self.assertFalse(complete["operational_admission_authorized"])
+        mismatch = retention.evaluate_coverage_boundary(
+            inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "different-boundary", "enforced": True},
+        )
+        self.assertEqual(mismatch["blockers"], ["cross_store_enforcement_incomplete"])
+        self.assertFalse(mismatch["cross_store_boundary_bound"])
+        with self.assertRaisesRegex(ValueError, "operational_coverage_invalid"):
+            retention.evaluate_coverage_boundary(
+                inventory={"boundary_id": "synthetic-boundary", "coverage": {}},
+                writers=writers, cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+            )
+
+    def test_immutable_coverage_evidence_enforces_writer_fence_without_execution(self):
+        inventory = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        incomplete = retention.record_coverage_evidence(
+            self.db, inventory=inventory,
+            writers={"boundary_id": "synthetic-boundary", "coverage": {**writers["coverage"], "external_ingestion": False}},
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": False},
+            evidence=["synthetic-coverage-gap"], actor=self.owner,
+        )
+        self.assertFalse(incomplete["coverage_evidence_complete"])
+        with self.assertRaisesRegex(ValueError, "writer_exclusion_unestablished"):
+            retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="application_runtime")
+        complete = retention.record_coverage_evidence(
+            self.db, inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+            evidence=["synthetic-coverage-complete"], actor=self.owner,
+        )
+        fence = retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="application_runtime")
+        self.assertEqual(fence["coverage_evidence_id"], complete["coverage_evidence_id"])
+        self.assertTrue(fence["writer_fence_current"])
+        self.assertFalse(fence["execution_authorized"])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE governed_retention_coverage_evidence SET boundary_id='altered' WHERE id=?", (complete["coverage_evidence_id"],))
+        with self.assertRaisesRegex(ValueError, "writer_class_invalid"):
+            retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="unknown")
+
+    def test_private_stage84_mutation_requires_current_fence_epoch(self):
+        before = retention.get_subject(self.db, "SYN-1")
+        retention.advance_writer_fence(self.db, actor=self.owner, reason="synthetic scope change")
+        self.db.commit()
+        self.assertEqual(retention.coverage_evidence_status(self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID)["blockers"], ["coverage_evidence_stale"])
+        with self.assertRaisesRegex(ValueError, "writer_exclusion_unestablished"):
+            retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner,
+                                           expected_version=1, idempotency_key="stale-fence", reason="blocked")
+        self.assertEqual(retention.get_subject(self.db, "SYN-1")["stored_tuple"], before["stored_tuple"])
+        coverage = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                   "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        refreshed = retention.record_coverage_evidence(
+            self.db, inventory=coverage, writers=writers,
+            cross_store={"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID, "enforced": True},
+            evidence=["synthetic-stage84-fence-refresh"], actor=self.owner)
+        inventory = retention.capture_authoritative_inventory(
+            self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+            store_roots=retention.managed_store_roots(), actor=self.owner)
+        retention.establish_cross_store_fence(
+            self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+            inventory_id=inventory["inventory_id"], actor=self.owner)
+        self.db.commit()
+        started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner,
+                                                 expected_version=1, idempotency_key="fresh-fence", reason="allowed")
+        self.assertEqual(started["resulting_version"], 2)
+        self.assertEqual(retention.coverage_evidence_status(self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID)["fence_epoch"], refreshed["fence_epoch"])
+
+    def test_authoritative_inventory_and_cross_store_fence_are_metadata_bound(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            database = root / "records.db"; database.write_bytes(b"synthetic-db")
+            stores = {"primary_database": database}
+            for name in retention.MANAGED_STORE_CLASSES[1:]:
+                directory = root / name; directory.mkdir(); (directory / "synthetic-metadata").write_text(name)
+                stores[name] = directory
+            inventory = retention.capture_authoritative_inventory(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                store_roots=stores, actor=self.owner)
+            self.assertTrue(inventory["inventory_complete"])
+            fence = retention.establish_cross_store_fence(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                inventory_id=inventory["inventory_id"], actor=self.owner)
+            current = retention.require_governed_writer_for_inventory(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                writer_class="administrative_paths", store_roots=stores)
+            self.assertEqual(current["cross_store_fence_id"], fence["cross_store_fence_id"])
+            self.assertFalse(current["execution_authorized"])
+            (root / "report_artifacts" / "changed").write_text("changed")
+            self.assertEqual(retention.verify_cross_store_fence(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                store_roots=stores)["blockers"], ["cross_store_inventory_changed"])
+            with self.assertRaisesRegex(ValueError, "cross_store_enforcement_unestablished"):
+                retention.require_governed_writer_for_inventory(
+                    self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    writer_class="administrative_paths", store_roots=stores)
+
+    def test_private_mutation_refuses_changed_managed_root(self):
+        Path(os.environ["CDE_REPORT_ARTIFACT_ROOT"]).joinpath("changed").write_text("changed")
+        before = retention.get_subject(self.db, "SYN-1")
+        with self.assertRaisesRegex(ValueError, "cross_store_enforcement_unestablished"):
+            retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner,
+                                           expected_version=1, idempotency_key="changed-root", reason="blocked")
+        self.assertEqual(retention.get_subject(self.db, "SYN-1")["stored_tuple"], before["stored_tuple"])
 
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")

@@ -49,6 +49,7 @@ class StreamingMBOXIngestionTests(unittest.TestCase):
                 "ADMIN_PASSWORD": "admin-password",
                 "CDE_ADMIN_SESSION_SECRET": "session-secret",
                 "CDE_DOCUMENT_INTAKE_ROOT": str(self.root),
+                "RECORDS_DB_PATH": str(self.root.parent / "records.db"),
                 "CDE_DOCUMENT_INTAKE_MAX_BYTES": "512",
                 "MAX_STREAMING_MBOX_UPLOAD_BYTES": str(4 * 1024 * 1024),
                 "STREAMING_MBOX_CHUNK_BYTES": "2048",
@@ -288,9 +289,22 @@ class StreamingMBOXIngestionTests(unittest.TestCase):
                 item["intake_id"],
                 status,
                 actor="stream-admin",
+                actor_role="admin",
                 note=f"{status} note",
                 root=self.root,
+                lifecycle_db_path=self.root.parent / "records.db",
             )
+        # This assertion covers the explicitly authorised synthetic public view.
+        from api.document_lifecycle_events import list_lifecycle_decisions
+        from api.mbox_disclosure import record_decision
+        db = self.root.parent / "records.db"
+        publication = list_lifecycle_decisions(intake_id=item["intake_id"], db_path=db)[-1]
+        record_decision(
+            db, intake_id=item["intake_id"], source_sha256=item["sha256_hash"],
+            publication_decision_key=publication["decision_key"], action="grant_complete",
+            actor="stream-admin", actor_role="admin", rationale="Synthetic complete disclosure",
+            includes_correspondence=True, includes_attachments=True,
+        )
         public_page = documents.public_document_page(item["intake_id"]).content
         self.assertIn("Governed Streaming Mailbox Intake", public_page)
         self.assertIn("Streaming upload completed", public_page)
