@@ -128,6 +128,34 @@ class RetentionRegisterTests(unittest.TestCase):
         self.assertEqual(complete["resulting_version"], 3)
         self.assertEqual(retention.get_subject(self.db, "SYN-1")["inventory_state"], "complete_with_limits")
 
+    def test_operational_admission_remains_disabled_until_coverage_and_authority_exist(self):
+        incomplete = retention.evaluate_operational_admission(
+            authoritative_inventory_complete=False,
+            writer_coverage_complete=False,
+            cross_store_enforcement_complete=False,
+        )
+        self.assertEqual(incomplete["blockers"], [
+            "authoritative_inventory_incomplete",
+            "writer_coverage_incomplete",
+            "cross_store_enforcement_incomplete",
+        ])
+        self.assertFalse(incomplete["coverage_evidence_complete"])
+        complete = retention.evaluate_operational_admission(
+            authoritative_inventory_complete=True,
+            writer_coverage_complete=True,
+            cross_store_enforcement_complete=True,
+        )
+        self.assertEqual(complete["blockers"], [])
+        self.assertTrue(complete["coverage_evidence_complete"])
+        self.assertFalse(complete["operational_admission_authorized"])
+        self.assertFalse(complete["execution_authorized"])
+        with self.assertRaisesRegex(ValueError, "operational_coverage_invalid"):
+            retention.evaluate_operational_admission(
+                authoritative_inventory_complete=1,
+                writer_coverage_complete=True,
+                cross_store_enforcement_complete=True,
+            )
+
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")
         incomplete = retention.record_inventory(self.db, subject_identifier="SYN-1", outcome="incomplete", copies={"backups": {"status": "unknown"}}, evidence=["gap"], limitations="unknown backups", actor=self.owner, expected_version=started["resulting_version"], idempotency_key="incomplete", reason="gap")

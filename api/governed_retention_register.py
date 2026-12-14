@@ -131,6 +131,38 @@ def create_subject(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
     raise ValueError("retention_register_admission_disabled")
 
 
+def evaluate_operational_admission(*, authoritative_inventory_complete: Any,
+                                   writer_coverage_complete: Any,
+                                   cross_store_enforcement_complete: Any) -> dict[str, Any]:
+    """Evaluate the minimum coverage evidence without enabling an operation.
+
+    This is deliberately a pure, fail-closed planning control.  It neither
+    reads a store nor admits a subject.  Even a complete synthetic projection
+    cannot authorize operational retention, recovery, or disposal.
+    """
+    coverage = {
+        "authoritative_inventory_complete": authoritative_inventory_complete,
+        "writer_coverage_complete": writer_coverage_complete,
+        "cross_store_enforcement_complete": cross_store_enforcement_complete,
+    }
+    if any(not isinstance(value, bool) for value in coverage.values()):
+        raise ValueError("retention_operational_coverage_invalid")
+    blockers = [
+        code for key, code in (
+            ("authoritative_inventory_complete", "authoritative_inventory_incomplete"),
+            ("writer_coverage_complete", "writer_coverage_incomplete"),
+            ("cross_store_enforcement_complete", "cross_store_enforcement_incomplete"),
+        ) if not coverage[key]
+    ]
+    return {
+        **coverage,
+        "blockers": blockers,
+        "coverage_evidence_complete": not blockers,
+        "operational_admission_authorized": False,
+        "execution_authorized": False,
+    }
+
+
 def _validate_subject_binding(subject: Mapping[str, Any]) -> None:
     """Validate an exact synthetic subject binding without any remote lookup."""
     if subject["subject_type"] not in SUBJECT_TYPES:
