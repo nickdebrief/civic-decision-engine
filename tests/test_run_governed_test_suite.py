@@ -139,9 +139,9 @@ class GovernedSuiteTests(unittest.TestCase):
         transitioned = {
             "tests.test_canonical_public_origin": ("real_asgi", "unittest", 20),
             "tests.test_run_governed_test_suite": ("neutral", "unittest", 80),
-            "tests.test_s84_r5_application": ("real_asgi", "unittest", 83),
-            "tests.test_s84_r5_disclosure_decisions": ("neutral", "unittest", 84),
-            "tests.test_s84_r5_mbox_boundary": ("neutral", "unittest", 85),
+            "tests.test_s84_r5_application": ("real_asgi", "unittest", 82),
+            "tests.test_s84_r5_disclosure_decisions": ("neutral", "unittest", 83),
+            "tests.test_s84_r5_mbox_boundary": ("neutral", "unittest", 84),
             "tests.test_stage77_custody_evidence": ("neutral", "unittest", 127),
             "tests.test_stage78b_pathway_output_equivalence": ("neutral", "unittest", 135),
             "tests.test_stage78e_governed_report_publication_review": ("neutral", "unittest", 138),

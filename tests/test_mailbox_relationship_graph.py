@@ -90,6 +90,7 @@ class MailboxRelationshipGraphTests(unittest.TestCase):
                 "ADMIN_PASSWORD": "admin-password",
                 "CDE_ADMIN_SESSION_SECRET": "session-secret",
                 "CDE_DOCUMENT_INTAKE_ROOT": str(self.root),
+                "RECORDS_DB_PATH": str(self.root.parent / "records.db"),
             },
             clear=False,
         )
@@ -109,10 +110,24 @@ class MailboxRelationshipGraphTests(unittest.TestCase):
                 item["intake_id"],
                 status,
                 actor="graph-admin",
+                actor_role="admin",
                 note=f"{status} note",
                 changed_at=timestamp,
                 root=self.root,
+                lifecycle_db_path=self.root.parent / "records.db",
             )
+        from api.document_lifecycle_events import list_lifecycle_decisions
+        from api.mbox_disclosure import record_decision
+        publication = list_lifecycle_decisions(
+            intake_id=item["intake_id"], db_path=self.root.parent / "records.db"
+        )[-1]
+        record_decision(
+            self.root.parent / "records.db", intake_id=item["intake_id"],
+            source_sha256=item["sha256_hash"],
+            publication_decision_key=publication["decision_key"], action="grant_complete",
+            actor="graph-admin", actor_role="admin", rationale="Synthetic complete disclosure",
+            includes_correspondence=True, includes_attachments=True,
+        )
         return item
 
     def _store_mailbox(self, data: bytes | None = None, **overrides):
@@ -223,7 +238,7 @@ class MailboxRelationshipGraphTests(unittest.TestCase):
             case_="CASE-2026-MCI-001",
             reference="REF-MCI-64",
             status="parsed",
-        )
+        ).content
 
         self.assertIn("nodes", graph)
         self.assertIn("edges", graph)
