@@ -322,16 +322,21 @@ class RetentionRegisterTests(unittest.TestCase):
             stores = {name: root / name for name in retention.MANAGED_STORE_CLASSES}
             for store in stores.values():
                 store.mkdir()
-            proc = root / "proc" / "42"; (proc / "fdinfo").mkdir(parents=True); (proc / "fd").mkdir()
-            (proc / "comm").write_text("uvicorn\n")
+            proc_root = root / "proc"
+            for pid, parent in (("42", "1"), ("43", "42"), ("44", "42")):
+                proc = proc_root / pid; (proc / "fdinfo").mkdir(parents=True); (proc / "fd").mkdir()
+                (proc / "status").write_text(f"PPid:\t{parent}\n")
+            proc = proc_root / "43"
             target = stores["attachments_and_intake"] / "active-write"; target.write_text("synthetic")
             (proc / "fd" / "3").symlink_to(target)
             (proc / "fdinfo" / "3").write_text("flags:\t0100001\n")
-            observation = retention.observe_runtime_writers(stores, proc_root=root / "proc")
+            observation = retention.observe_runtime_writers(stores, proc_root=proc_root)
         self.assertTrue(observation["process_metadata_observed"])
         self.assertTrue(observation["observed_writer_activity"])
-        self.assertEqual(observation["observed_runtime_identities"], [{
-            "identity_class": "application_runtime", "writable_store_classes": ["attachments_and_intake"]}])
+        self.assertEqual(observation["observed_runtime_identities"], [
+            {"identity_class": "runtime_child_unclassified", "writable_store_classes": ["attachments_and_intake"]},
+            {"identity_class": "runtime_supervisor_topology", "writable_store_classes": []},
+        ])
         self.assertFalse(observation["writer_participation_established"])
         self.assertFalse(observation["writer_exclusion_established"])
 
