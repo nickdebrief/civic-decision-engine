@@ -24,6 +24,8 @@ P_VALUES = frozenset({"recorded", "under_review", "closed", "reopened"})
 SUBJECT_TYPES = frozenset({"internal_object_version", "repository_commit", "pull_request", "target_bound_deployment", "retained_artifact_reference", "recovery_bundle_reference"})
 COPY_CLASSES = ("primary_storage", "attachments", "backups", "replicas", "logs", "exports", "recovery_bundles")
 INELIGIBLE = frozenset({"applicable_active_hold", "relevant_unresolved_obligation", "policy_scope_excludes_subject", "rule_condition_not_satisfied"})
+MANAGED_STORE_CLASSES = ("primary_database", "attachments_and_intake", "report_artifacts", "recovery_artifacts", "external_or_detached")
+MANAGED_WRITER_CLASSES = ("application_runtime", "administrative_paths", "background_worker", "direct_store_access", "external_ingestion")
 
 
 def _now() -> str:
@@ -160,6 +162,48 @@ def evaluate_operational_admission(*, authoritative_inventory_complete: Any,
         "coverage_evidence_complete": not blockers,
         "operational_admission_authorized": False,
         "execution_authorized": False,
+    }
+
+
+def _coverage_manifest(value: Any, classes: tuple[str, ...]) -> tuple[str, Mapping[str, bool]]:
+    if not isinstance(value, Mapping) or set(value) != {"boundary_id", "coverage"}:
+        raise ValueError("retention_operational_coverage_invalid")
+    boundary_id = _required(value.get("boundary_id"), "retention_operational_coverage_invalid", 256)
+    coverage = value.get("coverage")
+    if (not isinstance(coverage, Mapping) or set(coverage) != set(classes)
+            or any(not isinstance(covered, bool) for covered in coverage.values())):
+        raise ValueError("retention_operational_coverage_invalid")
+    return boundary_id, coverage
+
+
+def evaluate_coverage_boundary(*, inventory: Any, writers: Any,
+                               cross_store: Any) -> dict[str, Any]:
+    """Bind inventory and writer coverage to one fail-closed scope boundary.
+
+    The inputs are evidence claims, not store access.  This function never
+    admits material or authorizes an operation; unknown classes must remain
+    false rather than being silently excluded.
+    """
+    inventory_boundary, store_coverage = _coverage_manifest(inventory, MANAGED_STORE_CLASSES)
+    writer_boundary, writer_coverage = _coverage_manifest(writers, MANAGED_WRITER_CLASSES)
+    if not isinstance(cross_store, Mapping) or set(cross_store) != {"boundary_id", "enforced"}:
+        raise ValueError("retention_operational_coverage_invalid")
+    cross_boundary = _required(cross_store.get("boundary_id"), "retention_operational_coverage_invalid", 256)
+    enforced = cross_store.get("enforced")
+    if not isinstance(enforced, bool):
+        raise ValueError("retention_operational_coverage_invalid")
+    boundary_bound = inventory_boundary == writer_boundary == cross_boundary
+    result = evaluate_operational_admission(
+        authoritative_inventory_complete=all(store_coverage.values()),
+        writer_coverage_complete=all(writer_coverage.values()),
+        cross_store_enforcement_complete=boundary_bound and enforced,
+    )
+    return {
+        **result,
+        "boundary_id": cross_boundary,
+        "cross_store_boundary_bound": boundary_bound,
+        "missing_store_classes": [name for name in MANAGED_STORE_CLASSES if not store_coverage[name]],
+        "missing_writer_classes": [name for name in MANAGED_WRITER_CLASSES if not writer_coverage[name]],
     }
 
 

@@ -156,6 +156,36 @@ class RetentionRegisterTests(unittest.TestCase):
                 cross_store_enforcement_complete=True,
             )
 
+    def test_coverage_boundary_requires_all_store_writer_and_cross_store_classes(self):
+        inventory = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        incomplete = retention.evaluate_coverage_boundary(
+            inventory={"boundary_id": "synthetic-boundary", "coverage": {**inventory["coverage"], "external_or_detached": False}},
+            writers={"boundary_id": "synthetic-boundary", "coverage": {**writers["coverage"], "direct_store_access": False}},
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": False},
+        )
+        self.assertEqual(incomplete["missing_store_classes"], ["external_or_detached"])
+        self.assertEqual(incomplete["missing_writer_classes"], ["direct_store_access"])
+        self.assertEqual(incomplete["blockers"], ["authoritative_inventory_incomplete", "writer_coverage_incomplete", "cross_store_enforcement_incomplete"])
+        complete = retention.evaluate_coverage_boundary(
+            inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+        )
+        self.assertTrue(complete["coverage_evidence_complete"])
+        self.assertTrue(complete["cross_store_boundary_bound"])
+        self.assertFalse(complete["operational_admission_authorized"])
+        mismatch = retention.evaluate_coverage_boundary(
+            inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "different-boundary", "enforced": True},
+        )
+        self.assertEqual(mismatch["blockers"], ["cross_store_enforcement_incomplete"])
+        self.assertFalse(mismatch["cross_store_boundary_bound"])
+        with self.assertRaisesRegex(ValueError, "operational_coverage_invalid"):
+            retention.evaluate_coverage_boundary(
+                inventory={"boundary_id": "synthetic-boundary", "coverage": {}},
+                writers=writers, cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+            )
+
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")
         incomplete = retention.record_inventory(self.db, subject_identifier="SYN-1", outcome="incomplete", copies={"backups": {"status": "unknown"}}, evidence=["gap"], limitations="unknown backups", actor=self.owner, expected_version=started["resulting_version"], idempotency_key="incomplete", reason="gap")
