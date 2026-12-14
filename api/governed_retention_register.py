@@ -438,6 +438,67 @@ def managed_store_roots() -> dict[str, Path | None]:
     }
 
 
+_RUNTIME_WRITER_IDENTITIES = {"uvicorn": "application_runtime"}
+
+
+def observe_runtime_writers(store_roots: Any, *, proc_root: Path = Path("/proc")) -> dict[str, Any]:
+    """Return sanitised point-in-time writer metadata without reading content.
+
+    Process IDs, command arguments, paths, descriptor numbers and file contents
+    are deliberately not returned.  This observation cannot establish writer
+    exclusion or complete participation.
+    """
+    if not isinstance(store_roots, Mapping) or set(store_roots) != set(MANAGED_STORE_CLASSES):
+        raise ValueError("retention_inventory_scope_invalid")
+    roots = {name: Path(root) for name, root in store_roots.items() if root is not None}
+    observed: dict[str, set[str]] = {identity: set() for identity in set(_RUNTIME_WRITER_IDENTITIES.values())}
+    unknown_processes = 0
+    try:
+        processes = [item for item in proc_root.iterdir() if item.name.isdigit()]
+    except OSError:
+        return {"process_metadata_observed": False, "observed_runtime_identities": [],
+                "unknown_process_count": 0, "observed_writer_activity": False,
+                "writer_participation_established": False, "writer_exclusion_established": False,
+                "blockers": ["runtime_process_metadata_unavailable"]}
+    for process in processes:
+        try:
+            command = (process / "comm").read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        identity = _RUNTIME_WRITER_IDENTITIES.get(command)
+        if identity is None:
+            unknown_processes += 1
+            continue
+        try:
+            descriptors = list((process / "fd").iterdir())
+        except OSError:
+            continue
+        for descriptor in descriptors:
+            try:
+                flags = next(line.split()[1] for line in (process / "fdinfo" / descriptor.name).read_text(encoding="utf-8").splitlines() if line.startswith("flags:"))
+                writable = int(flags, 8) & (os.O_WRONLY | os.O_RDWR)
+                target = Path(os.readlink(descriptor))
+            except (OSError, StopIteration, ValueError):
+                continue
+            if not writable:
+                continue
+            for store, root in roots.items():
+                try:
+                    target.relative_to(root)
+                except ValueError:
+                    continue
+                observed[identity].add(store)
+                break
+    identities = [{"identity_class": identity, "writable_store_classes": sorted(stores)}
+                  for identity, stores in sorted(observed.items()) if stores]
+    return {"process_metadata_observed": True, "observed_runtime_identities": identities,
+            "unknown_process_count": unknown_processes,
+            "observed_writer_activity": bool(identities),
+            "writer_participation_established": False, "writer_exclusion_established": False,
+            "blockers": ["writer_observation_point_in_time", "writer_identity_mapping_incomplete",
+                         "unmanaged_writer_population_unknown"]}
+
+
 def require_governed_writer_for_inventory(conn: sqlite3.Connection, *, boundary_id: Any,
                                           writer_class: Any, store_roots: Any) -> dict[str, Any]:
     """Require both the writer guard and an unchanged authoritative inventory."""
