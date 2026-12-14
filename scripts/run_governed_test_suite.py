@@ -32,6 +32,9 @@ tests.test_admin_audit_traceability tests.test_admin_console_navigation_and_tabl
     "tests.test_canonical_public_origin",
     "tests.test_n07_failure_event_v1",
     "tests.test_run_governed_test_suite",
+    "tests.test_s84_r5_application",
+    "tests.test_s84_r5_disclosure_decisions",
+    "tests.test_s84_r5_mbox_boundary",
     "tests.test_stage77_custody_evidence",
     "tests.test_stage78b_pathway_output_equivalence",
     "tests.test_stage78e_governed_report_publication_review",
@@ -54,6 +57,7 @@ tests.test_admin_audit_traceability tests.test_admin_console_navigation_and_tabl
 REAL_ASGI_MODULES = frozenset({
     "tests.test_ga4_measurement_protocol",
     "tests.test_canonical_public_origin",
+    "tests.test_s84_r5_application",
     "tests.test_stage80_1_governed_transcripts_asgi",
     "tests.test_stage81_governed_defect_register_asgi",
     "tests.test_stage82_governed_challenge_register_asgi",
