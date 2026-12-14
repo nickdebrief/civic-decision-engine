@@ -51,6 +51,14 @@ class RetentionRegisterTests(unittest.TestCase):
         self.old = os.environ.get("CDE_ADMIN_SESSION_SECRET"); os.environ["CDE_ADMIN_SESSION_SECRET"] = "stage84-test-secret"
         self.owner = _token("owner-a")
         self.reviewer = _token("reviewer-b")
+        coverage = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                   "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        retention.record_coverage_evidence(
+            self.db, inventory=coverage, writers=writers,
+            cross_store={"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID, "enforced": True},
+            evidence=["synthetic-stage84-fence"], actor=self.owner)
         self.db.execute("INSERT INTO governed_retention_policies(policy_id,revision,policy_json,available) VALUES(?,?,?,1)", ("policy-syn", 1, json.dumps(self._policy_document())))
         self.db.execute("INSERT INTO governed_retention_authorities(authority_id,revision,username,role,available) VALUES(?,?,?,?,1)", ("synthetic-owner", 1, "owner-a", "owner"))
         self.db.execute("INSERT INTO governed_retention_authorities(authority_id,revision,username,role,available) VALUES(?,?,?,?,1)", ("synthetic-reviewer", 1, "reviewer-b", "reviewer"))
@@ -211,6 +219,29 @@ class RetentionRegisterTests(unittest.TestCase):
             self.db.execute("UPDATE governed_retention_coverage_evidence SET boundary_id='altered' WHERE id=?", (complete["coverage_evidence_id"],))
         with self.assertRaisesRegex(ValueError, "writer_class_invalid"):
             retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="unknown")
+
+    def test_private_stage84_mutation_requires_current_fence_epoch(self):
+        before = retention.get_subject(self.db, "SYN-1")
+        retention.advance_writer_fence(self.db, actor=self.owner, reason="synthetic scope change")
+        self.db.commit()
+        self.assertEqual(retention.coverage_evidence_status(self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID)["blockers"], ["coverage_evidence_stale"])
+        with self.assertRaisesRegex(ValueError, "writer_exclusion_unestablished"):
+            retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner,
+                                           expected_version=1, idempotency_key="stale-fence", reason="blocked")
+        self.assertEqual(retention.get_subject(self.db, "SYN-1")["stored_tuple"], before["stored_tuple"])
+        coverage = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                    "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID,
+                   "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        refreshed = retention.record_coverage_evidence(
+            self.db, inventory=coverage, writers=writers,
+            cross_store={"boundary_id": retention.STAGE84_MANAGED_BOUNDARY_ID, "enforced": True},
+            evidence=["synthetic-stage84-fence-refresh"], actor=self.owner)
+        self.db.commit()
+        started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner,
+                                                 expected_version=1, idempotency_key="fresh-fence", reason="allowed")
+        self.assertEqual(started["resulting_version"], 2)
+        self.assertEqual(retention.coverage_evidence_status(self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID)["fence_epoch"], refreshed["fence_epoch"])
 
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")
