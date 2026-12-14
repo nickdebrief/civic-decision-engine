@@ -299,6 +299,23 @@ class RetentionRegisterTests(unittest.TestCase):
                     self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
                     writer_class="administrative_paths", store_roots=stores)
 
+    def test_inventory_reports_sanitised_unobservable_root_reasons(self):
+        roots = retention.managed_store_roots()
+        roots["report_artifacts"] = None
+        roots["recovery_artifacts"] = Path(self.scope.name) / "missing-recovery"
+        inventory = retention.capture_authoritative_inventory(
+            self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+            store_roots=roots, actor=self.owner)
+        self.assertFalse(inventory["inventory_complete"])
+        self.assertEqual(inventory["stores"]["report_artifacts"], {
+            "observed": False, "observation_status": "unconfigured"})
+        self.assertEqual(inventory["stores"]["recovery_artifacts"], {
+            "observed": False, "observation_status": "absent"})
+        with self.assertRaisesRegex(ValueError, "inventory_incomplete"):
+            retention.establish_cross_store_fence(
+                self.db, boundary_id=retention.STAGE84_MANAGED_BOUNDARY_ID,
+                inventory_id=inventory["inventory_id"], actor=self.owner)
+
     def test_private_mutation_refuses_changed_managed_root(self):
         Path(os.environ["CDE_REPORT_ARTIFACT_ROOT"]).joinpath("changed").write_text("changed")
         before = retention.get_subject(self.db, "SYN-1")

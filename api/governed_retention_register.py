@@ -311,37 +311,53 @@ def require_governed_writer(conn: sqlite3.Connection, *, boundary_id: Any,
             "writer_fence_current": True, "execution_authorized": False}
 
 
-def _inventory_root(root: Any) -> tuple[int, str] | None:
+def _inventory_root(root: Any) -> tuple[int, str] | str:
+    """Return only a sanitised observability classification for failed roots."""
     if root is None:
-        return None
+        return "unconfigured"
     try:
         path = Path(root)
         state = path.lstat()
+    except FileNotFoundError:
+        return "absent"
+    except PermissionError:
+        return "unreadable"
     except (OSError, TypeError, ValueError):
-        return None
+        return "unobservable"
     if path.is_symlink():
-        return None
+        return "symlink_disallowed"
     digest = hashlib.sha256()
     count = 0
-    def observe(current: Path, relative: str) -> bool:
+    def observe(current: Path, relative: str) -> str | None:
         nonlocal count
         try:
             item = current.lstat()
+        except PermissionError:
+            return "unreadable"
         except OSError:
-            return False
+            return "unobservable"
         if current.is_symlink():
-            return False
+            return "symlink_disallowed"
         digest.update((relative + "\0" + str(item.st_mode) + "\0" + str(item.st_size) + "\0" + str(item.st_mtime_ns)).encode())
         count += 1
         if current.is_dir():
             try:
                 children = sorted(current.iterdir(), key=lambda child: child.name)
+            except PermissionError:
+                return "unreadable"
             except OSError:
-                return False
-            return all(observe(child, relative + "/" + child.name) for child in children)
-        return current.is_file()
-    if not (os.path.isfile(path) or os.path.isdir(path)) or not observe(path, "."):
-        return None
+                return "unobservable"
+            for child in children:
+                status = observe(child, relative + "/" + child.name)
+                if status:
+                    return status
+            return None
+        return None if current.is_file() else "unsupported_type"
+    if not (os.path.isfile(path) or os.path.isdir(path)):
+        return "unsupported_type"
+    status = observe(path, ".")
+    if status:
+        return status
     return count, digest.hexdigest()
 
 
@@ -351,7 +367,7 @@ def _inventory_snapshot(store_roots: Any) -> dict[str, Any]:
     stores: dict[str, Any] = {}
     for name in MANAGED_STORE_CLASSES:
         observed = _inventory_root(store_roots[name])
-        stores[name] = ({"observed": False} if observed is None else
+        stores[name] = ({"observed": False, "observation_status": observed} if isinstance(observed, str) else
                         {"observed": True, "entry_count": observed[0], "metadata_digest": observed[1]})
     payload = {"stores": stores, "inventory_complete": all(value["observed"] for value in stores.values())}
     return {**payload, "inventory_digest": hashlib.sha256(_json(payload).encode()).hexdigest()}
