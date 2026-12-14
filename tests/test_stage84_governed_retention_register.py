@@ -186,6 +186,32 @@ class RetentionRegisterTests(unittest.TestCase):
                 writers=writers, cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
             )
 
+    def test_immutable_coverage_evidence_enforces_writer_fence_without_execution(self):
+        inventory = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_STORE_CLASSES}}
+        writers = {"boundary_id": "synthetic-boundary", "coverage": {name: True for name in retention.MANAGED_WRITER_CLASSES}}
+        incomplete = retention.record_coverage_evidence(
+            self.db, inventory=inventory,
+            writers={"boundary_id": "synthetic-boundary", "coverage": {**writers["coverage"], "external_ingestion": False}},
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": False},
+            evidence=["synthetic-coverage-gap"], actor=self.owner,
+        )
+        self.assertFalse(incomplete["coverage_evidence_complete"])
+        with self.assertRaisesRegex(ValueError, "writer_exclusion_unestablished"):
+            retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="application_runtime")
+        complete = retention.record_coverage_evidence(
+            self.db, inventory=inventory, writers=writers,
+            cross_store={"boundary_id": "synthetic-boundary", "enforced": True},
+            evidence=["synthetic-coverage-complete"], actor=self.owner,
+        )
+        fence = retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="application_runtime")
+        self.assertEqual(fence["coverage_evidence_id"], complete["coverage_evidence_id"])
+        self.assertTrue(fence["writer_fence_current"])
+        self.assertFalse(fence["execution_authorized"])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE governed_retention_coverage_evidence SET boundary_id='altered' WHERE id=?", (complete["coverage_evidence_id"],))
+        with self.assertRaisesRegex(ValueError, "writer_class_invalid"):
+            retention.require_governed_writer(self.db, boundary_id="synthetic-boundary", writer_class="unknown")
+
     def test_ineligible_supported_blocker_can_coexist_with_inventory_gap(self):
         started = retention.start_initial_review(self.db, subject_identifier="SYN-1", actor=self.owner, expected_version=1, idempotency_key="start-i", reason="synthetic")
         incomplete = retention.record_inventory(self.db, subject_identifier="SYN-1", outcome="incomplete", copies={"backups": {"status": "unknown"}}, evidence=["gap"], limitations="unknown backups", actor=self.owner, expected_version=started["resulting_version"], idempotency_key="incomplete", reason="gap")

@@ -124,7 +124,11 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
       procedure_state TEXT NOT NULL, state TEXT NOT NULL, policy_id TEXT NOT NULL,
       policy_revision INTEGER NOT NULL, details_json TEXT NOT NULL, actor TEXT NOT NULL,
       occurred_at TEXT NOT NULL)""")
-    for table in ("governed_retention_history", "governed_retention_inventory_assessments", "governed_retention_holds", "governed_retention_assessments", "governed_retention_decisions", "governed_retention_reviews", "governed_retention_approvals", "governed_retention_hold_actions", "governed_retention_recurring_reviews"):
+    conn.execute("""CREATE TABLE IF NOT EXISTS governed_retention_coverage_evidence (
+      id INTEGER PRIMARY KEY, boundary_id TEXT NOT NULL, inventory_json TEXT NOT NULL,
+      writers_json TEXT NOT NULL, cross_store_json TEXT NOT NULL, evidence_json TEXT NOT NULL,
+      actor TEXT NOT NULL, occurred_at TEXT NOT NULL)""")
+    for table in ("governed_retention_history", "governed_retention_inventory_assessments", "governed_retention_holds", "governed_retention_assessments", "governed_retention_decisions", "governed_retention_reviews", "governed_retention_approvals", "governed_retention_hold_actions", "governed_retention_recurring_reviews", "governed_retention_coverage_evidence"):
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_immutable_update BEFORE UPDATE ON {table} BEGIN SELECT RAISE(ABORT,'retention_history_immutable'); END")
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_immutable_delete BEFORE DELETE ON {table} BEGIN SELECT RAISE(ABORT,'retention_history_immutable'); END")
 
@@ -205,6 +209,64 @@ def evaluate_coverage_boundary(*, inventory: Any, writers: Any,
         "missing_store_classes": [name for name in MANAGED_STORE_CLASSES if not store_coverage[name]],
         "missing_writer_classes": [name for name in MANAGED_WRITER_CLASSES if not writer_coverage[name]],
     }
+
+
+def _coverage_evidence(evidence: Any) -> list[str]:
+    if not isinstance(evidence, list) or not evidence:
+        raise ValueError("retention_coverage_evidence_required")
+    return [_required(item, "retention_coverage_evidence_required", 256) for item in evidence]
+
+
+def record_coverage_evidence(conn: sqlite3.Connection, *, inventory: Any, writers: Any,
+                             cross_store: Any, evidence: Any, actor: Any) -> dict[str, Any]:
+    """Persist immutable, sanitised coverage evidence for a scope boundary.
+
+    Recording an incomplete claim is permitted so gaps remain attributable.
+    It never permits an operational admission or any retention action.
+    """
+    authenticated = _actor(actor)
+    result = evaluate_coverage_boundary(inventory=inventory, writers=writers, cross_store=cross_store)
+    evidence_items = _coverage_evidence(evidence)
+    conn.execute("INSERT INTO governed_retention_coverage_evidence(boundary_id,inventory_json,writers_json,cross_store_json,evidence_json,actor,occurred_at) VALUES(?,?,?,?,?,?,?)", (
+        result["boundary_id"], _json(inventory), _json(writers), _json(cross_store),
+        _json(evidence_items), authenticated, _now()))
+    return {**result, "coverage_evidence_id": int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])}
+
+
+def coverage_evidence_status(conn: sqlite3.Connection, *, boundary_id: Any) -> dict[str, Any]:
+    """Return the latest immutable coverage claim, failing closed if malformed."""
+    boundary = _required(boundary_id, "retention_operational_coverage_invalid", 256)
+    row = conn.execute("SELECT id,inventory_json,writers_json,cross_store_json,evidence_json,actor,occurred_at FROM governed_retention_coverage_evidence WHERE boundary_id=? ORDER BY id DESC LIMIT 1", (boundary,)).fetchone()
+    if not row:
+        return {"coverage_evidence_current": False, "operational_admission_authorized": False,
+                "execution_authorized": False, "blockers": ["coverage_evidence_missing"]}
+    try:
+        result = evaluate_coverage_boundary(inventory=json.loads(row[1]), writers=json.loads(row[2]), cross_store=json.loads(row[3]))
+        evidence = json.loads(row[4])
+        if _coverage_evidence(evidence) != evidence:
+            raise ValueError("retention_coverage_evidence_required")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {"coverage_evidence_current": False, "operational_admission_authorized": False,
+                "execution_authorized": False, "blockers": ["coverage_evidence_invalid"]}
+    return {**result, "coverage_evidence_current": True, "coverage_evidence_id": row[0],
+            "actor": row[5], "occurred_at": row[6]}
+
+
+def require_governed_writer(conn: sqlite3.Connection, *, boundary_id: Any,
+                            writer_class: Any) -> dict[str, Any]:
+    """Enforce the writer fence whenever a Stage 84 writer adopts this guard."""
+    writer = _required(writer_class, "retention_writer_class_invalid", 128)
+    if writer not in MANAGED_WRITER_CLASSES:
+        raise ValueError("retention_writer_class_invalid")
+    status = coverage_evidence_status(conn, boundary_id=boundary_id)
+    if (not status.get("coverage_evidence_current")
+            or writer in status.get("missing_writer_classes", [])
+            or not status.get("cross_store_boundary_bound")
+            or not status.get("cross_store_enforcement_complete")):
+        raise ValueError("retention_writer_exclusion_unestablished")
+    return {"writer_class": writer, "boundary_id": status["boundary_id"],
+            "coverage_evidence_id": status["coverage_evidence_id"],
+            "writer_fence_current": True, "execution_authorized": False}
 
 
 def _validate_subject_binding(subject: Mapping[str, Any]) -> None:
