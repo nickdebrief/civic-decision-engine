@@ -438,9 +438,6 @@ def managed_store_roots() -> dict[str, Path | None]:
     }
 
 
-_RUNTIME_WRITER_IDENTITIES = {"uvicorn": "application_runtime"}
-
-
 def observe_runtime_writers(store_roots: Any, *, proc_root: Path = Path("/proc")) -> dict[str, Any]:
     """Return sanitised point-in-time writer metadata without reading content.
 
@@ -451,8 +448,6 @@ def observe_runtime_writers(store_roots: Any, *, proc_root: Path = Path("/proc")
     if not isinstance(store_roots, Mapping) or set(store_roots) != set(MANAGED_STORE_CLASSES):
         raise ValueError("retention_inventory_scope_invalid")
     roots = {name: Path(root) for name, root in store_roots.items() if root is not None}
-    observed: dict[str, set[str]] = {identity: set() for identity in set(_RUNTIME_WRITER_IDENTITIES.values())}
-    unknown_processes = 0
     try:
         processes = [item for item in proc_root.iterdir() if item.name.isdigit()]
     except OSError:
@@ -460,14 +455,32 @@ def observe_runtime_writers(store_roots: Any, *, proc_root: Path = Path("/proc")
                 "unknown_process_count": 0, "observed_writer_activity": False,
                 "writer_participation_established": False, "writer_exclusion_established": False,
                 "blockers": ["runtime_process_metadata_unavailable"]}
+    parents: dict[str, str] = {}
     for process in processes:
         try:
-            command = (process / "comm").read_text(encoding="utf-8").strip()
-        except OSError:
+            parent = next(line.split()[1] for line in (process / "status").read_text(encoding="utf-8").splitlines()
+                          if line.startswith("PPid:"))
+        except (OSError, StopIteration, ValueError):
             continue
-        identity = _RUNTIME_WRITER_IDENTITIES.get(command)
+        parents[process.name] = parent
+    children = {process.name: [] for process in processes}
+    for child, parent in parents.items():
+        if parent in children:
+            children[parent].append(child)
+    supervisors = [parent for parent, descendants in children.items() if len(descendants) == 2]
+    if len(supervisors) != 1:
+        return {"process_metadata_observed": True, "observed_runtime_identities": [],
+                "unknown_process_count": len(processes), "observed_writer_activity": False,
+                "writer_participation_established": False, "writer_exclusion_established": False,
+                "blockers": ["runtime_topology_unidentified", "writer_observation_point_in_time",
+                             "unmanaged_writer_population_unknown"]}
+    supervisor = supervisors[0]
+    topology = {supervisor: "runtime_supervisor_topology",
+                **{child: "runtime_child_unclassified" for child in children[supervisor]}}
+    observed: dict[str, set[str]] = {identity: set() for identity in set(topology.values())}
+    for process in processes:
+        identity = topology.get(process.name)
         if identity is None:
-            unknown_processes += 1
             continue
         try:
             descriptors = list((process / "fd").iterdir())
@@ -490,12 +503,12 @@ def observe_runtime_writers(store_roots: Any, *, proc_root: Path = Path("/proc")
                 observed[identity].add(store)
                 break
     identities = [{"identity_class": identity, "writable_store_classes": sorted(stores)}
-                  for identity, stores in sorted(observed.items()) if stores]
+                  for identity, stores in sorted(observed.items())]
     return {"process_metadata_observed": True, "observed_runtime_identities": identities,
-            "unknown_process_count": unknown_processes,
-            "observed_writer_activity": bool(identities),
+            "unknown_process_count": len(processes) - len(topology),
+            "observed_writer_activity": any(stores for stores in observed.values()),
             "writer_participation_established": False, "writer_exclusion_established": False,
-            "blockers": ["writer_observation_point_in_time", "writer_identity_mapping_incomplete",
+            "blockers": ["writer_observation_point_in_time", "runtime_child_role_unclassified",
                          "unmanaged_writer_population_unknown"]}
 
 
