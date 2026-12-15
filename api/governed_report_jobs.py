@@ -896,7 +896,11 @@ def _post_correction_evidence_contract_allowed(evidence: Mapping[str, Any]) -> b
         and payload.get("recovery_contract") == POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT
         and payload.get("recovery_point_id") == POST_CORRECTION_RECOVERY_POINT
         and payload.get("maintenance_epoch") == POST_CORRECTION_RECOVERY_EPOCH
-        and payload.get("manifest_digest") == POST_CORRECTION_MANIFEST_DIGEST
+        # The immutable historical-v1 payload deliberately has no
+        # manifest_digest member.  Its finalized evidence row records that
+        # digest, so bind the exceptional compatibility allowance to the
+        # row while retaining the exact fixed tuple.
+        and evidence.get("manifest_digest") == POST_CORRECTION_MANIFEST_DIGEST
         and payload.get("database_digest") == POST_CORRECTION_DATABASE_DIGEST
         and evidence.get("id") == POST_CORRECTION_HISTORICAL_EVIDENCE_ID
         and evidence.get("evidence_digest") == POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST

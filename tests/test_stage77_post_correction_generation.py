@@ -124,7 +124,6 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
         payload = {
             "recovery_point_id": jobs.POST_CORRECTION_RECOVERY_POINT,
             "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
-            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
             "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
             "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
         }
@@ -134,6 +133,7 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
             "evidence_source_mode": "historical_reconstruction",
             "evidence_contract": "stage77.recovery_point_evidence.v1",
             "canonical_bundle_identity": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
             "state": "finalized",
             "payload": payload,
         }
@@ -143,6 +143,7 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
             ("evidence_digest", "0" * 64),
             ("evidence_source_mode", "native_capture"),
             ("canonical_bundle_identity", "other"),
+            ("manifest_digest", "0" * 64),
         ):
             with self.subTest(key=key):
                 changed = dict(evidence)
@@ -269,6 +270,51 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
             idempotency_key="canonical-custody-attestation",
         )
         self.assertEqual(replay["id"], row["id"])
+
+    def test_historical_point6_evidence_without_payload_manifest_records_attestation(self):
+        fixture = self._point6_custody_prerequisite()
+        captured = recovery.recovery_evidence_for_point(fixture.connection, jobs.POST_CORRECTION_RECOVERY_POINT)
+        historical = dict(captured)
+        historical.update({
+            "id": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID,
+            "evidence_digest": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "evidence_source_mode": "historical_reconstruction",
+            "evidence_contract": "stage77.recovery_point_evidence.v1",
+            "canonical_bundle_identity": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "state": "finalized",
+        })
+        historical_payload = dict(captured["payload"])
+        historical_payload.update({
+            "recovery_point_id": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+        })
+        historical_payload.pop("manifest_digest", None)
+        historical["payload"] = historical_payload
+        self.assertTrue(jobs._post_correction_evidence_contract_allowed(historical))
+        with patch.object(recovery, "recovery_evidence_for_point", return_value=historical):
+            result = jobs.record_post_correction_custody_attestation(
+                fixture.connection,
+                report_id=fixture.report["id"],
+                actor="admin",
+                actor_role="admin",
+                rationale="Historical Point 6 custody export was validated offline.",
+                acknowledged=True,
+                archive_digest=jobs.POST_CORRECTION_ARCHIVE_DIGEST,
+                receipt_digest=jobs.POST_CORRECTION_RECEIPT_DIGEST,
+                archive_size_bytes=jobs.POST_CORRECTION_POINT6_ARCHIVE_SIZE,
+                custody_directory_identity=jobs.POST_CORRECTION_POINT6_CUSTODY_ID,
+                idempotency_key="historical-point6-custody-attestation",
+            )
+        self.assertEqual(result["state"], "finalized")
+        self.assertEqual(result["payload"]["recovery_evidence_id"], jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID)
+        self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_authorizations").fetchone()[0], 0)
+        self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_execution_links").fetchone()[0], 0)
 
     def test_custody_identity_shape_and_exact_value_are_independently_enforced(self):
         invalid_values = [
