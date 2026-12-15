@@ -86,7 +86,7 @@ class PlatformIdentityTransitionTests(unittest.TestCase):
         readme = README.read_text(encoding="utf-8")
         release_note = RELEASE_NOTE.read_text(encoding="utf-8")
         self.assertIn(
-            "Current release: CDE Platform Stage 79 — Governed Machine-Readable Publication",
+            "Current release: CDE Platform Stage 84 — Governed Retention Decision-Record Foundation",
             readme,
         )
         expected_release_targets = [
@@ -103,6 +103,7 @@ class PlatformIdentityTransitionTests(unittest.TestCase):
             "docs/releases/CDE_PLATFORM_STAGE_78_GOVERNED_PATHWAY_OUTPUT_AND_DURABLE_CONVERSION_AUTHORITY.md",
             "docs/releases/CDE_PLATFORM_STAGE_78E_GOVERNED_INSPECTION_AND_PUBLICATION_ELIGIBILITY.md",
             "docs/releases/CDE_PLATFORM_STAGE_79_GOVERNED_MACHINE_READABLE_PUBLICATION.md",
+            "docs/releases/CDE_PLATFORM_STAGE_84_GOVERNED_RETENTION_DECISION_RECORD_FOUNDATION.md",
         ]
         markdown_targets = re.findall(r"\]\((docs/releases/[^)]+\.md)\)", readme)
         curated_targets = [target for target in markdown_targets if target in expected_release_targets]
