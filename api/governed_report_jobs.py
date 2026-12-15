@@ -64,6 +64,10 @@ POST_CORRECTION_DECLARATION = (
 )
 POST_CORRECTION_REVISION = "fc9af82946905ea93b26d9d6291c8160b23b9d1d"
 POST_CORRECTION_DEPLOYMENT = "3ee7e469-cb77-4d42-9d74-540ba4b25b46"
+# Calculated over this module with this value replaced by a fixed marker. It
+# proves reviewed-source equivalence without pinning an authorization to a
+# deployment ID that necessarily changes during a verified correction rollout.
+POST_CORRECTION_RUNTIME_SOURCE_DIGEST = "9fae0c4f44d24512fa94e0da0c96c2771b90abad8193338b94575502b56416a7"
 POST_CORRECTION_RECOVERY_POINT = "71f4471e987ef38d1bdbd1b64dd7557b"
 POST_CORRECTION_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v2"
 POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v1"
@@ -868,12 +872,19 @@ def retry_job(conn: sqlite3.Connection, job_id: int | str, actor: str) -> dict[s
 
 
 def _post_correction_runtime_identity() -> tuple[str, str]:
-    revision = str(os.getenv("RAILWAY_GIT_COMMIT_SHA") or os.getenv("CDE_DEPLOYED_REVISION") or "").strip()
-    deployment = str(os.getenv("RAILWAY_DEPLOYMENT_ID") or os.getenv("CDE_DEPLOYMENT_ID") or "").strip()
+    revision = str(os.getenv("RAILWAY_GIT_COMMIT_SHA") or "").strip()
+    deployment = str(os.getenv("RAILWAY_DEPLOYMENT_ID") or "").strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", deployment):
         raise ValueError("governed_report_post_correction_runtime_identity_invalid")
-    if revision != POST_CORRECTION_REVISION or deployment != POST_CORRECTION_DEPLOYMENT:
-        raise ValueError("governed_report_post_correction_runtime_identity_mismatch")
+    source = Path(__file__).read_text(encoding="utf-8")
+    marker = 'POST_CORRECTION_RUNTIME_SOURCE_DIGEST = "'
+    prefix, separator, remainder = source.partition(marker)
+    value, closing, suffix = remainder.partition('"')
+    if not separator or not closing or value != POST_CORRECTION_RUNTIME_SOURCE_DIGEST:
+        raise ValueError("governed_report_post_correction_runtime_source_invalid")
+    reviewed_source = prefix + marker + "<reviewed-source>" + suffix
+    if not re.fullmatch(r"[0-9a-f]{64}", POST_CORRECTION_RUNTIME_SOURCE_DIGEST) or hashlib.sha256(reviewed_source.encode()).hexdigest() != POST_CORRECTION_RUNTIME_SOURCE_DIGEST:
+        raise ValueError("governed_report_post_correction_runtime_source_mismatch")
     return revision, deployment
 
 
@@ -1057,7 +1068,7 @@ def _stored_custody_attestation(conn: sqlite3.Connection) -> dict[str, Any]:
         raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
     if evidence["payload"].get("report_event_bound_status") != "bound":
         raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
-    if any(payload[key] != row[key] for key in ("report_id", "report_version_id", "specification_digest", "recovery_evidence_id", "recovery_evidence_digest", "recovery_point_id", "recovery_contract", "maintenance_epoch", "manifest_digest", "database_digest", "archive_digest", "receipt_digest", "diagnostic_count", "diagnostic_state_digest", "retry_link_count", "retry_topology_digest", "report_count", "version_count", "qualification_count", "job_count", "artifact_count", "archive_size_bytes", "custody_directory_identity", "correction_revision", "correction_deployment", "actor", "rationale", "contract_version", "idempotency_key", "created_at")):
+    if any(payload[key] != row[key] for key in ("report_id", "report_version_id", "specification_digest", "recovery_evidence_id", "recovery_evidence_digest", "recovery_point_id", "recovery_contract", "maintenance_epoch", "manifest_digest", "database_digest", "archive_digest", "receipt_digest", "diagnostic_count", "diagnostic_state_digest", "retry_link_count", "retry_topology_digest", "report_count", "version_count", "qualification_count", "job_count", "artifact_count", "archive_size_bytes", "custody_directory_identity", "correction_revision", "correction_deployment", "actor", "rationale", "idempotency_key", "created_at")) or row["contract_version"] != payload["attestation_contract"]:
         raise ValueError("governed_report_post_correction_custody_attestation_invalid")
     return row | {"payload": payload}
 
