@@ -3,7 +3,7 @@ import tempfile
 import unittest
 import os
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from api import governed_report_jobs as jobs
 from api import governed_report_recovery as recovery
@@ -293,6 +293,7 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
             "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
             "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
             "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+            "report_event_bound_status": "bound",
         })
         historical_payload.pop("manifest_digest", None)
         _links, current_retry_digest = recovery._retry_topology_snapshot(fixture.connection)
@@ -341,6 +342,74 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
         self.assertEqual(result["payload"]["recovery_evidence_id"], jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID)
         self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_authorizations").fetchone()[0], 0)
         self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_execution_links").fetchone()[0], 0)
+
+    def test_runtime_identity_requires_railway_metadata_and_reviewed_source_equivalence(self):
+        environment = {
+            "RAILWAY_GIT_COMMIT_SHA": "a" * 40,
+            "RAILWAY_DEPLOYMENT_ID": "11111111-1111-1111-1111-111111111111",
+        }
+        with patch.dict(os.environ, environment, clear=False):
+            self.assertEqual(jobs._post_correction_runtime_identity(), (environment["RAILWAY_GIT_COMMIT_SHA"], environment["RAILWAY_DEPLOYMENT_ID"]))
+        with patch.dict(os.environ, {"RAILWAY_GIT_COMMIT_SHA": "", "RAILWAY_DEPLOYMENT_ID": ""}, clear=False):
+            with self.assertRaisesRegex(ValueError, "runtime_identity_invalid"):
+                jobs._post_correction_runtime_identity()
+        source = Path(jobs.__file__).read_text(encoding="utf-8").replace("POST_CORRECTION_ACTION = ", "POST_CORRECTION_ACTION_TAMPERED = ")
+        with patch.dict(os.environ, environment, clear=False), patch.object(jobs, "Path", return_value=Mock(read_text=lambda **_kwargs: source)):
+            with self.assertRaisesRegex(ValueError, "runtime_source_mismatch"):
+                jobs._post_correction_runtime_identity()
+
+    def test_historical_point6_authorization_uses_verified_runtime_source_not_fixed_deployment(self):
+        fixture = self._point6_custody_prerequisite()
+        captured = recovery.recovery_evidence_for_point(fixture.connection, jobs.POST_CORRECTION_RECOVERY_POINT)
+        historical = dict(captured)
+        historical.update({
+            "id": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID,
+            "evidence_digest": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "evidence_source_mode": "historical_reconstruction",
+            "evidence_contract": "stage77.recovery_point_evidence.v1",
+            "canonical_bundle_identity": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "state": "finalized",
+        })
+        historical_payload = dict(captured["payload"])
+        historical_payload.update({
+            "recovery_point_id": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+        })
+        historical_payload.pop("manifest_digest", None)
+        _links, current_retry_digest = recovery._retry_topology_snapshot(fixture.connection)
+        historical_payload["retry_topology_digest"] = recovery._retry_topology_digest_for_manifest(fixture.connection, contract="diagnostic_aware", current_digest=current_retry_digest)
+        historical_payload["report_event_bound_status"] = "bound"
+        historical["payload"] = historical_payload
+        environment = {
+            "RAILWAY_GIT_COMMIT_SHA": "b" * 40,
+            "RAILWAY_DEPLOYMENT_ID": "22222222-2222-2222-2222-222222222222",
+        }
+        with patch.object(recovery, "recovery_evidence_for_point", return_value=historical):
+            custody = jobs.record_post_correction_custody_attestation(
+                fixture.connection, report_id=fixture.report["id"], actor="admin", actor_role="admin",
+                rationale="Historical Point 6 custody export was validated offline.", acknowledged=True,
+                archive_digest=jobs.POST_CORRECTION_ARCHIVE_DIGEST,
+                receipt_digest=jobs.POST_CORRECTION_RECEIPT_DIGEST,
+                archive_size_bytes=jobs.POST_CORRECTION_POINT6_ARCHIVE_SIZE,
+                custody_directory_identity=jobs.POST_CORRECTION_POINT6_CUSTODY_ID,
+                idempotency_key="historical-point6-full-path-custody",
+            )
+            with patch.dict(os.environ, environment, clear=False):
+                job = jobs.authorize_post_correction_generation(
+                    fixture.connection, report_id=fixture.report["id"], actor="admin", actor_role="admin",
+                    rationale="One bounded execution under the reviewed adapter correction.", acknowledged=True,
+                    custody_attestation_id=custody["id"], idempotency_key="historical-point6-full-path-auth",
+                )
+        self.assertEqual(job["governed_action"], jobs.POST_CORRECTION_ACTION)
+        self.assertEqual(job["state"], "queued")
+        self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_authorizations").fetchone()[0], 1)
+        self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_execution_links").fetchone()[0], 1)
 
     def test_custody_identity_shape_and_exact_value_are_independently_enforced(self):
         invalid_values = [
