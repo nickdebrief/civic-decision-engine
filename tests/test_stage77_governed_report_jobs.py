@@ -74,6 +74,19 @@ class Stage77JobTests(unittest.TestCase):
         self.assertEqual(cancelled["state"], "cancelled")
         self.assertIsNone(jobs.claim_one(self.conn))
 
+    def test_recovery_boundary_rejects_new_or_cancelling_job_writers(self):
+        existing = jobs.enqueue_generation(self.conn, report_id=7, actor="admin-a", governed_action="enqueue_generation", idempotency_key="recovery-existing")
+        recovery.request_recovery(self.conn, actor="admin-a", governed_action="capture")
+
+        with self.assertRaisesRegex(ValueError, "governed_report_generation_maintenance_active"):
+            jobs.enqueue_generation(self.conn, report_id=7, actor="admin-a", governed_action="enqueue_generation", idempotency_key="recovery-new")
+        with self.assertRaisesRegex(ValueError, "governed_report_job_maintenance_active"):
+            jobs.request_cancel(self.conn, existing["id"], "admin-a")
+
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM stage77_report_jobs").fetchone()[0], 1)
+        self.assertEqual(jobs.get_job(self.conn, existing["id"])["state"], "queued")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM stage77_report_job_events WHERE job_id=?", (existing["id"],)).fetchone()[0], 1)
+
     def test_worker_success_is_terminal_and_replay_does_not_render_twice(self):
         item = jobs.enqueue_generation(self.conn, report_id=7, actor="admin-a", governed_action="enqueue_generation", idempotency_key="success")
         claimed = jobs.claim_one(self.conn)
