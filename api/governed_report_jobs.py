@@ -996,13 +996,27 @@ def record_post_correction_custody_attestation(conn: sqlite3.Connection, *, repo
         evidence2 = _validate_diagnostic_retry_predecessor_evidence(conn, job2)
         expected_contracts = ("legacy_pre_propagation_diagnostic_contract_v1", "current_pre_terminal_projection_fix_diagnostic_contract_v1")
         expected_hashes = ("f5fa57e6989a8406c99bd3c26b877694515f44af74426684fbcc18a0268abd63", "f7456646b23f037b18af45f5019d5c817b54649cf28da14eecdf838817495239", "6f83de150d27070d4aaf1aac040e18220968f440962ab47d935d39a33dd7fc67", "d62fa6f366270dcb0f3cedf973299d55f3ae0c671b70ea63907c7e378f0b6601")
-        from api.governed_report_recovery import _retry_topology_snapshot
+        from api.governed_report_recovery import _retry_topology_digest_for_manifest, _retry_topology_snapshot
         retry_links, retry_topology_digest = _retry_topology_snapshot(conn)
         captured_retry_count = evidence["payload"].get("retry_link_count")
         captured_retry_digest = evidence["payload"].get("retry_topology_digest")
+        # The fixed historical Point 6 v1 contract records the digest of its
+        # earlier, narrower retry-topology projection.  The current snapshot
+        # remains mandatory for structural validation; only the exact
+        # already-allowed historical tuple uses its preserved representation.
+        retry_digest_contract = (
+            "diagnostic_aware"
+            if evidence["payload"].get("recovery_contract") == POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT
+            else "current"
+        )
+        expected_retry_topology_digest = _retry_topology_digest_for_manifest(
+            conn,
+            contract=retry_digest_contract,
+            current_digest=retry_topology_digest,
+        )
         if (evidence1["contract_id"], evidence2["contract_id"]) != expected_contracts or (evidence1["attempt_sha256"], evidence1["terminal_sha256"], evidence2["attempt_sha256"], evidence2["terminal_sha256"]) != expected_hashes:
             raise ValueError("governed_report_custody_attestation_diagnostic_invalid")
-        if (isinstance(captured_retry_count, bool) or not isinstance(captured_retry_count, int) or captured_retry_count != len(retry_links) or captured_retry_count != 1 or not re.fullmatch(r"[0-9a-f]{64}", str(captured_retry_digest)) or str(captured_retry_digest) != str(retry_topology_digest)):
+        if (isinstance(captured_retry_count, bool) or not isinstance(captured_retry_count, int) or captured_retry_count != len(retry_links) or captured_retry_count != 1 or not re.fullmatch(r"[0-9a-f]{64}", str(captured_retry_digest)) or str(captured_retry_digest) != str(expected_retry_topology_digest)):
             raise ValueError("governed_report_custody_attestation_diagnostic_invalid")
         if int(conn.execute("SELECT COUNT(*) FROM record_governed_reports").fetchone()[0]) != 1 or int(conn.execute("SELECT COUNT(*) FROM record_governed_report_versions").fetchone()[0]) != 1 or int(conn.execute("SELECT COUNT(*) FROM record_governed_report_qualifications").fetchone()[0]) != 4 or int(conn.execute("SELECT COUNT(*) FROM stage77_report_jobs").fetchone()[0]) != 2 or int(conn.execute("SELECT COUNT(*) FROM record_governed_report_artifacts").fetchone()[0]) != 0:
             raise ValueError("governed_report_custody_attestation_counts_invalid")

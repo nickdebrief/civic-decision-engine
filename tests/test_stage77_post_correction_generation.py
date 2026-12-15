@@ -295,8 +295,34 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
             "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
         })
         historical_payload.pop("manifest_digest", None)
+        _links, current_retry_digest = recovery._retry_topology_snapshot(fixture.connection)
+        historical_retry_digest = recovery._retry_topology_digest_for_manifest(
+            fixture.connection,
+            contract="diagnostic_aware",
+            current_digest=current_retry_digest,
+        )
+        self.assertNotEqual(historical_retry_digest, current_retry_digest)
+        historical_payload["retry_topology_digest"] = historical_retry_digest
         historical["payload"] = historical_payload
         self.assertTrue(jobs._post_correction_evidence_contract_allowed(historical))
+        invalid_historical = dict(historical)
+        invalid_historical["payload"] = dict(historical_payload, retry_topology_digest="0" * 64)
+        with patch.object(recovery, "recovery_evidence_for_point", return_value=invalid_historical):
+            with self.assertRaisesRegex(ValueError, "governed_report_custody_attestation_diagnostic_invalid"):
+                jobs.record_post_correction_custody_attestation(
+                    fixture.connection,
+                    report_id=fixture.report["id"],
+                    actor="admin",
+                    actor_role="admin",
+                    rationale="Historical Point 6 custody export was validated offline.",
+                    acknowledged=True,
+                    archive_digest=jobs.POST_CORRECTION_ARCHIVE_DIGEST,
+                    receipt_digest=jobs.POST_CORRECTION_RECEIPT_DIGEST,
+                    archive_size_bytes=jobs.POST_CORRECTION_POINT6_ARCHIVE_SIZE,
+                    custody_directory_identity=jobs.POST_CORRECTION_POINT6_CUSTODY_ID,
+                    idempotency_key="invalid-historical-point6-custody-attestation",
+                )
+        self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_custody_attestations").fetchone()[0], 0)
         with patch.object(recovery, "recovery_evidence_for_point", return_value=historical):
             result = jobs.record_post_correction_custody_attestation(
                 fixture.connection,
