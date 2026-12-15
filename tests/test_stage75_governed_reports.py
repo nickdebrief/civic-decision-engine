@@ -5,6 +5,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -17,7 +18,7 @@ from api import governed_report_recovery as recovery
 from api.report_rendering import render_frozen_report
 
 
-class Stage75PersistenceTests(unittest.TestCase):
+class _Stage75PersistenceBase:
     def setUp(self):
         self.conn = sqlite3.connect(":memory:")
         self.conn.row_factory = sqlite3.Row
@@ -150,6 +151,235 @@ class Stage75PersistenceTests(unittest.TestCase):
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM record_governed_reports").fetchone()[0], 2)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM record_governed_report_generation_attempts").fetchone()[0], 0)
 
+
+class Stage77RecoveryWriterContentionTests(unittest.TestCase):
+    """Exercise the real SQLite writer boundary from separate connections."""
+
+    WAIT_SECONDS = 5
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.database = Path(self.temp.name) / "contention.db"
+        self.artifact_root = tempfile.TemporaryDirectory()
+        self.original_report_root = reports.REPORT_ROOT
+        reports.REPORT_ROOT = Path(self.artifact_root.name)
+        self.record_patch = patch.object(
+            reports.rda,
+            "record_context",
+            return_value={"reference": "CR-1", "title": "Canonical record", "finding": "Original wording", "status": "recorded", "version": 1},
+        )
+        self.record_patch.start()
+        bootstrap = self._connect()
+        try:
+            reports.ensure_report_tables(bootstrap)
+            jobs.ensure_job_tables(bootstrap)
+            recovery.ensure_recovery_tables(bootstrap)
+        finally:
+            bootstrap.close()
+
+    def tearDown(self):
+        self.record_patch.stop()
+        reports.REPORT_ROOT = self.original_report_root
+        self.artifact_root.cleanup()
+        self.temp.cleanup()
+
+    def _connect(self):
+        return jobs._connect(self.database)
+
+    def _create(self, conn, key, *, commit=True):
+        return reports.create_report(
+            conn,
+            title="Contention report " + key,
+            purpose="Verify recovery writer serialization",
+            audience="Administrators",
+            distribution_class="internal_working",
+            canonical_record_reference="CR-1",
+            document_ids=[],
+            association_ids=[],
+            sections=[{"title": "Record", "blocks": [{"content_type": "verbatim_source", "text": "Original wording", "source_identity": {"object_kind": "canonical_record", "object_id": "CR-1"}, "inclusion_rationale": "Deliberately selected."}]}],
+            exclusions=[],
+            requested_formats=["docx", "html"],
+            rendering_profile="internal",
+            template_version="cde-internal-v1",
+            actor="contention-admin",
+            actor_role="administrator",
+            idempotency_key=key,
+            _commit=commit,
+        )
+
+    def _assert_clean_fixture(self, *, reports_expected, jobs_expected=0):
+        check = self._connect()
+        try:
+            self.assertEqual(check.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertIsNone(check.execute("PRAGMA foreign_key_check").fetchone())
+            self.assertEqual(check.execute("SELECT COUNT(*) FROM record_governed_reports").fetchone()[0], reports_expected)
+            self.assertEqual(check.execute("SELECT COUNT(*) FROM record_governed_report_versions").fetchone()[0], reports_expected)
+            self.assertEqual(check.execute("SELECT COUNT(*) FROM record_governed_report_events").fetchone()[0], reports_expected)
+            self.assertEqual(check.execute("SELECT COUNT(*) FROM stage77_report_jobs").fetchone()[0], jobs_expected)
+            check.execute("BEGIN IMMEDIATE")
+            check.rollback()
+            self.assertFalse(check.in_transaction)
+        finally:
+            check.close()
+
+    def test_direct_writer_commits_before_waiting_recovery_request(self):
+        writer_ready = threading.Event()
+        release_writer = threading.Event()
+        writer_done = threading.Event()
+        recovery_boundary = threading.Event()
+        recovery_done = threading.Event()
+        errors = []
+
+        def writer():
+            conn = self._connect()
+            try:
+                def hold_writer():
+                    writer_ready.set()
+                    if not release_writer.wait(self.WAIT_SECONDS):
+                        raise TimeoutError("writer_release_timeout")
+
+                conn.create_function("stage77_hold_writer", 0, hold_writer)
+                self._create(conn, "contention-writer-first")
+            except Exception as exc:
+                if conn.in_transaction:
+                    conn.rollback()
+                errors.append(exc)
+            finally:
+                writer_done.set()
+                conn.close()
+
+        def request_recovery():
+            conn = self._connect()
+            try:
+                seen = False
+
+                def trace(statement):
+                    nonlocal seen
+                    if not seen and statement.strip().upper() == "BEGIN IMMEDIATE":
+                        seen = True
+                        recovery_boundary.set()
+
+                conn.set_trace_callback(trace)
+                recovery.request_recovery(conn, actor="contention-admin", governed_action="capture")
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                recovery_done.set()
+                conn.close()
+
+        setup = self._connect()
+        try:
+            setup.execute("CREATE TRIGGER stage77_test_hold_direct_writer BEFORE INSERT ON record_governed_reports BEGIN SELECT stage77_hold_writer(); END")
+        finally:
+            setup.close()
+        writer_thread = threading.Thread(target=writer, name="stage77-contention-writer")
+        writer_thread.start()
+        self.assertTrue(writer_ready.wait(self.WAIT_SECONDS))
+
+        recovery_thread = threading.Thread(target=request_recovery, name="stage77-contention-recovery")
+        recovery_thread.start()
+        self.assertTrue(recovery_boundary.wait(self.WAIT_SECONDS))
+        self.assertFalse(recovery_done.wait(0.1))
+
+        release_writer.set()
+        self.assertTrue(writer_done.wait(self.WAIT_SECONDS))
+        self.assertTrue(recovery_done.wait(self.WAIT_SECONDS))
+        writer_thread.join(self.WAIT_SECONDS)
+        recovery_thread.join(self.WAIT_SECONDS)
+        self.assertFalse(writer_thread.is_alive())
+        self.assertFalse(recovery_thread.is_alive())
+        self.assertEqual(errors, [])
+
+        check = self._connect()
+        try:
+            self.assertEqual(recovery.recovery_status(check)["state"], "draining")
+            with self.assertRaisesRegex(ValueError, "governed_report_recovery_maintenance_active"):
+                self._create(check, "contention-writer-rejected")
+        finally:
+            check.close()
+        self._assert_clean_fixture(reports_expected=1)
+
+    def test_recovery_request_rejects_writer_waiting_at_actual_boundary(self):
+        recovery_boundary = threading.Event()
+        release_recovery = threading.Event()
+        recovery_done = threading.Event()
+        writer_boundary = threading.Event()
+        writer_done = threading.Event()
+        errors = []
+
+        def request_recovery():
+            conn = self._connect()
+            try:
+                seen = False
+
+                def trace(statement):
+                    nonlocal seen
+                    if not seen and statement.lstrip().upper().startswith("INSERT OR REPLACE INTO STAGE77_RECOVERY_CONTROL"):
+                        seen = True
+                        recovery_boundary.set()
+                        if not release_recovery.wait(self.WAIT_SECONDS):
+                            raise TimeoutError("recovery_release_timeout")
+
+                conn.set_trace_callback(trace)
+                recovery.request_recovery(conn, actor="contention-admin", governed_action="capture")
+            except Exception as exc:
+                if conn.in_transaction:
+                    conn.rollback()
+                errors.append(exc)
+            finally:
+                recovery_done.set()
+                conn.close()
+
+        def writer():
+            conn = self._connect()
+            try:
+                seen = False
+
+                def trace(statement):
+                    nonlocal seen
+                    if not seen and statement.strip().upper() == "UPDATE RECORD_GOVERNED_REPORTS SET ID=ID WHERE 0":
+                        seen = True
+                        writer_boundary.set()
+
+                conn.set_trace_callback(trace)
+                self._create(conn, "contention-recovery-first")
+                errors.append(AssertionError("writer_admitted_during_recovery"))
+            except ValueError as exc:
+                if str(exc) != "governed_report_recovery_maintenance_active":
+                    errors.append(exc)
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                writer_done.set()
+                conn.close()
+
+        recovery_thread = threading.Thread(target=request_recovery, name="stage77-contention-recovery")
+        recovery_thread.start()
+        self.assertTrue(recovery_boundary.wait(self.WAIT_SECONDS))
+
+        writer_thread = threading.Thread(target=writer, name="stage77-contention-writer")
+        writer_thread.start()
+        self.assertTrue(writer_boundary.wait(self.WAIT_SECONDS))
+        self.assertFalse(writer_done.wait(0.1))
+
+        release_recovery.set()
+        self.assertTrue(recovery_done.wait(self.WAIT_SECONDS))
+        self.assertTrue(writer_done.wait(self.WAIT_SECONDS))
+        recovery_thread.join(self.WAIT_SECONDS)
+        writer_thread.join(self.WAIT_SECONDS)
+        self.assertFalse(recovery_thread.is_alive())
+        self.assertFalse(writer_thread.is_alive())
+        self.assertEqual(errors, [])
+
+        check = self._connect()
+        try:
+            self.assertEqual(recovery.recovery_status(check)["state"], "draining")
+        finally:
+            check.close()
+        self._assert_clean_fixture(reports_expected=0)
+
+
+class Stage75PersistenceTests(_Stage75PersistenceBase, unittest.TestCase):
     @patch.object(reports.rda, "record_context")
     def test_invalid_transition_matrix_and_terminal_replay(self, record_context):
         record_context.return_value = self.record
