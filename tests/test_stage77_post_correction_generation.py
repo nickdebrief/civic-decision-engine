@@ -120,6 +120,39 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
         self.assertNotEqual(jobs.CUSTODY_V2_PURPOSE, jobs.DIAGNOSTIC_RETRY_KIND)
         self.assertEqual(jobs.POST_CORRECTION_CUSTODY_ATTESTATION_CONTRACT, "stage77.post_correction_custody_attestation.v1")
 
+    def test_only_fixed_finalized_historical_point6_evidence_is_compatible(self):
+        payload = {
+            "recovery_point_id": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+        }
+        evidence = {
+            "id": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID,
+            "evidence_digest": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST,
+            "evidence_source_mode": "historical_reconstruction",
+            "evidence_contract": "stage77.recovery_point_evidence.v1",
+            "canonical_bundle_identity": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "state": "finalized",
+            "payload": payload,
+        }
+        self.assertTrue(jobs._post_correction_evidence_contract_allowed(evidence))
+        for key, value in (
+            ("id", "0" * 32),
+            ("evidence_digest", "0" * 64),
+            ("evidence_source_mode", "native_capture"),
+            ("canonical_bundle_identity", "other"),
+        ):
+            with self.subTest(key=key):
+                changed = dict(evidence)
+                changed[key] = value
+                self.assertFalse(jobs._post_correction_evidence_contract_allowed(changed))
+        v2 = dict(evidence)
+        v2["payload"] = dict(payload, recovery_contract=jobs.POST_CORRECTION_RECOVERY_CONTRACT)
+        v2["id"] = "unrelated"
+        self.assertTrue(jobs._post_correction_evidence_contract_allowed(v2))
+
     def test_v2_consumption_allocates_one_non_retry_job_atomically(self):
         self.conn.execute("INSERT INTO record_governed_reports(id,lifecycle_status) VALUES(1,'validation_failed')")
         self.conn.execute("INSERT INTO record_governed_report_versions(id,report_id) VALUES(1,1)")

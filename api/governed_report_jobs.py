@@ -66,6 +66,9 @@ POST_CORRECTION_REVISION = "fc9af82946905ea93b26d9d6291c8160b23b9d1d"
 POST_CORRECTION_DEPLOYMENT = "3ee7e469-cb77-4d42-9d74-540ba4b25b46"
 POST_CORRECTION_RECOVERY_POINT = "71f4471e987ef38d1bdbd1b64dd7557b"
 POST_CORRECTION_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v2"
+POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v1"
+POST_CORRECTION_HISTORICAL_EVIDENCE_ID = "1759d267479d2050316a2df0b4551071"
+POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST = "d879b50099da502623605ef2c79486c964825e20b6c6e5e13cf628dce8828dda"
 POST_CORRECTION_MANIFEST_DIGEST = "bddaa565d774188e89c3911f44dcdda615a04b302b744a266cf291189f4a1a1d"
 POST_CORRECTION_DATABASE_DIGEST = "93d8ece126d9f1410b7fc5e888710c93575299d18ef1724c72534228185407b8"
 POST_CORRECTION_ARCHIVE_DIGEST = "961991089f669ae28bfa974e69181788ced54e24f419229b0428ab0185fbc35b"
@@ -881,6 +884,28 @@ def _post_correction_sha(value: Any, code: str) -> str:
     return value
 
 
+def _post_correction_evidence_contract_allowed(evidence: Mapping[str, Any]) -> bool:
+    """Accept v2 normally, or the one finalized historical Point 6 registration."""
+    payload = evidence.get("payload")
+    if not isinstance(payload, Mapping):
+        return False
+    if payload.get("recovery_contract") == POST_CORRECTION_RECOVERY_CONTRACT:
+        return True
+    return (
+        evidence.get("state") == "finalized"
+        and payload.get("recovery_contract") == POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT
+        and payload.get("recovery_point_id") == POST_CORRECTION_RECOVERY_POINT
+        and payload.get("maintenance_epoch") == POST_CORRECTION_RECOVERY_EPOCH
+        and payload.get("manifest_digest") == POST_CORRECTION_MANIFEST_DIGEST
+        and payload.get("database_digest") == POST_CORRECTION_DATABASE_DIGEST
+        and evidence.get("id") == POST_CORRECTION_HISTORICAL_EVIDENCE_ID
+        and evidence.get("evidence_digest") == POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST
+        and evidence.get("evidence_source_mode") == "historical_reconstruction"
+        and evidence.get("evidence_contract") == "stage77.recovery_point_evidence.v1"
+        and evidence.get("canonical_bundle_identity") == POST_CORRECTION_RECOVERY_POINT
+    )
+
+
 def _custody_attestation_payload(*, report_id: int, report_version_id: int, specification_digest: str, evidence: Mapping[str, Any], archive_digest: str, receipt_digest: str, archive_size_bytes: int, custody_directory_identity: str, actor: str, rationale: str, idempotency_key: str, created_at: str) -> dict[str, Any]:
     return {
         "attestation_contract": POST_CORRECTION_CUSTODY_ATTESTATION_CONTRACT,
@@ -953,7 +978,7 @@ def record_post_correction_custody_attestation(conn: sqlite3.Connection, *, repo
         evidence = recovery.recovery_evidence_for_point(conn, str(recovery_status.get("recovery_point_id") or POST_CORRECTION_RECOVERY_POINT))
         if evidence["state"] != "finalized" or evidence["payload"].get("recovery_point_id") != POST_CORRECTION_RECOVERY_POINT:
             raise ValueError("governed_report_custody_attestation_recovery_evidence_invalid")
-        if evidence["payload"].get("recovery_contract") != POST_CORRECTION_RECOVERY_CONTRACT:
+        if not _post_correction_evidence_contract_allowed(evidence):
             raise ValueError("governed_report_custody_attestation_recovery_evidence_invalid")
         payload = _custody_attestation_payload(report_id=int(report["id"]), report_version_id=int(version["id"]), specification_digest=str(version["specification_digest"]), evidence=evidence, archive_digest=archive_digest, receipt_digest=receipt_digest, archive_size_bytes=archive_size_bytes, custody_directory_identity=custody_directory_identity, actor=actor, rationale=rationale, idempotency_key=key, created_at=now)
         digest = hashlib.sha256(reports.canonical_json(payload).encode()).hexdigest()
@@ -1019,7 +1044,7 @@ def _stored_custody_attestation(conn: sqlite3.Connection) -> dict[str, Any]:
     return row | {"payload": payload}
 
 
-def _post_correction_authorization_payload(*, report, qualification, job1, job2, execution_job_id, evidence1, evidence2, topology_digest, actor, rationale, declaration, idempotency_key, custody_archive_digest, custody_receipt_digest, created_at):
+def _post_correction_authorization_payload(*, report, qualification, job1, job2, execution_job_id, evidence1, evidence2, topology_digest, recovery_contract, actor, rationale, declaration, idempotency_key, custody_archive_digest, custody_receipt_digest, created_at):
     revision, deployment = _post_correction_runtime_identity()
     version = report["versions"][-1]
     payload = {
@@ -1039,7 +1064,7 @@ def _post_correction_authorization_payload(*, report, qualification, job1, job2,
         "retry_topology": {"successor_job_id": int(job2["id"]), "predecessor_job_id": int(job1["id"])},
         "retry_topology_digest": str(topology_digest),
         "correction_revision": revision, "correction_deployment": deployment,
-        "recovery_point_id": POST_CORRECTION_RECOVERY_POINT, "recovery_contract": POST_CORRECTION_RECOVERY_CONTRACT,
+        "recovery_point_id": POST_CORRECTION_RECOVERY_POINT, "recovery_contract": str(recovery_contract),
         "recovery_manifest_digest": POST_CORRECTION_MANIFEST_DIGEST, "recovery_database_digest": POST_CORRECTION_DATABASE_DIGEST,
         "custody_archive_digest": _post_correction_sha(custody_archive_digest, "governed_report_post_correction_archive_digest_invalid"),
         "custody_receipt_digest": _post_correction_sha(custody_receipt_digest, "governed_report_post_correction_receipt_digest_invalid"),
@@ -1108,6 +1133,8 @@ def authorize_post_correction_generation(conn: sqlite3.Connection, *, report_id:
             raise ValueError("governed_report_post_correction_custody_attestation_invalid")
         attestation_payload = attestation["payload"]
         evidence = recovery_evidence_for_point(conn, POST_CORRECTION_RECOVERY_POINT)
+        if not _post_correction_evidence_contract_allowed(evidence):
+            raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
         if attestation_payload.get("recovery_evidence_id") != evidence["id"] or attestation_payload.get("recovery_evidence_digest") != evidence["evidence_digest"]:
             raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
         if attestation_payload["archive_digest"] != POST_CORRECTION_ARCHIVE_DIGEST or attestation_payload["receipt_digest"] != POST_CORRECTION_RECEIPT_DIGEST:
@@ -1117,7 +1144,7 @@ def authorize_post_correction_generation(conn: sqlite3.Connection, *, report_id:
         auth_id = secrets.token_hex(16)
         cur = conn.execute("INSERT INTO stage77_report_jobs(report_id,report_version_id,specification_digest,requested_formats_json,rendering_profile,template_version,publication_engine_version,requesting_actor,governed_action,qualification_id,qualification_digest,requested_at,state,attempt_count,max_attempts,next_eligible_at,idempotency_key,retry_of_job_id,post_correction_authorization_id,maintenance_epoch,schema_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (int(report["id"]), int(version["id"]), version["specification_digest"], reports.canonical_json(version["specification"]["requested_formats"]), version["specification"]["rendering_profile"], version["specification"]["template_version"], version["specification"]["publication_engine_version"], actor, POST_CORRECTION_ACTION, qualification["id"], qualification["digest"], now, "queued", 0, MAX_ATTEMPTS, now, "stage77-post-correction-" + auth_id, None, auth_id, int(status.get("maintenance_epoch", 0)), JOB_SCHEMA_VERSION))
         job_id = int(cur.lastrowid)
-        payload = _post_correction_authorization_payload(report=report, qualification=qualification, job1=job1, job2=job2, execution_job_id=job_id, evidence1=evidence1, evidence2=evidence2, topology_digest=topology_digest, actor=actor, rationale=rationale, declaration=declaration, idempotency_key=key, custody_archive_digest=attestation_payload["archive_digest"], custody_receipt_digest=attestation_payload["receipt_digest"], created_at=now)
+        payload = _post_correction_authorization_payload(report=report, qualification=qualification, job1=job1, job2=job2, execution_job_id=job_id, evidence1=evidence1, evidence2=evidence2, topology_digest=topology_digest, recovery_contract=evidence["recovery_contract"], actor=actor, rationale=rationale, declaration=declaration, idempotency_key=key, custody_archive_digest=attestation_payload["archive_digest"], custody_receipt_digest=attestation_payload["receipt_digest"], created_at=now)
         payload["custody_attestation_id"] = str(attestation["id"])
         payload["custody_attestation_digest"] = str(attestation["attestation_digest"])
         payload["recovery_evidence_id"] = str(evidence["id"])
@@ -1143,10 +1170,19 @@ def _revalidate_post_correction_job(conn: sqlite3.Connection, job: Mapping[str, 
     payload = json.loads(row["payload_json"])
     if hashlib.sha256(reports.canonical_json({k: v for k, v in payload.items() if k != "authorization_digest"}).encode()).hexdigest() != row["authorization_digest"] or payload.get("authorization_digest") != row["authorization_digest"]:
         raise ValueError("governed_report_post_correction_authorization_digest_invalid")
-    if payload.get("declaration") != {"acknowledged": True, "version": 1, "text": POST_CORRECTION_DECLARATION} or payload.get("correction_revision") != POST_CORRECTION_REVISION or payload.get("correction_deployment") != POST_CORRECTION_DEPLOYMENT or payload.get("recovery_point_id") != POST_CORRECTION_RECOVERY_POINT or payload.get("recovery_contract") != POST_CORRECTION_RECOVERY_CONTRACT: raise ValueError("governed_report_post_correction_revalidation_invalid")
+    if payload.get("declaration") != {"acknowledged": True, "version": 1, "text": POST_CORRECTION_DECLARATION} or payload.get("correction_revision") != POST_CORRECTION_REVISION or payload.get("correction_deployment") != POST_CORRECTION_DEPLOYMENT or payload.get("recovery_point_id") != POST_CORRECTION_RECOVERY_POINT:
+        raise ValueError("governed_report_post_correction_revalidation_invalid")
+    from api.governed_report_recovery import recovery_allows_claim, recovery_evidence_for_point
+    evidence = recovery_evidence_for_point(conn, POST_CORRECTION_RECOVERY_POINT)
+    if (
+        not _post_correction_evidence_contract_allowed(evidence)
+        or payload.get("recovery_contract") != evidence.get("recovery_contract")
+        or payload.get("recovery_evidence_id") != evidence.get("id")
+        or payload.get("recovery_evidence_digest") != evidence.get("evidence_digest")
+    ):
+        raise ValueError("governed_report_post_correction_revalidation_invalid")
     if payload.get("execution_job_id") != int(job["id"]): raise ValueError("governed_report_post_correction_revalidation_invalid")
     if report["lifecycle_status"] != "validation_failed" or int(payload["report_version_id"]) != int(job["report_version_id"]) or payload["specification_digest"] != job["specification_digest"] or payload.get("qualification_id") != int(job["qualification_id"]) or payload.get("qualification_digest") != job["qualification_digest"]: raise ValueError("governed_report_post_correction_revalidation_invalid")
-    from api.governed_report_recovery import recovery_allows_claim
     if not recovery_allows_claim(conn): raise ValueError("governed_report_post_correction_maintenance_active")
 
 
