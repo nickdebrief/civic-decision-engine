@@ -783,6 +783,25 @@ def _acquire_pathway_freeze_write_intent(conn: sqlite3.Connection) -> None:
         raise ValueError("governed_report_pathway_freeze_transaction_unavailable") from None
 
 
+def _acquire_recovery_writer_lease(conn: sqlite3.Connection) -> None:
+    """Hold the report write boundary while checking the recovery fence.
+
+    The no-op update is deliberate: it serializes this external report writer
+    with recovery's ``BEGIN IMMEDIATE`` request.  Whichever writer acquires
+    the boundary first completes before the other observes its state; an
+    active recovery then rejects the new report mutation.  Worker-owned
+    generation has its existing job lease and execution guard, so it does not
+    use this external-writer gate.
+    """
+    try:
+        conn.execute("UPDATE record_governed_reports SET id=id WHERE 0")
+    except sqlite3.Error:
+        raise ValueError("governed_report_recovery_writer_unavailable") from None
+    from api.governed_report_recovery import recovery_allows_claim
+    if not recovery_allows_claim(conn):
+        raise ValueError("governed_report_recovery_maintenance_active")
+
+
 def _create_pathway_report_transactionally(conn: sqlite3.Connection, *, title: str, purpose: str, audience: str, distribution_class: str, canonical_record_reference: str, document_ids: Any, association_ids: Any, sections: Any, exclusions: Any, requested_formats: Any, rendering_profile: str, template_version: str, actor: str, actor_role: str, idempotency_key: str, created_at: str | None, _commit: bool) -> dict[str, Any]:
     actor_value = _required(actor, "governed_report_actor_required")
     role_value = _required(actor_role, "governed_report_actor_role_required")
@@ -821,6 +840,7 @@ def _create_pathway_report_transactionally(conn: sqlite3.Connection, *, title: s
             if owns_transaction and _commit:
                 conn.commit()
             return _row(conn, existing[0])
+        _acquire_recovery_writer_lease(conn)
         now = created_at or utc_now()
         conn.execute("INSERT INTO record_governed_reports (idempotency_key,schema_version,report_type,title,purpose,intended_audience,distribution_class,created_by,created_by_role,created_at,lifecycle_status,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (key, SCHEMA_VERSION, specification["report_type"], specification["title"], specification["purpose"], specification["intended_audience"], specification["distribution_class"], actor_value, role_value, now, "draft_specification", canonical_json(payload)))
         report_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
@@ -1026,6 +1046,7 @@ def create_report(conn: sqlite3.Connection, *, title: str, purpose: str, audienc
     now = created_at or utc_now()
     conn.execute("SAVEPOINT stage75_create")
     try:
+        _acquire_recovery_writer_lease(conn)
         conn.execute("INSERT INTO record_governed_reports (idempotency_key,schema_version,report_type,title,purpose,intended_audience,distribution_class,created_by,created_by_role,created_at,lifecycle_status,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (key, SCHEMA_VERSION, specification["report_type"], specification["title"], specification["purpose"], specification["intended_audience"], specification["distribution_class"], actor_value, role_value, now, "draft_specification", canonical_json(payload)))
         report_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
         conn.execute("INSERT INTO record_governed_report_versions (report_id,version_number,canonical_record_reference,specification_schema_version,specification_json,specification_digest,requested_formats_json,publication_engine_version,rendering_profile,template_version,created_by,created_at,lifecycle_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (report_id, 1, record["reference"], specification["specification_schema_version"], canonical_json(specification), digest, canonical_json(specification["requested_formats"]), specification["publication_engine_version"], specification["rendering_profile"], specification["template_version"], actor_value, now, "draft_specification"))
@@ -1059,6 +1080,7 @@ def transition_report(conn: sqlite3.Connection, *, report_id: int | str, resulti
     if resulting_status not in allowed.get(current, set()): raise ValueError("governed_report_transition_invalid")
     now = utc_now(); conn.execute("SAVEPOINT stage75_event")
     try:
+        _acquire_recovery_writer_lease(conn)
         conn.execute("UPDATE record_governed_reports SET lifecycle_status=? WHERE id=?", (resulting_status, int(report_id)))
         conn.execute("UPDATE record_governed_report_versions SET lifecycle_status=? WHERE report_id=? AND version_number=(SELECT MAX(version_number) FROM record_governed_report_versions WHERE report_id=?)", (resulting_status, int(report_id), int(report_id)))
         conn.execute("INSERT INTO record_governed_report_events (report_id,version_id,event_type,resulting_status,rationale,actor,actor_role,declaration_json,occurred_at,idempotency_key,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (int(report_id), report["versions"][-1]["id"], resulting_status, resulting_status, rationale_value, actor_value, role_value, canonical_json(declaration), now, key, canonical_json(payload)))
@@ -1191,6 +1213,7 @@ def confirm_creator_gate(conn: sqlite3.Connection, *, report_id: int | str, resu
     _validate_generation_sources(conn, report["versions"][-1]["specification"])
     conn.execute("SAVEPOINT stage75_sole_gate")
     try:
+        _acquire_recovery_writer_lease(conn)
         now = utc_now()
         event_type = qualifications.SOLE_EVENTS[qualifications.GATE_STATUS[resulting_status]]
         conn.execute("UPDATE record_governed_reports SET lifecycle_status=? WHERE id=?", (resulting_status, int(report_id)))
@@ -1239,6 +1262,7 @@ def supersede_report(conn: sqlite3.Connection, *, report_id: int | str, replacem
     now = utc_now()
     conn.execute("SAVEPOINT stage75_supersede")
     try:
+        _acquire_recovery_writer_lease(conn)
         conn.execute("UPDATE record_governed_reports SET lifecycle_status='superseded' WHERE id=?", (int(report_id),))
         conn.execute("UPDATE record_governed_report_versions SET lifecycle_status='superseded' WHERE report_id=?", (int(report_id),))
         conn.execute("INSERT INTO record_governed_report_events (report_id,version_id,event_type,resulting_status,rationale,actor,actor_role,declaration_json,occurred_at,idempotency_key,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (int(report_id), source["versions"][-1]["id"], "superseded", "superseded", rationale_value, actor_value, role_value, canonical_json(declaration), now, key, canonical_json(payload)))
@@ -1301,6 +1325,8 @@ def generate_report(conn: sqlite3.Connection, *, report_id: int | str, actor: st
     now = utc_now()
     conn.execute("SAVEPOINT stage75_generation_request")
     try:
+        if execution_guard is None:
+            _acquire_recovery_writer_lease(conn)
         conn.execute("INSERT INTO record_governed_report_generation_attempts (version_id,requested_formats_json,actor,actor_role,requested_at,result,diagnostics_json,request_payload_json,idempotency_key) VALUES (?,?,?,?,?,?,?,?,?)", (version["id"], canonical_json(spec["requested_formats"]), actor_value, role_value, now, "requested", "[]", canonical_json(request_payload), key))
         if post_correction_authorization_id is None:
             conn.execute("INSERT INTO record_governed_report_events (report_id,version_id,event_type,resulting_status,rationale,actor,actor_role,declaration_json,occurred_at,idempotency_key,request_payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (int(report_id), version["id"], "generation_requested", "generation_requested", "Generation requested for the approved immutable report specification.", actor_value, role_value, '{"acknowledged":true}', now, key + ":requested", canonical_json(request_payload)))
