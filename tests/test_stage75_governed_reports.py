@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 from api import record_governed_reports as reports
 from api import governed_report_jobs as jobs
+from api import governed_report_recovery as recovery
 from api.report_rendering import render_frozen_report
 
 
@@ -127,6 +128,27 @@ class Stage75PersistenceTests(unittest.TestCase):
         self.assertEqual(item["lifecycle_status"], "assembly_reviewed")
         self.assertEqual(item["events"][0]["event_type"], "created")
         self.assertEqual(item["events"][1]["resulting_status"], "assembly_reviewed")
+
+    @patch.object(reports.rda, "record_context")
+    def test_recovery_boundary_rejects_direct_report_writers(self, record_context):
+        record_context.return_value = self.record
+        item = self.create()
+        ready = self.create(idempotency_key="recovery-ready", title="Recovery ready report")
+        for status, actor in (("assembly_reviewed", "reviewer"), ("privacy_reviewed", "privacy"), ("redaction_reviewed", "redactor"), ("approved_for_generation", "approver")):
+            ready = reports.transition_report(self.conn, report_id=ready["id"], resulting_status=status, rationale="Prepared before recovery", actor=actor, actor_role="administrator", declaration={"acknowledged": True}, idempotency_key=f"recovery-ready-{status}")
+        recovery.request_recovery(self.conn, actor="admin", governed_action="capture")
+
+        with self.assertRaisesRegex(ValueError, "governed_report_recovery_maintenance_active"):
+            self.create(idempotency_key="recovery-create", title="Blocked recovery report")
+        with self.assertRaisesRegex(ValueError, "governed_report_recovery_maintenance_active"):
+            reports.transition_report(self.conn, report_id=item["id"], resulting_status="assembly_reviewed", rationale="Blocked while capturing", actor="reviewer", actor_role="administrator", declaration={"acknowledged": True}, idempotency_key="recovery-transition")
+        with self.assertRaisesRegex(ValueError, "governed_report_recovery_maintenance_active"):
+            reports.generate_report(self.conn, report_id=ready["id"], actor="generator", actor_role="administrator", idempotency_key="recovery-generation")
+
+        self.assertEqual(reports.get_report(self.conn, item["id"])["lifecycle_status"], "draft_specification")
+        self.assertEqual(reports.get_report(self.conn, ready["id"])["lifecycle_status"], "approved_for_generation")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM record_governed_reports").fetchone()[0], 2)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM record_governed_report_generation_attempts").fetchone()[0], 0)
 
     @patch.object(reports.rda, "record_context")
     def test_invalid_transition_matrix_and_terminal_replay(self, record_context):
