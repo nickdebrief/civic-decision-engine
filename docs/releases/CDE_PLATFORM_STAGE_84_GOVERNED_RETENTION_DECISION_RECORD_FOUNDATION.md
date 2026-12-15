@@ -50,8 +50,18 @@ The original foundation is `766be491b2ee4d05e5cb435319e00b3ea54a9f48`.
 Canonical additions are `85b1ee3` (test classification), `f1a922c`
 (fail-closed admission), `686cef1` (managed boundaries and writer fencing),
 `2c27aa9` (sanitised observability), and `b74f6df` (topology observation).
+The ratified release record was merged by rebase through
+[#496](https://github.com/nickdebrief/civic-decision-engine/pull/496) as
+`394763a1ca031f2bcb672afac7b2a2dfabd2f8c2`.
+
 The Stage 84 unit and ASGI containment tests, ledger validation, and governed
-suite provide acceptance evidence. The implementation is merged in canonical
-history; deployment and production-verification evidence are unavailable.
-Accordingly, this record uses `Implemented · merged · pending deployment` and
-does not claim operational activation or formal deployment closure.
+suite provide acceptance evidence. Railway deployment
+`94a1f8a1-6084-4215-b550-a58865d8564a` completed successfully for that exact
+canonical revision. Bounded logs recorded successful pre-deploy gates and
+application startup. Anonymous verification returned HTTP 200 for `/` and
+`/records`, HTTP 401 for `/admin/governed-retention-register`, HTTP 404 for a
+plausible public Stage 84 path, and no Stage 84 content in the public root or
+records responses. No authenticated inspection, submission, or operational
+retention action occurred. Accordingly, the ledger records
+`Implemented · merged · deployed`; this records deployment evidence only and
+does not claim operational retention activation.

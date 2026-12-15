@@ -135,11 +135,30 @@ class CDEPlatformStageLedgerTests(unittest.TestCase):
 
     def test_merged_pending_deployment_requires_merge_evidence(self):
         entry = next(item for item in self.entries if item.stage == "84")
-        self.assertEqual(entry.status, "Implemented · merged · pending deployment")
+        self.assertEqual(entry.status, "Implemented · merged · deployed")
         self.assertEqual(validate_entries(self.entries), [])
+        pending_entries = [
+            replace(
+                item,
+                status="Implemented · merged · pending deployment",
+            )
+            if item.stage == "84"
+            else item
+            for item in self.entries
+        ]
+        self.assertEqual(validate_entries(pending_entries), [])
         for field, value, error in (("merged", "—", "merged_stage_date_invalid: 84"), ("merge_commit", "bad", "merge_commit_invalid: 84"), ("pull_request", "bad", "merged_stage_pull_request_invalid: 84")):
             with self.subTest(field=field):
-                entries = [replace(item, **{field: value}) if item.stage == "84" else item for item in self.entries]
+                entries = [
+                    replace(
+                        item,
+                        status="Implemented · merged · pending deployment",
+                        **{field: value},
+                    )
+                    if item.stage == "84"
+                    else item
+                    for item in self.entries
+                ]
                 self.assertIn(error, validate_entries(entries))
 
     def test_unsupported_or_contradictory_status_fails_closed(self):
