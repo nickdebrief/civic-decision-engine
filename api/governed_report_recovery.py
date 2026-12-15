@@ -871,7 +871,10 @@ def _validate_archived_job_runtime_metadata(conn: sqlite3.Connection, *, contrac
             epoch = row["maintenance_epoch"]
             if isinstance(epoch, bool) or not isinstance(epoch, int) or epoch < 0:
                 raise ValueError("job_maintenance_epoch_mismatch")
-            if control is not None and epoch and int(epoch) != int(control["maintenance_epoch"]):
+            # Closed v1 diagnostic captures preserve terminal jobs from before
+            # the later capture epoch.  Newer contracts bind job epochs to the
+            # active recovery control and must continue to reject a mismatch.
+            if control is not None and epoch and contract != "diagnostic_aware" and int(epoch) != int(control["maintenance_epoch"]):
                 raise ValueError("job_maintenance_epoch_mismatch")
 
 
@@ -1438,6 +1441,36 @@ def _retry_topology_snapshot(conn: sqlite3.Connection) -> tuple[list[dict[str, A
     return inventory, digest_bytes(raw)
 
 
+def _retry_topology_digest_for_manifest(
+    conn: sqlite3.Connection, *, contract: str, current_digest: str
+) -> str:
+    """Return the digest encoding that the immutable manifest contract used.
+
+    ``diagnostic_aware`` is the closed v1 manifest generation.  Its topology
+    digest predates the later, stricter inventory projection.  The current
+    snapshot is still built first, so its structural and semantic checks remain
+    mandatory; this branch only reproduces the historical digest representation.
+    """
+    if contract != "diagnostic_aware":
+        return current_digest
+    rows = conn.execute(
+        "SELECT id,retry_of_job_id,report_id,report_version_id,state,governed_action "
+        "FROM stage77_report_jobs WHERE retry_of_job_id IS NOT NULL ORDER BY id"
+    ).fetchall()
+    historical_inventory = [
+        {
+            "job_id": int(row["id"]),
+            "retry_of_job_id": int(row["retry_of_job_id"]),
+            "report_id": int(row["report_id"]),
+            "report_version_id": int(row["report_version_id"]),
+            "state": str(row["state"]),
+            "governed_action": str(row["governed_action"]),
+        }
+        for row in rows
+    ]
+    return digest_bytes(canonical_json(historical_inventory).encode("utf-8"))
+
+
 def _diagnostic_evidence_snapshot(conn: sqlite3.Connection) -> tuple[list[dict[str, Any]], str]:
     """Classify every terminal governed diagnostic pair without copying payloads."""
     attempt_table = conn.execute(
@@ -1917,7 +1950,10 @@ def _verify_bundle(bundle: Path, manifest: Mapping[str, Any]) -> None:
         if contract in {"diagnostic_aware", "post_correction_aware", "diagnostic_aware_v2", "post_correction_aware_v2"}:
             if evidence != manifest["diagnostic_evidence"] or evidence_digest != manifest["diagnostic_evidence_state_digest"] or int(manifest["diagnostic_evidence_count"]) != len(evidence):
                 raise ValueError("diagnostic_evidence_mismatch")
-            if retry_links_digest != manifest["retry_link_state_digest"] or int(manifest["retry_link_count"]) != len(retry_links):
+            manifest_retry_digest = _retry_topology_digest_for_manifest(
+                conn, contract=contract, current_digest=retry_links_digest
+            )
+            if manifest_retry_digest != manifest["retry_link_state_digest"] or int(manifest["retry_link_count"]) != len(retry_links):
                 raise ValueError("retry_topology_mismatch")
         if contract in {"post_correction_aware", "post_correction_aware_v2"}:
             base_manifest = {key: manifest[key] for key in DIAGNOSTIC_MANIFEST_KEYS}

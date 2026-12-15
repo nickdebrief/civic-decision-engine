@@ -1762,6 +1762,47 @@ class Stage77RecoveryTests(unittest.TestCase):
                     expected = "manifest_invalid" if name in {"uppercase", "truncated", "overlength", "nonhex", "wrong_type", "omitted"} else ("retry_topology_mismatch" if name in {"changed_hex", "unrelated"} else "diagnostic_evidence_invalid")
                     self._topology_rejection(mutation, expected)
 
+    def test_historical_diagnostic_retry_topology_digest_uses_closed_v1_shape(self):
+        bundle, _, _ = self._historical_reconstruction_fixture()
+        archived = recovery._read_connection(bundle / "database.sqlite3")
+        try:
+            _, _, _, _, current_digest = recovery._database_contract(archived)
+            historical_digest = recovery._retry_topology_digest_for_manifest(
+                archived, contract="diagnostic_aware", current_digest=current_digest
+            )
+            self.assertNotEqual(current_digest, historical_digest)
+            self.assertEqual(
+                historical_digest,
+                recovery.digest_bytes(
+                    recovery.canonical_json([{
+                        "job_id": 2,
+                        "retry_of_job_id": 1,
+                        "report_id": 7,
+                        "report_version_id": 11,
+                        "state": "failed_terminal",
+                        "governed_action": "authorize_diagnostic_retry",
+                    }]).encode("utf-8")
+                ),
+            )
+            archived.execute("UPDATE stage77_report_jobs SET retry_of_job_id=id WHERE retry_of_job_id=1")
+            with self.assertRaisesRegex(ValueError, "retry_topology_invalid"):
+                recovery._database_contract(archived)
+        finally:
+            archived.close()
+
+    def test_historical_diagnostic_contract_preserves_prior_terminal_job_epochs(self):
+        bundle, _, _ = self._historical_reconstruction_fixture()
+        archived = recovery._read_connection(bundle / "database.sqlite3")
+        try:
+            archived.execute("UPDATE stage77_report_jobs SET maintenance_epoch=id + 4")
+            archived.execute("UPDATE stage77_recovery_control SET maintenance_epoch=8 WHERE singleton=1")
+            archived.commit()
+            recovery._validate_archived_job_runtime_metadata(archived, contract="diagnostic_aware")
+            with self.assertRaisesRegex(ValueError, "job_maintenance_epoch_mismatch"):
+                recovery._validate_archived_job_runtime_metadata(archived, contract="diagnostic_aware_v2")
+        finally:
+            archived.close()
+
     def test_batch3b3_case_21_orphan_or_invalid_link_identity(self):
         cases = [
             ("missing_predecessor", lambda c, m: c.execute("UPDATE stage77_report_jobs SET retry_of_job_id=999 WHERE retry_of_job_id IS NOT NULL"), "retry_topology_invalid"),
