@@ -259,6 +259,17 @@ class Stage75GovernedReportGenerationUITests(unittest.TestCase):
 
 
 class Stage77CustodyV2PresentationTests(unittest.TestCase):
+    def test_point6_custody_digest_patterns_render_as_64_hex_characters(self):
+        html = admin_session._stage75_transition_forms(
+            _detail("validation_failed"),
+            session={"username": "nick", "role": "admin"},
+            post_correction=True,
+            custody_attestation=False,
+        )
+        self.assertEqual(html.count('pattern="[0-9a-f]{64}"'), 2)
+        self.assertNotIn('pattern="[0-9a-f]64"', html)
+        self.assertNotIn("post-correction-generation", html)
+
     def test_detail_template_marks_v2_as_private_and_pre_activation_safe(self):
         source = admin_session._stage75_html.__code__.co_consts
         text = " ".join(part for part in source if isinstance(part, str))
