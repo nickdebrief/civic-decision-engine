@@ -74,7 +74,7 @@ class PublicTransmissionUxRefinementTests(GovernedPublicTransmissionTests):
         readme = README.read_text(encoding="utf-8")
         release_note = RELEASE_NOTE.read_text(encoding="utf-8")
         self.assertIn(
-            "Current release: CDE Platform Stage 79 — Governed Machine-Readable Publication",
+            "Current release: CDE Platform Stage 84 — Governed Retention Decision-Record Foundation",
             readme,
         )
         self.assertNotIn(

@@ -69,7 +69,7 @@ class CDEPlatformStageLedgerTests(unittest.TestCase):
     def test_canonical_sequence_uses_corrected_stage_numbers(self):
         self.assertEqual(
             [entry.stage for entry in self.entries],
-            ["40", "41", "42", "43", "44", "44.1", "45", "46", "47", "47.1", "48", "49", "51", "52", "53", "53.1", "54", "55", "56", "57", "58", "59", "60", "61", "61.1", "61.2", "62", "62.1", "63", "64", "64.1", "65", "66", "66.1", "67", "67.1", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "78E", "79"],
+            ["40", "41", "42", "43", "44", "44.1", "45", "46", "47", "47.1", "48", "49", "51", "52", "53", "53.1", "54", "55", "56", "57", "58", "59", "60", "61", "61.1", "61.2", "62", "62.1", "63", "64", "64.1", "65", "66", "66.1", "67", "67.1", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "78E", "79", "84"],
         )
 
     def test_stage_78e_is_distinct_and_ordered_between_78_and_79(self):
@@ -77,7 +77,7 @@ class CDEPlatformStageLedgerTests(unittest.TestCase):
         self.assertEqual(entries["78E"].title, "Governed Inspection and Publication Eligibility")
         self.assertIsNone(entries["78E"].parent)
         self.assertEqual(
-            [entry.stage for entry in self.entries[-3:]],
+            [entry.stage for entry in self.entries[-4:-1]],
             ["78", "78E", "79"],
         )
 
@@ -132,6 +132,21 @@ class CDEPlatformStageLedgerTests(unittest.TestCase):
         )
         errors = validate_entries([*self.entries[:-1], pending, self.entries[-1]])
         self.assertIn("pending_stage_not_terminal: 53.2", errors)
+
+    def test_merged_pending_deployment_requires_merge_evidence(self):
+        entry = next(item for item in self.entries if item.stage == "84")
+        self.assertEqual(entry.status, "Implemented · merged · pending deployment")
+        self.assertEqual(validate_entries(self.entries), [])
+        for field, value, error in (("merged", "—", "merged_stage_date_invalid: 84"), ("merge_commit", "bad", "merge_commit_invalid: 84"), ("pull_request", "bad", "merged_stage_pull_request_invalid: 84")):
+            with self.subTest(field=field):
+                entries = [replace(item, **{field: value}) if item.stage == "84" else item for item in self.entries]
+                self.assertIn(error, validate_entries(entries))
+
+    def test_unsupported_or_contradictory_status_fails_closed(self):
+        for status in ("Implemented · merged · deployed · pending deployment", "Implemented · pending deployment", "Implemented · merged"):
+            with self.subTest(status=status):
+                entries = [replace(item, status=status) if item.stage == "84" else item for item in self.entries]
+                self.assertIn("stage_status_invalid: 84", validate_entries(entries))
 
     def test_stage_67_1_is_closed_after_verified_deployment(self):
         entry = next(item for item in self.entries if item.stage == "67.1")

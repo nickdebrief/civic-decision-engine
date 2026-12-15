@@ -19,6 +19,10 @@ NUMERIC_STAGE_PATTERN = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
 # extension grammar.  78E is an independently governed Stage 78 extension;
 # it is neither a decimal child nor a replacement for Stage 78.
 CANONICAL_LETTER_SUFFIX_STAGES = frozenset({"78E"})
+PENDING_MERGE_STATUS = "Implemented · pending merge · pending deployment"
+MERGED_PENDING_DEPLOYMENT_STATUS = "Implemented · merged · pending deployment"
+DEPLOYED_STATUS = "Implemented · merged · deployed"
+DEPLOYED_VERIFIED_STATUS = "Implemented · merged · deployed · production verified"
 RELEASE_HEADING_PATTERN = re.compile(
     r"^# CDE Platform Stage (?P<stage>\S+) — (?P<title>.+)$"
 )
@@ -159,13 +163,7 @@ def validate_entries(entries: list[StageEntry]) -> list[str]:
                     f"{expected_parent}={parent.capability}"
                 )
 
-        normalized_status = entry.status.casefold()
-        pending = (
-            "implemented" in normalized_status
-            and "pending merge" in normalized_status
-            and "pending deployment" in normalized_status
-        )
-        if pending:
+        if entry.status == PENDING_MERGE_STATUS:
             if index != len(entries) - 1:
                 errors.append(f"pending_stage_not_terminal: {entry.stage}")
             if any(
@@ -173,12 +171,18 @@ def validate_entries(entries: list[StageEntry]) -> list[str]:
                 for value in (entry.merged, entry.merge_commit, entry.pull_request)
             ):
                 errors.append(f"pending_stage_has_merge_metadata: {entry.stage}")
-        else:
+        elif entry.status == MERGED_PENDING_DEPLOYMENT_STATUS:
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", entry.merged):
+                errors.append(f"merged_stage_date_invalid: {entry.stage}")
             if not re.fullmatch(r"[0-9a-f]{40}", entry.merge_commit):
                 errors.append(f"merge_commit_invalid: {entry.stage}")
-            required_statuses = ("implemented", "merged", "deployed")
-            if not all(value in normalized_status for value in required_statuses):
-                errors.append(f"stage_status_incomplete: {entry.stage}")
+            if entry.pull_request not in {"", "—", "-"} and not re.fullmatch(r"\[#\d+\]\([^)]*\)", entry.pull_request):
+                errors.append(f"merged_stage_pull_request_invalid: {entry.stage}")
+        elif entry.status in {DEPLOYED_STATUS, DEPLOYED_VERIFIED_STATUS}:
+            if not re.fullmatch(r"[0-9a-f]{40}", entry.merge_commit):
+                errors.append(f"merge_commit_invalid: {entry.stage}")
+        else:
+            errors.append(f"stage_status_invalid: {entry.stage}")
         seen[entry.stage] = entry
 
     return errors
