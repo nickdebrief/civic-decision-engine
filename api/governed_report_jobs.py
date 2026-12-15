@@ -836,6 +836,13 @@ def enqueue_generation(conn: sqlite3.Connection, *, report_id: int | str, actor:
     now = utc_now()
     conn.execute("BEGIN IMMEDIATE")
     try:
+        # A recovery request owns the coordinated write boundary before it
+        # waits for leased workers to drain.  Re-check while holding this
+        # writer transaction so a request that raced the read-only setup above
+        # cannot create new work or change the report lifecycle mid-capture.
+        from api.governed_report_recovery import recovery_allows_claim
+        if not recovery_allows_claim(conn):
+            raise ValueError("governed_report_generation_maintenance_active")
         cur = conn.execute("INSERT INTO stage77_report_jobs(report_id,report_version_id,specification_digest,requested_formats_json,rendering_profile,template_version,publication_engine_version,requesting_actor,governed_action,qualification_id,qualification_digest,requested_at,state,attempt_count,max_attempts,next_eligible_at,idempotency_key,retry_of_job_id,maintenance_epoch,schema_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (payload["report_id"], payload["report_version_id"], payload["specification_digest"], reports.canonical_json(payload["requested_formats"]), payload["rendering_profile"], payload["template_version"], payload["publication_engine_version"], payload["actor"], payload["action"], payload["qualification_id"], payload["qualification_digest"], now, "queued", 0, MAX_ATTEMPTS, now, key, retry_of_job_id, 0, JOB_SCHEMA_VERSION))
         job_id = int(cur.lastrowid)
         _event(conn, job_id, "enqueued", "queued", actor, payload)
@@ -1388,13 +1395,25 @@ def authorize_diagnostic_retry(conn: sqlite3.Connection, *, predecessor_job_id: 
 def request_cancel(conn: sqlite3.Connection, job_id: int | str, actor: str) -> dict[str, Any]:
     ensure_job_tables(conn)
     conn.execute("BEGIN IMMEDIATE")
-    row = conn.execute("SELECT state FROM stage77_report_jobs WHERE id=?", (int(job_id),)).fetchone()
-    if row is None: conn.rollback(); raise ValueError("governed_report_job_not_found")
-    if row[0] in TERMINAL_STATES: conn.rollback(); raise ValueError("governed_report_job_terminal")
-    state = "cancelled" if row[0] == "queued" else "cancel_requested"
-    conn.execute("UPDATE stage77_report_jobs SET state=?,cancellation_requested_at=? WHERE id=? AND state NOT IN ('succeeded','failed_terminal','cancelled')", (state, utc_now(), int(job_id)))
-    _event(conn, int(job_id), "cancel_requested", state, actor)
-    conn.commit()
+    try:
+        # Cancellation is an ordinary writer too.  It must not alter the
+        # point being captured; leased workers retain their existing path to
+        # unwind and let the recovery drain complete.
+        from api.governed_report_recovery import recovery_allows_claim
+        if not recovery_allows_claim(conn):
+            raise ValueError("governed_report_job_maintenance_active")
+        row = conn.execute("SELECT state FROM stage77_report_jobs WHERE id=?", (int(job_id),)).fetchone()
+        if row is None:
+            raise ValueError("governed_report_job_not_found")
+        if row[0] in TERMINAL_STATES:
+            raise ValueError("governed_report_job_terminal")
+        state = "cancelled" if row[0] == "queued" else "cancel_requested"
+        conn.execute("UPDATE stage77_report_jobs SET state=?,cancellation_requested_at=? WHERE id=? AND state NOT IN ('succeeded','failed_terminal','cancelled')", (state, utc_now(), int(job_id)))
+        _event(conn, int(job_id), "cancel_requested", state, actor)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     return _job(conn, job_id)
 
 
