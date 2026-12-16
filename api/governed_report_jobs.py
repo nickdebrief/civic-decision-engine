@@ -67,7 +67,7 @@ POST_CORRECTION_DEPLOYMENT = "3ee7e469-cb77-4d42-9d74-540ba4b25b46"
 # Calculated over this module with this value replaced by a fixed marker. It
 # proves reviewed-source equivalence without pinning an authorization to a
 # deployment ID that necessarily changes during a verified correction rollout.
-POST_CORRECTION_RUNTIME_SOURCE_DIGEST = "9fae0c4f44d24512fa94e0da0c96c2771b90abad8193338b94575502b56416a7"
+POST_CORRECTION_RUNTIME_SOURCE_DIGEST = "dcc47ecf0e848e0a3fec42b31d119a287b5ad6a3314b1013c31ff081001d332b"
 POST_CORRECTION_RECOVERY_POINT = "71f4471e987ef38d1bdbd1b64dd7557b"
 POST_CORRECTION_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v2"
 POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT = "stage77.diagnostic_aware.v1"
@@ -921,6 +921,19 @@ def _post_correction_evidence_contract_allowed(evidence: Mapping[str, Any]) -> b
     )
 
 
+def _post_correction_report_event_binding_allowed(evidence: Mapping[str, Any]) -> bool:
+    """Preserve ordinary binding while recognizing the one historical-v1 form."""
+    payload = evidence.get("payload")
+    if not isinstance(payload, Mapping):
+        return False
+    if payload.get("recovery_contract") == POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT:
+        return (
+            _post_correction_evidence_contract_allowed(evidence)
+            and payload.get("report_event_bound_status") == "not_bound_by_source_contract"
+        )
+    return payload.get("report_event_bound_status") == "bound"
+
+
 def _custody_attestation_payload(*, report_id: int, report_version_id: int, specification_digest: str, evidence: Mapping[str, Any], archive_digest: str, receipt_digest: str, archive_size_bytes: int, custody_directory_identity: str, actor: str, rationale: str, idempotency_key: str, created_at: str) -> dict[str, Any]:
     return {
         "attestation_contract": POST_CORRECTION_CUSTODY_ATTESTATION_CONTRACT,
@@ -1066,7 +1079,12 @@ def _stored_custody_attestation(conn: sqlite3.Connection) -> dict[str, Any]:
     evidence = recovery.recovery_evidence_for_point(conn, str(payload["recovery_point_id"]))
     if str(evidence["id"]) != str(payload["recovery_evidence_id"]) or str(evidence["evidence_digest"]) != str(payload["recovery_evidence_digest"]):
         raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
-    if evidence["payload"].get("report_event_bound_status") != "bound":
+    # Point 6 was finalized under the closed diagnostic-aware v1 recovery
+    # contract.  That contract accurately records that a report event could
+    # not be bound by the source contract.  Its exact immutable tuple is
+    # already narrowly admitted by _post_correction_evidence_contract_allowed;
+    # newer evidence must retain the ordinary bound-event requirement.
+    if not _post_correction_report_event_binding_allowed(evidence):
         raise ValueError("governed_report_post_correction_recovery_evidence_invalid")
     if any(payload[key] != row[key] for key in ("report_id", "report_version_id", "specification_digest", "recovery_evidence_id", "recovery_evidence_digest", "recovery_point_id", "recovery_contract", "maintenance_epoch", "manifest_digest", "database_digest", "archive_digest", "receipt_digest", "diagnostic_count", "diagnostic_state_digest", "retry_link_count", "retry_topology_digest", "report_count", "version_count", "qualification_count", "job_count", "artifact_count", "archive_size_bytes", "custody_directory_identity", "correction_revision", "correction_deployment", "actor", "rationale", "idempotency_key", "created_at")) or row["contract_version"] != payload["attestation_contract"]:
         raise ValueError("governed_report_post_correction_custody_attestation_invalid")
@@ -1093,6 +1111,7 @@ def _post_correction_authorization_payload(*, report, qualification, job1, job2,
         "retry_topology": {"successor_job_id": int(job2["id"]), "predecessor_job_id": int(job1["id"])},
         "retry_topology_digest": str(topology_digest),
         "correction_revision": revision, "correction_deployment": deployment,
+        "correction_runtime_source_digest": POST_CORRECTION_RUNTIME_SOURCE_DIGEST,
         "recovery_point_id": POST_CORRECTION_RECOVERY_POINT, "recovery_contract": str(recovery_contract),
         "recovery_manifest_digest": POST_CORRECTION_MANIFEST_DIGEST, "recovery_database_digest": POST_CORRECTION_DATABASE_DIGEST,
         "custody_archive_digest": _post_correction_sha(custody_archive_digest, "governed_report_post_correction_archive_digest_invalid"),
@@ -1199,7 +1218,14 @@ def _revalidate_post_correction_job(conn: sqlite3.Connection, job: Mapping[str, 
     payload = json.loads(row["payload_json"])
     if hashlib.sha256(reports.canonical_json({k: v for k, v in payload.items() if k != "authorization_digest"}).encode()).hexdigest() != row["authorization_digest"] or payload.get("authorization_digest") != row["authorization_digest"]:
         raise ValueError("governed_report_post_correction_authorization_digest_invalid")
-    if payload.get("declaration") != {"acknowledged": True, "version": 1, "text": POST_CORRECTION_DECLARATION} or payload.get("correction_revision") != POST_CORRECTION_REVISION or payload.get("correction_deployment") != POST_CORRECTION_DEPLOYMENT or payload.get("recovery_point_id") != POST_CORRECTION_RECOVERY_POINT:
+    # Revalidate the actual executing process rather than a deployment UUID
+    # recorded before a legitimate corrective rollout.  The current runtime
+    # must expose authenticated Railway metadata and the reviewed source
+    # fingerprint; the authorization preserves the source fingerprint it was
+    # admitted under, while intentionally not pinning execution to a stale
+    # revision or deployment identifier.
+    _post_correction_runtime_identity()
+    if payload.get("declaration") != {"acknowledged": True, "version": 1, "text": POST_CORRECTION_DECLARATION} or payload.get("correction_runtime_source_digest") != POST_CORRECTION_RUNTIME_SOURCE_DIGEST or payload.get("recovery_point_id") != POST_CORRECTION_RECOVERY_POINT:
         raise ValueError("governed_report_post_correction_revalidation_invalid")
     from api.governed_report_recovery import recovery_allows_claim, recovery_evidence_for_point
     evidence = recovery_evidence_for_point(conn, POST_CORRECTION_RECOVERY_POINT)
