@@ -384,7 +384,7 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
         historical_payload.pop("manifest_digest", None)
         _links, current_retry_digest = recovery._retry_topology_snapshot(fixture.connection)
         historical_payload["retry_topology_digest"] = recovery._retry_topology_digest_for_manifest(fixture.connection, contract="diagnostic_aware", current_digest=current_retry_digest)
-        historical_payload["report_event_bound_status"] = "bound"
+        historical_payload["report_event_bound_status"] = "not_bound_by_source_contract"
         historical["payload"] = historical_payload
         environment = {
             "RAILWAY_GIT_COMMIT_SHA": "b" * 40,
@@ -410,6 +410,44 @@ class PostCorrectionGenerationContractTests(unittest.TestCase):
         self.assertEqual(job["state"], "queued")
         self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_authorizations").fetchone()[0], 1)
         self.assertEqual(fixture.connection.execute("SELECT COUNT(*) FROM stage77_post_correction_execution_links").fetchone()[0], 1)
+
+        claimed = jobs.claim_one(fixture.connection)
+        self.assertEqual(claimed["id"], job["id"])
+        with patch.object(recovery, "recovery_evidence_for_point", return_value=historical), patch.dict(os.environ, environment, clear=False):
+            jobs._revalidate_post_correction_job(
+                fixture.connection,
+                claimed,
+                jobs.reports.get_report(fixture.connection, fixture.report["id"]),
+            )
+
+    def test_historical_point6_event_binding_is_exact_and_fail_closed(self):
+        fixture = self._point6_custody_prerequisite()
+        captured = recovery.recovery_evidence_for_point(fixture.connection, jobs.POST_CORRECTION_RECOVERY_POINT)
+        historical = dict(captured)
+        historical.update({
+            "id": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_ID,
+            "evidence_digest": jobs.POST_CORRECTION_HISTORICAL_EVIDENCE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "manifest_digest": jobs.POST_CORRECTION_MANIFEST_DIGEST,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "evidence_source_mode": "historical_reconstruction",
+            "evidence_contract": "stage77.recovery_point_evidence.v1",
+            "canonical_bundle_identity": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "state": "finalized",
+        })
+        historical_payload = dict(captured["payload"])
+        historical_payload.update({
+            "recovery_point_id": jobs.POST_CORRECTION_RECOVERY_POINT,
+            "maintenance_epoch": jobs.POST_CORRECTION_RECOVERY_EPOCH,
+            "database_digest": jobs.POST_CORRECTION_DATABASE_DIGEST,
+            "recovery_contract": jobs.POST_CORRECTION_HISTORICAL_RECOVERY_CONTRACT,
+            "report_event_bound_status": "bound",
+        })
+        historical_payload.pop("manifest_digest", None)
+        historical["payload"] = historical_payload
+        self.assertTrue(jobs._post_correction_evidence_contract_allowed(historical))
+        self.assertFalse(jobs._post_correction_report_event_binding_allowed(historical))
 
     def test_custody_identity_shape_and_exact_value_are_independently_enforced(self):
         invalid_values = [
