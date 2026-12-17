@@ -50,17 +50,35 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn("does not by itself establish that a claim is true", notice)
         self.assertIn('href="/understanding-the-record">Learn how to read the record.</a>', notice)
 
-    def test_records_guidance_matches_existing_search_and_filters(self):
+    def test_records_controlled_vocabulary_matches_approved_search_and_filters(self):
         content = asyncio.run(records.records_index()).content
-        self.assertIn("Search published public records by reference, type, institution, trajectory or condition.", content)
-        self.assertIn("Open a record to examine its stated source, context and limitations.", content)
+        self.assertIn("Find published records</h2>", content)
+        self.assertIn("Search looks for words in the public record and its recorded details. Use the filters to narrow published records by recorded trajectory, record type or institution category.", content)
+        self.assertIn("Institution categories are derived from structured record references and do not necessarily identify the institution named in a record.", content)
+        self.assertIn("Browsing labels help you find material. They do not change the record, decide what is true, or add meaning beyond the published record.", content)
         self.assertIn('href="/documents">Browse published documents</a>', content)
         self.assertIn('aria-label="Primary public navigation"', content)
         self.assertIn('action="/records"', content)
         self.assertIn('name="search"', content)
-        self.assertIn("Trajectory", content)
+        self.assertIn('placeholder="Search public record text, reference, record type, institution, trajectory or condition"', content)
+        self.assertIn('aria-label="Search published records"', content)
+        self.assertIn("Recorded trajectory", content)
         self.assertIn("Record type", content)
-        self.assertIn("Institution type", content)
+        self.assertIn("Institution category", content)
+        self.assertIn("Recorded conditions", content)
+        self.assertIn("Exported on", content)
+        self.assertNotIn('data-cde-public-placeholder="ui_records_search_hint"', content)
+
+    def test_records_active_summary_distinguishes_search_and_filters(self):
+        search_only = asyncio.run(records.records_index(search="delay")).content
+        filters_only = asyncio.run(records.records_index(record_type="complaint")).content
+        combined = asyncio.run(
+            records.records_index(search="delay", record_type="complaint")
+        ).content
+        self.assertIn("Search applied —", search_only)
+        self.assertIn("Filters applied —", filters_only)
+        self.assertIn("Search and filters applied —", combined)
+        self.assertIn('name="record_type" value="complaint"', combined)
 
     def test_rendered_public_routes_expose_the_approved_semantic_hierarchy(self):
         records_content = asyncio.run(records.records_index()).content
@@ -70,8 +88,10 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertLess(records_content.index('<main class="document"'), records_content.index('<h1 class="doc-title"'))
 
         documents_content = documents.public_document_library().content
-        self.assertIn('<body><main>', documents_content)
+        self.assertIn('<body><style>', documents_content)
+        self.assertIn('<main aria-labelledby="documents-library-heading">', documents_content)
         self.assertEqual(documents_content.count('<h1 '), 1)
+        self.assertIn('<h1 id="documents-library-heading"', documents_content)
         self.assertIn('Public Document Library</h1>', documents_content)
 
         landing_content = Path("api/static/index.html").read_text(encoding="utf-8")
@@ -79,14 +99,37 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertEqual(landing_main.count('<h1 '), 1)
         self.assertIn('<section class="start-here"', landing_main)
 
-    def test_documents_guidance_matches_existing_search_and_filters(self):
+    def test_documents_controlled_vocabulary_matches_approved_search_and_filters(self):
         content = documents.public_document_library().content
-        self.assertIn("Search or filter documents that have been explicitly marked as Published.", content)
-        self.assertIn("Read each document’s description, source and publication context; publication does not certify truth, legal status or external validation.", content)
+        self.assertIn("Find published documents</h2>", content)
+        self.assertIn("Search looks for words in published document text and recorded details. Use the filters to narrow results by institution or source, document category and publication year.", content)
+        self.assertIn("Document categories and sources help you browse. Publication makes a document publicly available; it does not certify truth, legal status or external validation.", content)
         self.assertIn('href="/records">Browse published records</a>', content)
         self.assertIn('action="/documents"', content)
         for name in ("q", "institution", "category", "publication_year"):
             self.assertIn(f'name="{name}"', content)
+        self.assertIn('placeholder="Search published document text, title, source, category or reference"', content)
+        self.assertIn('aria-label="Search published documents"', content)
+        self.assertIn('aria-label="Filter by institution or source"', content)
+        self.assertIn('aria-label="Filter by document category"', content)
+        self.assertIn('>All institutions or sources</option>', content)
+        self.assertIn('>All document categories</option>', content)
+        self.assertNotIn('data-cde-public-placeholder="ui_documents_search_hint"', content)
+
+    def test_documents_active_summary_preserves_supplied_query_values(self):
+        content = documents.public_document_library(
+            q="Published",
+            institution="Woodstock",
+            category="Spreadsheet",
+            publication_year="2026",
+        ).content
+        self.assertIn('Search and filters applied — Search: “Published”', content)
+        self.assertIn('Institution or source: Woodstock', content)
+        self.assertIn('Document category: Spreadsheet', content)
+        self.assertIn('Publication year: 2026', content)
+        self.assertIn('value="Woodstock" selected', content)
+        self.assertIn('value="Spreadsheet" selected', content)
+        self.assertIn('value="2026" selected', content)
 
 
 if __name__ == "__main__":

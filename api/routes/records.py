@@ -1112,17 +1112,24 @@ async def records_index(
         if trajectory or institution or search or record_type:
             parts = []
             if trajectory:
-                parts.append(f'<span data-cde-public-i18n="record_trajectory">Trajectory</span>: {escape(trajectory)}')
+                parts.append(f'<span lang="en">Recorded trajectory</span>: {escape(trajectory)}')
             if institution:
                 parts.append(
-                    f'<span data-cde-public-i18n="ui_institution">Institution</span>: {escape(INSTITUTION_LABELS.get(institution.upper(), institution))}'
+                    f'<span lang="en">Institution category</span>: {escape(INSTITUTION_LABELS.get(institution.upper(), institution))}'
                 )
             if search:
-                parts.append(f'<span data-cde-public-i18n="ui_search">Search</span>: {escape(search)}')
+                parts.append(f'<span lang="en">Search</span>: {escape(search)}')
             if record_type:
-                parts.append(f'<span data-cde-public-i18n="ui_record_type">Record type</span>: {escape(record_type_label(record_type))}')
+                parts.append(f'<span lang="en">Record type</span>: {escape(record_type_label(record_type))}')
+            summary_label = (
+                "Search and filters applied —"
+                if search and (trajectory or institution or record_type)
+                else "Search applied —"
+                if search
+                else "Filters applied —"
+            )
             active_filter_note = (
-                f'<p class="filter-note"><span data-cde-public-i18n="ui_filtered_by">Filtered by —</span> {" · ".join(parts)}</p>'
+                f'<p class="filter-note" lang="en">{summary_label} {" · ".join(parts)}</p>'
             )
         # Build search form
         filter_base = ""
@@ -1197,7 +1204,8 @@ async def records_index(
               type="text"
               name="search"
               value="{escape(search) if search else ""}"
-              placeholder="Search by reference, type, finding, state, trajectory, or condition..." data-cde-public-placeholder="ui_records_search_hint"
+              placeholder="Search public record text, reference, record type, institution, trajectory or condition"
+              aria-label="Search published records"
               autocomplete="off"
             >
             <button class="search-btn" type="submit" data-cde-public-i18n="ui_search">Search</button>
@@ -1321,6 +1329,7 @@ async def records_index(
     }}
     .public-discovery-guidance p {{ margin: 0; }}
     .public-discovery-guidance p + p {{ margin-top: 10px; }}
+    .public-discovery-guidance h2 {{ margin: 0 0 10px; font-size: 1.1rem; }}
     .filter-label {{
       font-family: ui-monospace, monospace;
       font-size: 0.65rem;
@@ -1347,6 +1356,7 @@ async def records_index(
       transition: all 0.15s;
     }}
     .pill:hover {{ background: #eee; color: #1a1a1a; border-color: #999; }}
+    .pill:focus-visible, .search-input:focus-visible, .search-btn:focus-visible, .search-clear:focus-visible {{ outline: 3px solid #2E8B9A; outline-offset: 2px; }}
     .pill-active {{
       background: #1a1a1a;
       color: #fff;
@@ -1623,7 +1633,10 @@ async def records_index(
     </header>
 
     <section class="public-discovery-guidance" aria-label="Record discovery guidance" lang="en">
-      <p>Search published public records by reference, type, institution, trajectory or condition. Open a record to examine its stated source, context and limitations.</p>
+      <h2>Find published records</h2>
+      <p>Search looks for words in the public record and its recorded details. Use the filters to narrow published records by recorded trajectory, record type or institution category.</p>
+      <p>Institution categories are derived from structured record references and do not necessarily identify the institution named in a record.</p>
+      <p>Browsing labels help you find material. They do not change the record, decide what is true, or add meaning beyond the published record.</p>
       <p><a href="/documents">Browse published documents</a> or <a href="/understanding-the-record">learn how to read the record</a>.</p>
     </section>
 
@@ -1632,11 +1645,11 @@ async def records_index(
     {search_form_html}
 
     <div class="filter-section">
-      <p class="filter-label" data-cde-public-i18n="record_trajectory">Trajectory</p>
+      <p class="filter-label" lang="en">Recorded trajectory</p>
       <div class="pill-group">{traj_pills}</div>
-      <p class="filter-label" data-cde-public-i18n="ui_record_type">Record type</p>
+      <p class="filter-label" lang="en">Record type</p>
       <div class="pill-group">{type_pills}</div>
-      <p class="filter-label" data-cde-public-i18n="ui_institution_type">Institution type</p>
+      <p class="filter-label" lang="en">Institution category</p>
       <div class="pill-group">{inst_pills}</div>
     </div>
 
@@ -1645,12 +1658,12 @@ async def records_index(
     <table class="records-table">
       <thead>
         <tr>
-          <th data-cde-public-i18n="record_reference">Reference</th>
-          <th data-cde-public-i18n="ui_type">Type</th>
-          <th data-cde-public-i18n="ui_institution">Institution</th>
-          <th data-cde-public-i18n="record_trajectory">Trajectory</th>
-          <th data-cde-public-i18n="record_conditions">Conditions</th>
-          <th data-cde-public-i18n="ui_exported">Exported</th>
+          <th lang="en">Reference</th>
+          <th lang="en">Record type</th>
+          <th lang="en">Institution category</th>
+          <th lang="en">Recorded trajectory</th>
+          <th lang="en">Recorded conditions</th>
+          <th lang="en">Exported on</th>
         </tr>
       </thead>
       <tbody>{rows_html}</tbody>
