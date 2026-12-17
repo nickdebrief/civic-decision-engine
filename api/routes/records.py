@@ -1301,6 +1301,7 @@ async def records_index(
       color: #1a1a1a;
       font-weight: bold;
       text-align: right;
+      margin: 0;
     }}
     .doc-count {{
       font-family: ui-monospace, monospace;
@@ -1576,7 +1577,7 @@ async def records_index(
   </style>
 </head>
 <body>
-  <div class="document">
+  <main class="document" aria-labelledby="records-index-heading">
     {public_primary_navigation(active="records")}
     <svg class="print-watermark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
       <ellipse cx="256" cy="256" rx="230" ry="290" stroke="#2E8B9A" stroke-width="28" fill="none"/>
@@ -1601,7 +1602,7 @@ async def records_index(
       </div>
 </div>
       <div>
-        <div class="doc-title" data-cde-public-i18n="public_record_index">Public Record Index</div>
+        <h1 class="doc-title" id="records-index-heading" data-cde-public-i18n="public_record_index">Public Record Index</h1>
         <div class="doc-count" data-cde-public-count="{total}" data-cde-public-count-key="ui_records_count">{total} record{"s" if total != 1 else ""}</div>
       </div>
       
@@ -1680,7 +1681,7 @@ async def records_index(
         </svg>
       </div>
     </footer>
-  </div>
+  </main>
 </body>
 </html>"""
 
