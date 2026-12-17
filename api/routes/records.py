@@ -41,6 +41,7 @@ from api.public_navigation import (
     archive_back_link,
     object_type_badge,
     public_breadcrumbs,
+    public_publication_notice,
     public_primary_navigation,
     sanitize_archive_return,
 )
@@ -1311,6 +1312,14 @@ async def records_index(
     .filter-section {{
       margin-bottom: 28px;
     }}
+    .public-discovery-guidance {{
+      margin: 0 0 24px;
+      padding: 14px 16px;
+      border-left: 4px solid #2E8B9A;
+      background: #f8f7f4;
+    }}
+    .public-discovery-guidance p {{ margin: 0; }}
+    .public-discovery-guidance p + p {{ margin-top: 10px; }}
     .filter-label {{
       font-family: ui-monospace, monospace;
       font-size: 0.65rem;
@@ -1568,6 +1577,7 @@ async def records_index(
 </head>
 <body>
   <div class="document">
+    {public_primary_navigation(active="records")}
     <svg class="print-watermark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
       <ellipse cx="256" cy="256" rx="230" ry="290" stroke="#2E8B9A" stroke-width="28" fill="none"/>
       <rect x="148" y="138" width="216" height="18" rx="9" fill="#2E8B9A"/>
@@ -1610,6 +1620,13 @@ async def records_index(
         </svg>
       </div>
     </header>
+
+    <section class="public-discovery-guidance" aria-label="Record discovery guidance" lang="en">
+      <p>Search published public records by reference, type, institution, trajectory or condition. Open a record to examine its stated source, context and limitations.</p>
+      <p><a href="/documents">Browse published documents</a> or <a href="/understanding-the-record">learn how to read the record</a>.</p>
+    </section>
+
+    {public_publication_notice()}
 
     {search_form_html}
 

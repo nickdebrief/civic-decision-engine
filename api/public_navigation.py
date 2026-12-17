@@ -61,6 +61,9 @@ h1[data-cde-public-i18n]{overflow-wrap:anywhere}
 .public-primary-navigation a:hover,.public-primary-navigation a:focus{border-bottom-color:#245d61}
 .public-primary-navigation a[aria-current="page"]{color:#143a52;border-bottom-color:#143a52}
 .public-site-wordmark:focus-visible,.public-primary-navigation a:focus-visible,.public-footer a:focus-visible{outline:3px solid #8a6d1f;outline-offset:3px}
+.public-publication-notice{margin:20px 0;padding:14px 16px;border-left:4px solid #2e8b9a;background:#fff;color:#334155;line-height:1.5}
+.public-publication-notice p{margin:0}
+.public-publication-notice a{color:#245d61;font-weight:700}
 .public-footer{margin:40px 0 0;padding:18px 0 0;border-top:1px solid #d8d4ca;color:#555;font-size:.88rem}
 .public-footer-inner{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:flex-start}
 .public-footer-name{font-weight:800;color:#143a52}
@@ -177,8 +180,8 @@ def object_type_badge(object_type: str) -> str:
 
 def public_primary_navigation(active: str = "") -> str:
     links = (
-        ("Home", "/"),
         ("Understanding the Record", "/understanding-the-record"),
+        ("Home", "/"),
         ("Archive", "/archive"),
         ("Traceability", "/traceability"),
         ("Records", "/records"),
@@ -205,6 +208,16 @@ def public_primary_navigation(active: str = "") -> str:
     )
     nav = f'<nav class="public-primary-navigation" aria-label="Primary public navigation">{rendered}</nav>'
     return f'<header class="public-site-header">{identity}{nav}</header><script src="/static/translations.js" defer></script>'
+
+
+def public_publication_notice() -> str:
+    return (
+        '<aside class="public-publication-notice" aria-label="Publication boundary">'
+        '<p>Publication makes material publicly available under the applicable arrangements. '
+        'It does not by itself establish that a claim is true, that an institution agrees, '
+        'or that a matter is resolved. <a href="/understanding-the-record">'
+        'Learn how to read the record.</a></p></aside>'
+    )
 
 
 def public_footer() -> str:
