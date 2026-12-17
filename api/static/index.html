@@ -138,6 +138,22 @@
     .orientation-link { color: var(--text); text-decoration-thickness: 2px; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
     .orientation-link:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
 
+    .start-here {
+      margin: 0 0 40px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    }
+    .start-here h2 { margin: 0 0 10px; font-size: clamp(1.35rem, 2.5vw, 2rem); }
+    .start-here > p { max-width: 74ch; margin: 0 0 20px; color: var(--muted); line-height: 1.55; }
+    .start-here-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .start-here-links > * { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.02); line-height: 1.5; overflow-wrap: anywhere; }
+    .start-here-links a { color: var(--text); text-decoration-thickness: 2px; text-underline-offset: .2em; }
+    .start-here-links > *:hover { border-color: var(--accent); }
+    .start-here-links a:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+    .start-here-links p { margin: 0; }
+
     .hero-image {
       border: 1px solid var(--line);
       border-radius: 20px;
@@ -706,6 +722,7 @@
       .grid { grid-template-columns: minmax(0, 1fr); }
       .hero { grid-template-columns: minmax(0, 1fr); }
       .hero-text { min-width: 0; }
+      .start-here-links { grid-template-columns: 1fr; }
       .panel { min-height: unset; }
       textarea { min-height: 320px; }
       .sidebar { width: 100%; right: -100%; }
@@ -1030,6 +1047,16 @@ button.record-btn.copy-ok {
         </div>
         <div class="hero-image">
           <img src="/static/lens.jpeg" alt="Lens image" />
+        </div>
+      </section>
+
+      <section class="start-here" aria-labelledby="start-here-heading" lang="en">
+        <h2 id="start-here-heading">Start here</h2>
+        <p>Civic Decision Engine helps make records, institutional responses and decisions easier to examine. It does not decide what is true or resolve a case.</p>
+        <div class="start-here-links">
+          <a href="/understanding-the-record">Understand the record — Learn how CDE distinguishes evidence, allegations, institutional positions, determinations, action and what remains unresolved.</a>
+          <p><a href="/archive">Explore published material</a> — Browse published <a href="/records">records</a> and <a href="/documents">documents</a>. Publication makes material available; it does not by itself validate a statement, establish a finding or endorse an institutional position.</p>
+          <a href="#inputPanel">Enter a case — Use the guided form to create a structured record for your own review. A structured record is not a determination.</a>
         </div>
       </section>
 
