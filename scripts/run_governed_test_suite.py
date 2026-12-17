@@ -31,6 +31,7 @@ tests.test_admin_audit_traceability tests.test_admin_console_navigation_and_tabl
     "tests.test_admin_publication_metadata",
     "tests.test_canonical_public_origin",
     "tests.test_n07_failure_event_v1",
+    "tests.test_priority1_public_orientation",
     "tests.test_run_governed_test_suite",
     "tests.test_s84_r5_application",
     "tests.test_s84_r5_disclosure_decisions",
@@ -70,6 +71,7 @@ tests.test_admin_audit_traceability tests.test_admin_console_navigation_and_tabl
 tests.test_admin_publication_metadata
 tests.test_stage81_governed_defect_register_admin
 tests.test_stage82_governed_challenge_register_admin
+tests.test_priority1_public_orientation
 """.split()
 )
 EXCLUDED_UNTRACKED_MODULES = frozenset()

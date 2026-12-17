@@ -62,6 +62,23 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn("Record type", content)
         self.assertIn("Institution type", content)
 
+    def test_rendered_public_routes_expose_the_approved_semantic_hierarchy(self):
+        records_content = asyncio.run(records.records_index()).content
+        self.assertIn('<main class="document" aria-labelledby="records-index-heading">', records_content)
+        self.assertEqual(records_content.count('<h1 '), 1)
+        self.assertIn('<h1 class="doc-title" id="records-index-heading"', records_content)
+        self.assertLess(records_content.index('<main class="document"'), records_content.index('<h1 class="doc-title"'))
+
+        documents_content = documents.public_document_library().content
+        self.assertIn('<body><main>', documents_content)
+        self.assertEqual(documents_content.count('<h1 '), 1)
+        self.assertIn('Public Document Library</h1>', documents_content)
+
+        landing_content = Path("api/static/index.html").read_text(encoding="utf-8")
+        landing_main = landing_content.split('<main class="landing-application">', 1)[1].split('</main>', 1)[0]
+        self.assertEqual(landing_main.count('<h1 '), 1)
+        self.assertIn('<section class="start-here"', landing_main)
+
     def test_documents_guidance_matches_existing_search_and_filters(self):
         content = documents.public_document_library().content
         self.assertIn("Search or filter documents that have been explicitly marked as Published.", content)
