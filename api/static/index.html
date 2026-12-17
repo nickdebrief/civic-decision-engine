@@ -110,6 +110,15 @@
 
     .lang-btn:hover { border-color: #374151; color: var(--text); }
     .lang-btn.active { border-color: #4b5563; color: var(--text); background: #1f2937; }
+    .lang-btn:focus-visible,
+    textarea:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+      border-color: #fff;
+    }
 
     .landing-primary-navigation { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 0 0 28px; padding: 12px 0; border-block: 1px solid var(--line); }
     .landing-primary-navigation a { color: var(--text); font-weight: 600; text-decoration-thickness: 2px; text-underline-offset: 0.2em; max-width: 100%; overflow-wrap: anywhere; }

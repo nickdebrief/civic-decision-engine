@@ -1068,8 +1068,10 @@ async def records_index(
 
         # Build record rows
         rows_html = ""
+        cards_html = ""
         if not records:
             rows_html = '<tr><td colspan="6" class="empty-state" data-cde-public-i18n="ui_no_records">No records match the current filters.</td></tr>'
+            cards_html = '<p class="records-cards-empty" data-cde-public-i18n="ui_no_records">No records match the current filters.</p>'
         else:
             for rec in records:
                 conditions = json.loads(rec["conditions_json"] or "[]")
@@ -1107,6 +1109,20 @@ async def records_index(
                   <td class="col-cond">{escape(cond_text)}</td>
                   <td class="col-date">{escape(exported)}</td>
                 </tr>"""
+                cards_html += f"""
+                <article class="record-card" aria-labelledby="record-card-{escape(rec['reference'])}">
+                  <a id="record-card-{escape(rec['reference'])}" href="/verify/{escape(rec['reference'])}" class="record-card-reference ref-link">
+                    {escape(rec['reference'])}{version_badge}
+                  </a>
+                  {detail_html}
+                  <dl class="record-card-fields">
+                    <div><dt lang="en">Record type</dt><dd>{escape(type_label)}</dd></div>
+                    <div><dt lang="en">Institution category</dt><dd{inst_binding}>{escape(inst_label)}</dd></div>
+                    <div><dt lang="en">Recorded trajectory</dt><dd>{escape(rec['trajectory'] or '—')}</dd></div>
+                    <div><dt lang="en">Recorded conditions</dt><dd>{escape(cond_text)}</dd></div>
+                    <div><dt lang="en">Exported on</dt><dd>{escape(exported)}</dd></div>
+                  </dl>
+                </article>"""
 
         active_filter_note = ""
         if trajectory or institution or search or record_type:
@@ -1335,7 +1351,7 @@ async def records_index(
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: #aaa;
+      color: #555;
       margin: 0 0 8px;
     }}
     .pill-group {{
@@ -1366,7 +1382,7 @@ async def records_index(
     .filter-note {{
       font-family: ui-monospace, monospace;
       font-size: 0.72rem;
-      color: #888;
+      color: #555;
       margin: 0 0 20px;
     }}
     .records-table {{
@@ -1382,7 +1398,7 @@ async def records_index(
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #888;
+      color: #555;
       padding: 0 12px 10px 0;
       text-align: left;
       font-weight: normal;
@@ -1399,6 +1415,7 @@ async def records_index(
         vertical-align: top;
         color: #333;
     }}
+    .records-cards {{ display: none; }}
     .col-ref {{ width: 220px; }}
     .col-type {{ width: 130px; }}
     .col-inst {{ width: 140px; }}
@@ -1455,7 +1472,7 @@ async def records_index(
     }}
     .footer-note {{
       font-size: 0.72rem;
-      color: #999;
+      color: #555;
       line-height: 1.6;
       max-width: 400px;
       text-align: right;
@@ -1464,9 +1481,21 @@ async def records_index(
       .document {{ padding: 28px 20px; }}
       .doc-header {{ flex-direction: column; gap: 12px; }}
       .doc-title, .doc-count {{ text-align: left; }}
-      .col-cond, .col-inst {{ display: none; }}
+      .records-table {{ display: none; }}
+      .records-cards {{ display: grid; gap: 14px; }}
+      .record-card {{ padding: 16px; border: 1px solid #d0cec8; background: #faf9f7; overflow-wrap: anywhere; }}
+      .record-card-reference {{ display: inline-block; font-size: 0.86rem; }}
+      .record-card .record-row-detail {{ margin-bottom: 14px; }}
+      .record-card-fields {{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 14px 0 0; }}
+      .record-card-fields div {{ display: grid; grid-template-columns: minmax(9rem, .72fr) minmax(0, 1fr); gap: 10px; }}
+      .record-card-fields dt {{ font-family: ui-monospace, monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: #555; }}
+      .record-card-fields dd {{ margin: 0; color: #333; overflow-wrap: anywhere; }}
+      .records-cards-empty {{ margin: 0; padding: 24px 0; color: #666; text-align: center; }}
       .doc-footer {{ flex-direction: column; }}
       .footer-note {{ text-align: left; }}
+    }}
+    @media (max-width: 380px) {{
+      .record-card-fields div {{ grid-template-columns: minmax(0, 1fr); gap: 3px; }}
     }}
     .print-watermark {{
     display: none;
@@ -1668,6 +1697,10 @@ async def records_index(
       </thead>
       <tbody>{rows_html}</tbody>
     </table>
+
+    <section class="records-cards" aria-label="Published records" lang="en">
+      {cards_html}
+    </section>
 
     {pagination_html}
 

@@ -80,6 +80,41 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn("Search and filters applied —", combined)
         self.assertIn('name="record_type" value="complaint"', combined)
 
+    def test_records_expose_one_labelled_narrow_view_representation(self):
+        content = asyncio.run(records.records_index()).content
+        self.assertIn('<section class="records-cards" aria-label="Published records" lang="en">', content)
+        self.assertIn('class="record-card-fields"', content)
+        for label in (
+            'Record type',
+            'Institution category',
+            'Recorded trajectory',
+            'Recorded conditions',
+            'Exported on',
+        ):
+            self.assertIn(f'<dt lang="en">{label}</dt>', content)
+        self.assertIn('.records-cards { display: none; }', content)
+        self.assertIn('.records-table { display: none; }', content)
+        self.assertIn('@media (max-width: 380px)', content)
+
+    def test_landing_focus_visible_covers_language_and_form_controls(self):
+        content = Path("api/static/index.html").read_text(encoding="utf-8")
+        for selector in (
+            '.lang-btn:focus-visible',
+            'textarea:focus-visible',
+            'input:focus-visible',
+            'select:focus-visible',
+            'button:focus-visible',
+        ):
+            self.assertIn(selector, content)
+        self.assertIn('outline: 3px solid #fff;', content)
+        self.assertIn('outline-offset: 3px;', content)
+
+    def test_records_discovery_muted_text_uses_aa_contrast_colour(self):
+        content = asyncio.run(records.records_index()).content
+        self.assertIn('letter-spacing: 0.1em;\n      color: #555;', content)
+        self.assertIn('font-size: 0.72rem;\n      color: #555;', content)
+        self.assertNotIn('font-size: 0.65rem;\n      text-transform: uppercase;\n      letter-spacing: 0.08em;\n      color: #888;', content)
+
     def test_rendered_public_routes_expose_the_approved_semantic_hierarchy(self):
         records_content = asyncio.run(records.records_index()).content
         self.assertIn('<main class="document" aria-labelledby="records-index-heading">', records_content)
