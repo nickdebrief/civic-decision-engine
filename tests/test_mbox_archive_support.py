@@ -426,6 +426,18 @@ class MBOXArchiveSupportTests(unittest.TestCase):
         self.assertIn("attachment", response.headers["Content-Disposition"])
         self.assertEqual(Path(response.path).read_bytes(), data)
 
+    def test_published_mbox_metadata_stacks_label_value_rows_at_narrow_width(self):
+        item = self._publish(self._store())
+        page = documents.public_document_page(item["intake_id"]).content
+
+        self.assertIn("@media(max-width:480px)", page)
+        self.assertIn(".public-mbox-summary table", page)
+        self.assertIn(".public-mbox-message-detail>table", page)
+        self.assertIn(".public-mbox-summary th", page)
+        self.assertIn(".public-mbox-summary td", page)
+        self.assertIn(".email-attachments-wrapper{overflow-x:auto}", page)
+        self.assertIn(".public-mbox-message-index{min-width:980px", page)
+
     def test_published_mbox_zero_one_and_exact_page_size_have_no_pagination_controls(self):
         for count, summary in (
             (0, "Showing messages 0-0 of 0. Page 1 of 1."),
