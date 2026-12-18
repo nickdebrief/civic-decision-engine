@@ -8317,6 +8317,17 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
       var key = el.getAttribute("data-cde-p5");
       if (p5 && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
     });
+    // Keep Founder-approved English anchor markup literal; localise only their
+    // text nodes after selection through their stable, scoped route positions.
+    var landingKeys = ["p5_start_l09", "p5_start_l10", "p5_start_l11_records", "p5_start_l11_documents", "p5_start_l12"];
+    (document.querySelectorAll(".start-here-links a[href]") || []).forEach(function (el, index) {
+      var key = landingKeys[index];
+      if (p5 && key && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
+    });
+    (document.querySelectorAll(".public-discovery-guidance a[href]") || []).forEach(function (el) {
+      var href = el.getAttribute("href"), key = href === "/records" ? "p5_documents_records" : href === "/understanding-the-record" ? "p5_documents_read" : null;
+      if (p5 && key && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
+    });
     [["data-cde-p5-placeholder", "placeholder"], ["data-cde-p5-aria", "aria-label"]].forEach(function (pair) {
       (document.querySelectorAll("[" + pair[0] + "]") || []).forEach(function (el) {
         var key = el.getAttribute(pair[0]);
