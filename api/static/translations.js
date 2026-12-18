@@ -8441,7 +8441,7 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
   // The landing page has its own established language controls.  Reapply the
   // public catalogue after those controls persist a language choice, without
   // changing any route, query parameter or source-material content.
-  document.addEventListener("cde-i18n-applied", localizePublicNavigation);
+  if (document.addEventListener) document.addEventListener("cde-i18n-applied", localizePublicNavigation);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", localizePublicNavigation);
   else localizePublicNavigation();
 })();
