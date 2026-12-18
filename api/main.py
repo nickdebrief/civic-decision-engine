@@ -110,6 +110,13 @@ def understanding_the_record():
     return HTMLResponse(content=content, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/understanding-the-record/synthetic-example", include_in_schema=False)
+def synthetic_evidence_explainer():
+    """Serve the Founder-approved, static fictional explanatory walkthrough."""
+    content = Path("api/public_content/synthetic_evidence_explainer.html").read_text(encoding="utf-8")
+    return HTMLResponse(content=content, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/privacy", include_in_schema=False)
 def privacy_notice():
     """Serve the public privacy and optional-analytics notice without tracking."""

@@ -32,6 +32,7 @@ tests.test_admin_audit_traceability tests.test_admin_console_navigation_and_tabl
     "tests.test_canonical_public_origin",
     "tests.test_n07_failure_event_v1",
     "tests.test_priority1_public_orientation",
+    "tests.test_priority4_synthetic_evidence_explainer",
     "tests.test_run_governed_test_suite",
     "tests.test_s84_r5_application",
     "tests.test_s84_r5_disclosure_decisions",
