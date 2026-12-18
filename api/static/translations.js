@@ -8313,18 +8313,18 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
     var p5 = window.CDE_I18N.P5_PUBLIC[lang];
-    document.querySelectorAll("[data-cde-p5]").forEach(function (el) {
+    (document.querySelectorAll("[data-cde-p5]") || []).forEach(function (el) {
       var key = el.getAttribute("data-cde-p5");
       if (p5 && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
     });
     [["data-cde-p5-placeholder", "placeholder"], ["data-cde-p5-aria", "aria-label"]].forEach(function (pair) {
-      document.querySelectorAll("[" + pair[0] + "]").forEach(function (el) {
+      (document.querySelectorAll("[" + pair[0] + "]") || []).forEach(function (el) {
         var key = el.getAttribute(pair[0]);
         if (p5 && p5[key]) { el.setAttribute(pair[1], p5[key]); el.lang = lang; }
       });
     });
-    document.querySelectorAll("[data-cde-p5-container]").forEach(function (el) { el.lang = lang; });
-    document.querySelectorAll("[data-cde-language-selector]").forEach(function (selector) {
+    (document.querySelectorAll("[data-cde-p5-container]") || []).forEach(function (el) { el.lang = lang; });
+    (document.querySelectorAll("[data-cde-language-selector]") || []).forEach(function (selector) {
       selector.value = lang;
       selector.setAttribute("aria-label", catalog.lang_choose || catalog.lang_label || "Language");
       selector.lang = lang;
