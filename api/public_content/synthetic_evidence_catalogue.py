@@ -244,35 +244,41 @@ def render_synthetic_example(language: str) -> str:
         raise ValueError("synthetic_language_unsupported")
     f = lambda source_id: tuple(escape(part) for part in structural_fragments(language, source_id))
     h1, = f("S-03")
-    notices = f("S-02")[0], f("S-26")[1]
-    sections = [("S-05", "S-06"), ("S-07", "S-08"), ("S-23", "S-24"), ("S-25",)]
-    body = [f'<article lang="{language}"><p class="fictional-notice">{notices[0]}</p><h1>{h1}</h1><p>{f("S-04")[0]}</p>']
-    for source_ids in sections:
-        heading, *paragraphs = f(source_ids[0])
-        body.append(f"<section><h2>{heading}</h2>")
-        for paragraph_id in source_ids[1:]:
-            body.extend(f"<p>{part}</p>" for part in f(paragraph_id))
-        body.append("</section>")
+    closing_heading, closing_notice = f("S-26")
+    notices = f("S-02")[0], closing_notice
+    body = [
+        f'<article lang="{language}"><p class="fictional-notice">{notices[0]}</p>',
+        f'<h1 id="synthetic-example-heading">{h1}</h1><p>{f("S-04")[0]}</p>',
+    ]
+    h5, = f("S-05")
+    body.append(f'<section aria-labelledby="example-purpose-heading"><h2 id="example-purpose-heading">{h5}</h2><p>{f("S-06")[0]}</p></section>')
+    h7, = f("S-07")
+    body.append(f'<section aria-labelledby="fictional-situation-heading"><h2 id="fictional-situation-heading">{h7}</h2><p>{f("S-08")[0]}</p></section>')
     h9, = f("S-09"); q = f("S-11"); status = f("S-12")
-    body.insert(3, f'<section><h2>{h9}</h2><p>{f("S-10")[0]}</p><div class="example-panel"><p><strong>{q[0]}</strong> {q[1]}</p><p><strong>{status[0]}</strong> {status[1]}</p></div></section>')
+    body.append(f'<section aria-labelledby="record-summary-heading"><h2 id="record-summary-heading">{h9}</h2><p>{f("S-10")[0]}</p><div class="example-panel" aria-label="Illustrative record summary"><p><strong>{q[0]}</strong> {q[1]}</p><p><strong>{status[0]}</strong> {status[1]}</p></div></section>')
     h13, = f("S-13")
-    material = [f'<section><h2>{h13}</h2>']
+    material = [f'<section aria-labelledby="materials-heading"><h2 id="materials-heading">{h13}</h2>']
     for source_id in ("S-14", "S-15", "S-16"):
         title, first, second = f(source_id)
         material.append(f'<div class="example-panel"><h3>{title}</h3><p>{first}</p><p>{second}</p></div>')
     material.append("</section>")
-    body.insert(4, "".join(material))
+    body.append("".join(material))
     h17, = f("S-17")
-    chronology = [f'<section><h2>{h17}</h2>']
+    chronology = [f'<section aria-labelledby="chronology-heading"><h2 id="chronology-heading">{h17}</h2>']
     for source_id in ("S-18", "S-19", "S-20"):
         title, text = f(source_id)
         chronology.append(f'<div class="chronology-entry"><h3>{title}</h3><p>{text}</p></div>')
     chronology.append(f'<p>{f("S-21")[0]}</p></section>')
-    body.insert(5, "".join(chronology))
+    body.append("".join(chronology))
     h22, p22a, p22b = f("S-22")
-    body.insert(6, f'<section><h2>{h22}</h2><p>{p22a}</p><p>{p22b}</p></section>')
-    body.append(f'<p class="fictional-notice">{notices[1]}</p></article>')
+    body.append(f'<section aria-labelledby="implementation-heading"><h2 id="implementation-heading">{h22}</h2><p>{p22a}</p><p>{p22b}</p></section>')
+    h23, p23 = f("S-23")
+    body.append(f'<section aria-labelledby="outstanding-heading"><h2 id="outstanding-heading">{h23}</h2><p>{p23}</p><p>{f("S-24")[0]}</p></section>')
+    h25, p25a, p25b = f("S-25")
+    body.append(f'<section aria-labelledby="publication-heading"><h2 id="publication-heading">{h25}</h2><p>{p25a}</p><p>{p25b}</p></section>')
+    body.append(f'<section aria-labelledby="closing-heading"><h2 id="closing-heading">{closing_heading}</h2><p class="fictional-notice">{notices[1]}</p></section></article>')
     link = f("S-01")[0]
-    return (f'<!doctype html><html lang="{language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{h1}</title></head><body><main aria-labelledby="synthetic-example-heading"><nav aria-label="Example navigation"><a href="/understanding-the-record">{link}</a></nav>'
-            + "".join(body).replace("<h1>", '<h1 id="synthetic-example-heading">', 1)
-            + f'<nav aria-label="Return navigation"><a href="/understanding-the-record">{f("S-27")[0]}</a></nav></main></body></html>')
+    styles = '*{box-sizing:border-box}body{margin:0;background:#07111f;color:#f4f8ff;font:1rem/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{width:min(900px,calc(100% - 32px));margin:48px auto;padding:32px;background:#0d1c2d;border:1px solid #254260;border-radius:14px}nav{display:flex;flex-wrap:wrap;gap:12px 20px;margin-bottom:24px}a{color:#b9e4ff;text-decoration-thickness:2px;text-underline-offset:.16em;overflow-wrap:anywhere}a:focus-visible{outline:3px solid #fff;outline-offset:3px}h1,h2,h3{line-height:1.25;overflow-wrap:anywhere}h2{margin-top:2rem}h3{margin-bottom:.25rem}.fictional-notice{border:2px solid #8fdbdf;padding:16px;color:#f4f8ff;font-weight:700}.example-panel{margin-top:1rem;padding:18px;border:1px solid #254260;border-radius:8px;background:#10243a}.chronology-entry{margin-top:1rem;padding-left:16px;border-left:4px solid #8fdbdf}p{overflow-wrap:anywhere}.return-nav{margin-top:2rem;padding-top:1rem;border-top:1px solid #254260}@media(max-width:600px){main{width:calc(100% - 24px);margin:24px auto;padding:20px}.example-panel{padding:14px}}'
+    return (f'<!doctype html><html lang="{language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{h1} — Civic Decision Engine</title><style>{styles}</style></head><body><main aria-labelledby="synthetic-example-heading"><nav aria-label="Example navigation"><a href="/understanding-the-record">{link}</a></nav>'
+            + "".join(body)
+            + f'<nav class="return-nav" aria-label="Return navigation"><a href="/understanding-the-record">{f("S-27")[0]}</a></nav></main></body></html>')

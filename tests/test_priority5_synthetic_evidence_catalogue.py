@@ -20,6 +20,12 @@ class PriorityFiveSyntheticEvidenceCatalogueTests(unittest.TestCase):
                 self.assertEqual(len(structural_fragments(language, source_id)), arity)
 
     def test_each_render_is_static_and_keeps_required_semantics(self):
+        required_sections = (
+            "example-purpose-heading", "fictional-situation-heading",
+            "record-summary-heading", "materials-heading", "chronology-heading",
+            "implementation-heading", "outstanding-heading", "publication-heading",
+            "closing-heading",
+        )
         for language in SYNTHETIC_EVIDENCE_CATALOGUE:
             page = render_synthetic_example(language)
             self.assertIn(f'<article lang="{language}">', page)
@@ -29,6 +35,10 @@ class PriorityFiveSyntheticEvidenceCatalogueTests(unittest.TestCase):
             self.assertIn('class="fictional-notice"', page)
             self.assertIn('class="example-panel"', page)
             self.assertIn('class="chronology-entry"', page)
+            self.assertIn('a:focus-visible', page)
+            for identifier in required_sections:
+                self.assertIn(f'id="{identifier}"', page)
+                self.assertIn(f'aria-labelledby="{identifier}"', page)
 
     def test_route_accepts_only_complete_allowlisted_languages(self):
         from api.main import synthetic_evidence_explainer
