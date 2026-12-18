@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from starlette.requests import Request
 
@@ -53,6 +54,12 @@ class PriorityFiveSyntheticEvidenceCatalogueTests(unittest.TestCase):
             self.assertIn(f'<html lang="{expected}"', page)
             self.assertNotIn("<script", page.lower())
             self.assertNotIn("<form", page.lower())
+
+    def test_understanding_route_carries_only_the_allowlisted_language(self):
+        root = Path(__file__).resolve().parent.parent
+        script = (root / "api" / "static" / "translations.js").read_text(encoding="utf-8")
+        self.assertIn('".fictional-example-link a[href]"', script)
+        self.assertIn('href + (lang === "en" ? "" : "?lang=" + encodeURIComponent(lang))', script)
 
 
 if __name__ == "__main__":
