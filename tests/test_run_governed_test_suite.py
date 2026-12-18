@@ -138,32 +138,32 @@ class GovernedSuiteTests(unittest.TestCase):
     def test_transitioned_modules_are_tracked_once_with_preserved_execution_properties(self):
         transitioned = {
             "tests.test_canonical_public_origin": ("real_asgi", "unittest", 20),
-            "tests.test_run_governed_test_suite": ("neutral", "unittest", 82),
-            "tests.test_s84_r5_application": ("real_asgi", "unittest", 84),
-            "tests.test_s84_r5_disclosure_decisions": ("neutral", "unittest", 85),
-            "tests.test_s84_r5_mbox_boundary": ("neutral", "unittest", 86),
-            "tests.test_stage77_custody_evidence": ("neutral", "unittest", 129),
-            "tests.test_stage78b_pathway_output_equivalence": ("neutral", "unittest", 137),
-            "tests.test_stage78e_governed_report_publication_review": ("neutral", "unittest", 140),
-            "tests.test_stage79_governed_report_publication": ("neutral", "unittest", 141),
-            "tests.test_stage80_1_governed_transcripts": ("neutral", "unittest", 142),
-            "tests.test_stage80_1_governed_transcripts_asgi": ("real_asgi", "unittest", 143),
-            "tests.test_stage81_1_governed_impact_revalidation": ("neutral", "unittest", 145),
-            "tests.test_stage81_governed_defect_register": ("neutral", "unittest", 146),
-            "tests.test_stage81_governed_defect_register_admin": ("legacy_fastapi_stub", "unittest", 147),
-            "tests.test_stage81_governed_defect_register_asgi": ("real_asgi", "unittest", 148),
-            "tests.test_stage83_governed_disclosure_register": ("neutral", "unittest", 152),
-            "tests.test_stage83_governed_disclosure_register_asgi": ("real_asgi", "unittest", 153),
-            "tests.test_stage84_governed_retention_register": ("neutral", "unittest", 154),
-            "tests.test_stage84_governed_retention_register_asgi": ("real_asgi", "unittest", 155),
+            "tests.test_run_governed_test_suite": ("neutral", "unittest", 83),
+            "tests.test_s84_r5_application": ("real_asgi", "unittest", 85),
+            "tests.test_s84_r5_disclosure_decisions": ("neutral", "unittest", 86),
+            "tests.test_s84_r5_mbox_boundary": ("neutral", "unittest", 87),
+            "tests.test_stage77_custody_evidence": ("neutral", "unittest", 130),
+            "tests.test_stage78b_pathway_output_equivalence": ("neutral", "unittest", 138),
+            "tests.test_stage78e_governed_report_publication_review": ("neutral", "unittest", 141),
+            "tests.test_stage79_governed_report_publication": ("neutral", "unittest", 142),
+            "tests.test_stage80_1_governed_transcripts": ("neutral", "unittest", 143),
+            "tests.test_stage80_1_governed_transcripts_asgi": ("real_asgi", "unittest", 144),
+            "tests.test_stage81_1_governed_impact_revalidation": ("neutral", "unittest", 146),
+            "tests.test_stage81_governed_defect_register": ("neutral", "unittest", 147),
+            "tests.test_stage81_governed_defect_register_admin": ("legacy_fastapi_stub", "unittest", 148),
+            "tests.test_stage81_governed_defect_register_asgi": ("real_asgi", "unittest", 149),
+            "tests.test_stage83_governed_disclosure_register": ("neutral", "unittest", 153),
+            "tests.test_stage83_governed_disclosure_register_asgi": ("real_asgi", "unittest", 154),
+            "tests.test_stage84_governed_retention_register": ("neutral", "unittest", 155),
+            "tests.test_stage84_governed_retention_register_asgi": ("real_asgi", "unittest", 156),
         }
         entries = runner.manifest_entries(runner.GOVERNED_TRACKED_MODULES)
-        self.assertEqual(len(entries), 158)
-        self.assertEqual(len({entry.module for entry in entries}), 158)
+        self.assertEqual(len(entries), 159)
+        self.assertEqual(len({entry.module for entry in entries}), 159)
         self.assertEqual(
             {classification: sum(entry.classification == classification for entry in entries)
              for classification in ("real_asgi", "legacy_fastapi_stub", "neutral")},
-            {"real_asgi": 8, "legacy_fastapi_stub": 82, "neutral": 68},
+            {"real_asgi": 8, "legacy_fastapi_stub": 82, "neutral": 69},
         )
         self.assertEqual(runner.classification_for("tests.test_admin_publication_metadata"), "legacy_fastapi_stub")
         self.assertEqual(runner.classification_for("tests.test_n07_failure_event_v1"), "neutral")

@@ -57,6 +57,8 @@ h1[data-cde-public-i18n]{overflow-wrap:anywhere}
 .public-site-tagline{font-weight:650}
 .public-site-version{font-family:ui-monospace,monospace;color:#143a52}
 .public-primary-navigation{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid #d8d4ca;margin:0 0 20px}
+.public-language-control{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:.88rem;color:#334155;font-weight:650}
+.public-language-control select{font:inherit;padding:4px 6px;border:1px solid #245d61;background:#fff;color:#143a52}
 .public-primary-navigation a{color:#245d61;font-weight:650;text-decoration:none;border-bottom:2px solid transparent;padding:2px 0}
 .public-primary-navigation a:hover,.public-primary-navigation a:focus{border-bottom-color:#245d61}
 .public-primary-navigation a[aria-current="page"]{color:#143a52;border-bottom-color:#143a52}
@@ -206,7 +208,15 @@ def public_primary_navigation(active: str = "") -> str:
         '</div>'
         '</div>'
     )
-    nav = f'<nav class="public-primary-navigation" aria-label="Primary public navigation">{rendered}</nav>'
+    language_control = (
+        '<label class="public-language-control"><span data-cde-public-i18n="lang_label">Language:</span>'
+        '<select data-cde-language-selector aria-label="Choose a language">'
+        '<option value="en">English</option><option value="ga">Gaeilge</option><option value="fr">Français</option>'
+        '<option value="de">Deutsch</option><option value="es">Español</option><option value="pl">Polski</option>'
+        '<option value="ro">Română</option><option value="uk">Українська</option>'
+        '</select></label>'
+    )
+    nav = f'<nav class="public-primary-navigation" aria-label="Primary public navigation">{rendered}{language_control}</nav>'
     return f'<header class="public-site-header">{identity}{nav}</header><script src="/static/translations.js" defer></script>'
 
 
