@@ -14,6 +14,10 @@ from api.public_origin import (
     public_alias_redirect_location,
 )
 from api.platform_identity import PLATFORM_NAME, PLATFORM_VERSION_LABEL
+from api.public_content.synthetic_evidence_catalogue import (
+    SYNTHETIC_EVIDENCE_CATALOGUE,
+    render_synthetic_example,
+)
 from api.ga4_measurement import (router as ga4_mp_router, configuration as ga4_mp_configuration,
                                  canonical_information_request_filter)
 from api.routes import records
@@ -111,8 +115,14 @@ def understanding_the_record():
 
 
 @app.get("/understanding-the-record/synthetic-example", include_in_schema=False)
-def synthetic_evidence_explainer():
+def synthetic_evidence_explainer(request: Request):
     """Serve the Founder-approved, static fictional explanatory walkthrough."""
+    language = request.query_params.get("lang", "en")
+    if language in SYNTHETIC_EVIDENCE_CATALOGUE:
+        return HTMLResponse(
+            content=render_synthetic_example(language),
+            headers={"Cache-Control": "no-store"},
+        )
     content = Path("api/public_content/synthetic_evidence_explainer.html").read_text(encoding="utf-8")
     return HTMLResponse(content=content, headers={"Cache-Control": "no-store"})
 

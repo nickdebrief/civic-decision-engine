@@ -1222,6 +1222,8 @@ async def records_index(
               value="{escape(search) if search else ""}"
               placeholder="Search public record text, reference, record type, institution, trajectory or condition"
               aria-label="Search published records"
+              data-cde-p5-placeholder="p5_records_placeholder"
+              data-cde-p5-aria="p5_records_aria"
               autocomplete="off"
             >
             <button class="search-btn" type="submit" data-cde-public-i18n="ui_search">Search</button>
@@ -1661,12 +1663,12 @@ async def records_index(
       </div>
     </header>
 
-    <section class="public-discovery-guidance" aria-label="Record discovery guidance" lang="en">
-      <h2>Find published records</h2>
-      <p>Search looks for words in the public record and its recorded details. Use the filters to narrow published records by recorded trajectory, record type or institution category.</p>
-      <p>Institution categories are derived from structured record references and do not necessarily identify the institution named in a record.</p>
-      <p>Browsing labels help you find material. They do not change the record, decide what is true, or add meaning beyond the published record.</p>
-      <p><a href="/documents">Browse published documents</a> or <a href="/understanding-the-record">learn how to read the record</a>.</p>
+    <section class="public-discovery-guidance" aria-label="Record discovery guidance" lang="en" data-cde-p5-container>
+      <h2 data-cde-p5="p5_records_h2">Find published records</h2>
+      <p data-cde-p5="p5_records_p1">Search looks for words in the public record and its recorded details. Use the filters to narrow published records by recorded trajectory, record type or institution category.</p>
+      <p data-cde-p5="p5_records_p2">Institution categories are derived from structured record references and do not necessarily identify the institution named in a record.</p>
+      <p data-cde-p5="p5_records_p3">Browsing labels help you find material. They do not change the record, decide what is true, or add meaning beyond the published record.</p>
+      <p><a href="/documents" data-cde-p5="p5_records_documents">Browse published documents</a><span data-cde-p5="p5_records_join"> or </span><a href="/understanding-the-record" data-cde-p5="p5_records_read">learn how to read the record</a>.</p>
     </section>
 
     {public_publication_notice()}
