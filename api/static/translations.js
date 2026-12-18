@@ -8328,6 +8328,15 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
       var href = el.getAttribute("href"), key = href === "/records" ? "p5_documents_records" : href === "/understanding-the-record" ? "p5_documents_read" : null;
       if (p5 && key && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
     });
+    // The protected explainer is rendered server-side and script-free.  Pass
+    // only an allowlisted presentation language from its originating static
+    // page; no record, query, or user data is transferred.
+    (document.querySelectorAll(".fictional-example-link a[href]") || []).forEach(function (el) {
+      var href = el.getAttribute("href");
+      if (href === "/understanding-the-record/synthetic-example") {
+        el.setAttribute("href", href + (lang === "en" ? "" : "?lang=" + encodeURIComponent(lang)));
+      }
+    });
     [["data-cde-p5-placeholder", "placeholder"], ["data-cde-p5-aria", "aria-label"]].forEach(function (pair) {
       (document.querySelectorAll("[" + pair[0] + "]") || []).forEach(function (el) {
         var key = el.getAttribute(pair[0]);
