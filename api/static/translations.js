@@ -8311,6 +8311,10 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     var navs = document.querySelectorAll(".public-primary-navigation");
     var supported = ["en", "ga", "fr", "de", "es", "pl", "ro", "uk"], lang = "en";
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
+    try {
+      var requested = new URLSearchParams(window.location.search).get("lang");
+      if (window.location.pathname === "/privacy" && supported.includes(requested)) lang = requested;
+    } catch (_) {}
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
     var p5 = window.CDE_I18N.P5_PUBLIC[lang];
     (document.querySelectorAll("[data-cde-p5]") || []).forEach(function (el) {
@@ -8336,6 +8340,9 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
       if (href === "/understanding-the-record/synthetic-example") {
         el.setAttribute("href", href + (lang === "en" ? "" : "?lang=" + encodeURIComponent(lang)));
       }
+    });
+    (document.querySelectorAll('a[href="/privacy"]') || []).forEach(function (el) {
+      if (lang !== "en") el.setAttribute("href", "/privacy?lang=" + encodeURIComponent(lang));
     });
     [["data-cde-p5-placeholder", "placeholder"], ["data-cde-p5-aria", "aria-label"]].forEach(function (pair) {
       (document.querySelectorAll("[" + pair[0] + "]") || []).forEach(function (el) {

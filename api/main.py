@@ -140,8 +140,10 @@ def privacy_notice(request: Request):
               if not analytics_disabled else
               'Google Analytics is currently disabled; measurement requires both a valid affirmative choice and a separate operational enablement.')
     language = request.query_params.get("lang", "en")
-    if language != "en" and analytics_disabled:
-        translated = render_privacy_notice(content, language)
+    if language != "en":
+        translated = render_privacy_notice(
+            content, language, google_analytics_enabled=not analytics_disabled
+        )
         if translated is not None:
             return HTMLResponse(content=translated, headers={"Cache-Control": "no-store"})
         if language in PRIVACY_CATALOGUE:

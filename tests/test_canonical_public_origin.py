@@ -14,7 +14,7 @@ from api import governed_report_publications as stage79_publications
 from unittest.mock import patch
 
 from api import public_origin
-from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE
+from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE, PRIVACY_ENABLED_STATUS, PRIVACY_RETURN_LABEL
 
 
 def _public_html_with_legacy_fixture(html, path):
@@ -1416,29 +1416,64 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertFalse(public_origin.is_clarity_eligible_public_path("/privacy"))
         self.assertIn((b"cache-control", b"no-store"), start["headers"])
 
-    def test_privacy_notice_renders_every_complete_language_package(self):
-        for language, units in PRIVACY_CATALOGUE.items():
-            with self.subTest(language=language):
-                start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=f"lang={language}".encode("ascii"))
-                rendered = body.decode("utf-8")
-                rendered_text = re.sub(r"<[^>]+>", "", rendered)
-                self.assertEqual(start["status"], 200)
-                self.assertIn(f'<html lang="{language}">', rendered)
-                for unit in (f"P-{number:02d}" for number in range(1, 9)):
-                    for fragment in units[unit]:
-                        self.assertIn(fragment, rendered_text)
-                self.assertIn('href="mailto:nickdebrief@gmail.com"', rendered)
-                self.assertIn('href="https://business.safety.google/adsprocessorterms/"', rendered)
-                self.assertNotIn("Privacy and user choice", rendered)
+    def test_privacy_notice_renders_every_complete_language_package_in_both_google_states(self):
+        for enabled in (False, True):
+            environment = {
+                public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1" if enabled else "0",
+                "CDE_GA4_MP_API_SECRET": "synthetic_secret" if enabled else "",
+            }
+            with patch.dict(os.environ, environment, clear=False):
+                for language in ("en", *PRIVACY_CATALOGUE):
+                    with self.subTest(enabled=enabled, language=language):
+                        start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=f"lang={language}".encode("ascii"))
+                        rendered = body.decode("utf-8")
+                        rendered_text = re.sub(r"<[^>]+>", "", rendered)
+                        self.assertEqual(start["status"], 200)
+                        self.assertIn(f'<html lang="{language}">', rendered)
+                        self.assertEqual(rendered.count("<!-- P-"), 16)
+                        if language == "en":
+                            status = ("Google Analytics measurement is enabled only on the query-free Understanding the Record page after a valid affirmative choice."
+                                      if enabled else
+                                      "Google Analytics is currently disabled; measurement requires both a valid affirmative choice and a separate operational enablement.")
+                            self.assertIn(status, rendered_text)
+                            self.assertIn("Microsoft Clarity is disabled.", rendered_text)
+                        else:
+                            units = PRIVACY_CATALOGUE[language]
+                            for unit in (f"P-{number:02d}" for number in range(1, 9)):
+                                for fragment in units[unit]:
+                                    if enabled and unit == "P-01" and fragment == units[unit][2]:
+                                        self.assertNotIn(fragment, rendered_text)
+                                    else:
+                                        self.assertIn(fragment, rendered_text)
+                            status = PRIVACY_ENABLED_STATUS[language] if enabled else units["P-01"][2]
+                            self.assertIn(status, rendered_text)
+                            self.assertIn(units["P-01"][3], rendered_text)
+                            self.assertNotIn("Privacy and user choice", rendered)
+                            self.assertIn(f"<title>{units['P-01'][0]} — Civic Decision Engine</title>", rendered)
+                            self.assertIn(f">{PRIVACY_RETURN_LABEL[language]}</a>", rendered)
+                        self.assertIn('href="mailto:nickdebrief@gmail.com"', rendered)
+                        self.assertIn('href="https://business.safety.google/adsprocessorterms/"', rendered)
 
     def test_privacy_notice_preserves_english_for_unsupported_language(self):
-        start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=xx")
-        self.assertEqual(start["status"], 200)
-        self.assertIn(b'<html lang="en">', body)
-        self.assertIn(b"Privacy and user choice", body)
+        for enabled in (False, True):
+            environment = {
+                public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1" if enabled else "0",
+                "CDE_GA4_MP_API_SECRET": "synthetic_secret" if enabled else "",
+            }
+            with patch.dict(os.environ, environment, clear=False), self.subTest(enabled=enabled):
+                start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=xx")
+                self.assertEqual(start["status"], 200)
+                self.assertIn(b'<html lang="en">', body)
+                self.assertIn(b"Privacy and user choice", body)
 
     def test_privacy_notice_does_not_fallback_for_an_incomplete_supported_package(self):
         with patch.dict(PRIVACY_CATALOGUE["ga"], {"P-08": ()}):
+            start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=ga")
+        self.assertEqual(start["status"], 503)
+        self.assertEqual(body, b"")
+
+    def test_privacy_notice_fails_closed_when_enabled_status_translation_is_incomplete(self):
+        with patch.dict(PRIVACY_ENABLED_STATUS, {"ga": ""}):
             start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=ga")
         self.assertEqual(start["status"], 503)
         self.assertEqual(body, b"")
@@ -1467,6 +1502,12 @@ var localStorage={getItem:function(){return 'de'}};
     def test_privacy_notice_link_is_present_in_the_public_footer(self):
         source = Path("api/static/index.html").read_text(encoding="utf-8")
         self.assertIn('href="/privacy" data-i18n="privacy_notice"', source)
+
+    def test_public_navigation_carries_a_selected_language_to_privacy(self):
+        source = Path("api/static/translations.js").read_text(encoding="utf-8")
+        self.assertIn('window.location.pathname === "/privacy"', source)
+        self.assertIn('new URLSearchParams(window.location.search).get("lang")', source)
+        self.assertIn('el.setAttribute("href", "/privacy?lang=" + encodeURIComponent(lang))', source)
 
     def test_root_has_no_historical_unconditional_google_analytics_loader(self):
         start, body = self.asgi_get("/", "civicdecisionengine.ie")
