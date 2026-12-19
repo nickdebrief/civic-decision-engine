@@ -8144,6 +8144,23 @@ Object.keys(CDE_P5_RECORDS).forEach(function (language) {
 })();
 
 // Source-derived stable identifiers, tags and canonical text.
+(function () {
+  // Corrective public-library presentation catalogue. Values describe interface
+  // controls and governance notices only; source document values are not here.
+  var keys = ["p5_documents_governance","p5_publication_notice_prefix","p5_publication_notice_link","p5_preview_unavailable","p5_preview_media_file","p5_preview_media_image","p5_preview_media_audio","p5_preview_media_spreadsheet","p5_preview_media_rich_text","p5_preview_media_mbox_archive","p5_preview_media_outlook_archive","p5_preview_media_outlook_message","p5_preview_media_apple_mail_message","p5_preview_media_rfc_5322_email","p5_preview_action_open_published_document","p5_preview_action_preview_image","p5_preview_action_open_audio_document","p5_preview_action_open_spreadsheet_document","p5_preview_action_open_rich_text_document","p5_preview_action_open_mbox_archive","p5_preview_action_open_outlook_archive","p5_preview_action_open_outlook_message","p5_preview_action_open_apple_mail_message","p5_preview_action_open_email_document","p5_preview_action_open_pdf_document"];
+  var values = {
+    en:["Documents displayed in this library have been explicitly marked as Published through the administrative workflow. Publication indicates intentional public availability. Publication does not certify legal status, evidential truth, or external validation.","Publication makes material publicly available under the applicable arrangements. It does not by itself establish that a claim is true, that an institution agrees, or that a matter is resolved. ","Learn how to read the record.","Preview unavailable","File","Image","Audio","Spreadsheet","Rich Text","MBOX Archive","Outlook Archive","Outlook Message","Apple Mail Message","RFC 5322 Email","Open Published Document","Preview image","Open Audio document","Open Spreadsheet document","Open Rich Text document","Open MBOX Archive","Open Outlook Archive","Open Outlook Message","Open Apple Mail Message","Open Email document","Open PDF document"],
+    ga:["Tá na doiciméid sa leabharlann seo marcáilte go sainráite mar Fhoilsithe tríd an sreabhadh oibre riaracháin. Léiríonn foilsiú infhaighteacht phoiblí d’aon ghnó. Ní dheimhníonn foilsiú stádas dlíthiúil, fírinne fhianaiseach ná bailíochtú seachtrach.","Fágann foilsiú ábhar ar fáil don phobal faoi na socruithe is infheidhme. Ní bhunaíonn sé ann féin go bhfuil éileamh fíor, go n-aontaíonn institiúid, ná go bhfuil ábhar réitithe. ","Foghlaim conas an taifead a léamh.","Níl réamhamharc ar fáil","Comhad","Íomhá","Fuaim","Scarbhileog","Téacs saibhrithe","Cartlann MBOX","Cartlann Outlook","Teachtaireacht Outlook","Teachtaireacht Apple Mail","Ríomhphost RFC 5322","Oscail an doiciméad foilsithe","Réamhamharc ar íomhá","Oscail doiciméad fuaime","Oscail doiciméad scarbhileoige","Oscail doiciméad téacs saibhrithe","Oscail cartlann MBOX","Oscail cartlann Outlook","Oscail teachtaireacht Outlook","Oscail teachtaireacht Apple Mail","Oscail doiciméad ríomhphoist","Oscail doiciméad PDF"],
+    fr:["Les documents affichés dans cette bibliothèque ont été explicitement marqués comme publiés dans le cadre du processus administratif. La publication indique une mise à disposition publique intentionnelle. Elle ne certifie ni le statut juridique, ni la vérité probante, ni une validation externe.","La publication rend le contenu publiquement disponible selon les modalités applicables. Elle n’établit pas à elle seule qu’une affirmation est vraie, qu’une institution est d’accord ou qu’une affaire est résolue. ","Apprendre à lire le dossier.","Aperçu indisponible","Fichier","Image","Audio","Feuille de calcul","Texte enrichi","Archive MBOX","Archive Outlook","Message Outlook","Message Apple Mail","E-mail RFC 5322","Ouvrir le document publié","Aperçu de l’image","Ouvrir le document audio","Ouvrir le document de feuille de calcul","Ouvrir le document de texte enrichi","Ouvrir l’archive MBOX","Ouvrir l’archive Outlook","Ouvrir le message Outlook","Ouvrir le message Apple Mail","Ouvrir le document e-mail","Ouvrir le document PDF"],
+    de:["Die in dieser Bibliothek angezeigten Dokumente wurden im Verwaltungsablauf ausdrücklich als veröffentlicht markiert. Die Veröffentlichung weist auf eine beabsichtigte öffentliche Verfügbarkeit hin. Sie bescheinigt weder Rechtsstatus noch Beweiswahrheit oder externe Validierung.","Die Veröffentlichung macht Material nach den geltenden Regelungen öffentlich verfügbar. Sie belegt für sich allein weder die Wahrheit einer Behauptung noch die Zustimmung einer Institution oder die Klärung einer Angelegenheit. ","Erfahren Sie, wie die Aufzeichnung zu lesen ist.","Vorschau nicht verfügbar","Datei","Bild","Audio","Tabellenkalkulation","Formatierter Text","MBOX-Archiv","Outlook-Archiv","Outlook-Nachricht","Apple-Mail-Nachricht","RFC-5322-E-Mail","Veröffentlichtes Dokument öffnen","Bildvorschau","Audiodokument öffnen","Tabellendokument öffnen","Rich-Text-Dokument öffnen","MBOX-Archiv öffnen","Outlook-Archiv öffnen","Outlook-Nachricht öffnen","Apple-Mail-Nachricht öffnen","E-Mail-Dokument öffnen","PDF-Dokument öffnen"],
+    es:["Los documentos mostrados en esta biblioteca se han marcado explícitamente como publicados mediante el flujo de trabajo administrativo. La publicación indica disponibilidad pública intencional. No certifica el estado jurídico, la verdad probatoria ni la validación externa.","La publicación pone el material a disposición pública conforme a los acuerdos aplicables. Por sí sola no establece que una afirmación sea verdadera, que una institución esté de acuerdo ni que un asunto esté resuelto. ","Aprenda a leer el registro.","Vista previa no disponible","Archivo","Imagen","Audio","Hoja de cálculo","Texto enriquecido","Archivo MBOX","Archivo de Outlook","Mensaje de Outlook","Mensaje de Apple Mail","Correo electrónico RFC 5322","Abrir documento publicado","Vista previa de imagen","Abrir documento de audio","Abrir documento de hoja de cálculo","Abrir documento de texto enriquecido","Abrir archivo MBOX","Abrir archivo de Outlook","Abrir mensaje de Outlook","Abrir mensaje de Apple Mail","Abrir documento de correo electrónico","Abrir documento PDF"],
+    pl:["Dokumenty wyświetlane w tej bibliotece zostały wyraźnie oznaczone jako opublikowane w toku procesu administracyjnego. Publikacja oznacza zamierzoną publiczną dostępność. Nie poświadcza statusu prawnego, prawdziwości dowodowej ani zewnętrznej walidacji.","Publikacja udostępnia materiał publicznie zgodnie z obowiązującymi zasadami. Sama w sobie nie potwierdza, że twierdzenie jest prawdziwe, że instytucja się zgadza ani że sprawa została rozstrzygnięta. ","Dowiedz się, jak czytać zapis.","Podgląd niedostępny","Plik","Obraz","Dźwięk","Arkusz kalkulacyjny","Tekst sformatowany","Archiwum MBOX","Archiwum Outlook","Wiadomość Outlook","Wiadomość Apple Mail","E-mail RFC 5322","Otwórz opublikowany dokument","Podgląd obrazu","Otwórz dokument audio","Otwórz dokument arkusza kalkulacyjnego","Otwórz dokument tekstu sformatowanego","Otwórz archiwum MBOX","Otwórz archiwum Outlook","Otwórz wiadomość Outlook","Otwórz wiadomość Apple Mail","Otwórz dokument e-mail","Otwórz dokument PDF"],
+    ro:["Documentele afișate în această bibliotecă au fost marcate explicit ca publicate prin fluxul de lucru administrativ. Publicarea indică disponibilitate publică intenționată. Nu certifică statutul juridic, adevărul probatoriu sau validarea externă.","Publicarea face materialul disponibil public în conformitate cu aranjamentele aplicabile. Ea nu stabilește prin ea însăși că o afirmație este adevărată, că o instituție este de acord sau că o chestiune este soluționată. ","Aflați cum să citiți înregistrarea.","Previzualizare indisponibilă","Fișier","Imagine","Audio","Foaie de calcul","Text îmbogățit","Arhivă MBOX","Arhivă Outlook","Mesaj Outlook","Mesaj Apple Mail","E-mail RFC 5322","Deschideți documentul publicat","Previzualizare imagine","Deschideți documentul audio","Deschideți documentul foaie de calcul","Deschideți documentul cu text îmbogățit","Deschideți arhiva MBOX","Deschideți arhiva Outlook","Deschideți mesajul Outlook","Deschideți mesajul Apple Mail","Deschideți documentul e-mail","Deschideți documentul PDF"],
+    uk:["Документи, показані в цій бібліотеці, були явно позначені як опубліковані через адміністративний робочий процес. Публікація означає навмисну публічну доступність. Вона не засвідчує юридичний статус, доказову істинність або зовнішню перевірку.","Публікація робить матеріал загальнодоступним відповідно до застосовних умов. Вона сама по собі не встановлює, що твердження є правдивим, що установа погоджується або що питання вирішено. ","Дізнайтеся, як читати запис.","Попередній перегляд недоступний","Файл","Зображення","Аудіо","Електронна таблиця","Форматований текст","Архів MBOX","Архів Outlook","Повідомлення Outlook","Повідомлення Apple Mail","Електронний лист RFC 5322","Відкрити опублікований документ","Попередній перегляд зображення","Відкрити аудіодокумент","Відкрити документ електронної таблиці","Відкрити документ форматованого тексту","Відкрити архів MBOX","Відкрити архів Outlook","Відкрити повідомлення Outlook","Відкрити повідомлення Apple Mail","Відкрити документ електронної пошти","Відкрити PDF-документ"]
+  };
+  Object.keys(values).forEach(function (language) { keys.forEach(function (key, index) { window.CDE_I18N.P5_PUBLIC[language][key] = values[language][index]; }); });
+})();
+
 window.CDE_I18N.ORIENTATION_SOURCE = [
   [
     "a0036963dddf8211acc2",
@@ -8313,13 +8330,24 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     try { var saved = localStorage.getItem("cde_lang"); if (supported.includes(saved)) lang = saved; } catch (_) {}
     try {
       var requested = new URLSearchParams(window.location.search).get("lang");
-      if (window.location.pathname === "/privacy" && supported.includes(requested)) lang = requested;
+      // An explicit, allowlisted request is a route-local presentation choice.
+      // It takes precedence over a prior stored preference without creating
+      // shared state or altering any canonical query/filter values.
+      if (supported.includes(requested)) lang = requested;
     } catch (_) {}
     var catalog = window.CDE_I18N.TRANSLATIONS[lang] || window.CDE_I18N.TRANSLATIONS.en;
     var p5 = window.CDE_I18N.P5_PUBLIC[lang];
     (document.querySelectorAll("[data-cde-p5]") || []).forEach(function (el) {
       var key = el.getAttribute("data-cde-p5");
       if (p5 && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
+    });
+    (document.querySelectorAll("[data-cde-p5-aria]") || []).forEach(function (el) {
+      var ariaKey = el.getAttribute("data-cde-p5-aria"), ariaValue = p5 && p5[ariaKey];
+      var title = el.getAttribute("data-cde-p5-aria-title");
+      if (ariaValue) {
+        el.setAttribute("aria-label", title ? ariaValue + ": " + title : ariaValue);
+        el.lang = lang;
+      }
     });
     // Keep Founder-approved English anchor markup literal; localise only their
     // text nodes after selection through their stable, scoped route positions.
@@ -8446,19 +8474,7 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     navs.forEach(function (nav) { nav.setAttribute("aria-label", catalog.ui_primary_navigation); nav.lang = lang; });
     document.querySelectorAll(".public-footer-links").forEach(function (nav) { nav.setAttribute("aria-label", catalog.ui_footer_navigation); nav.lang = lang; });
     document.querySelectorAll(".public-breadcrumbs").forEach(function (nav) {
-      var inherited = nav.closest("[lang]");
-      var originalLang = inherited ? inherited.getAttribute("lang") : document.documentElement.lang || "en";
-      var list = nav.querySelector("ol");
-      if (list && !list.hasAttribute("lang")) list.lang = originalLang;
       nav.setAttribute("aria-label", catalog.ui_breadcrumb); nav.lang = lang;
-      var current = nav.querySelector('[aria-current="page"]');
-      var pageKeys = {"/archive": ["Archive", "ui_nav_archive"], "/documents": ["Published Documents", "ui_published_documents_region"], "/transmissions": ["Transmissions", "ui_nav_transmissions_short"]};
-      var pageEntry = pageKeys[window.location && window.location.pathname];
-      if (current && pageEntry && current.textContent.trim() === pageEntry[0]) { current.textContent = catalog[pageEntry[1]]; current.lang = lang; }
-      nav.querySelectorAll('a[href="/"], a[href="/archive"]').forEach(function (link) {
-        var href = link.getAttribute("href"), key = href === "/" ? "ui_nav_home" : "ui_nav_archive";
-        if (link.textContent.trim() === window.CDE_I18N.TRANSLATIONS.en[key]) { link.textContent = catalog[key]; link.lang = lang; }
-      });
     });
     document.querySelectorAll(".public-primary-navigation, .public-footer-links").forEach(function (nav) { nav.querySelectorAll("a[href]").forEach(function (link) {
       var key = keys[link.getAttribute("href")];

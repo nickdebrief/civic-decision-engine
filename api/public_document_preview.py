@@ -74,20 +74,31 @@ def _action_label(item: dict[str, Any]) -> str:
     return "Open Published Document"
 
 
+def _preview_key(value: str, kind: str) -> str:
+    """Return the reviewed presentation key for a generated preview label."""
+    normalized = "_".join(
+        "".join(ch.lower() if ch.isalnum() else " " for ch in value).split()
+    )
+    return f"p5_preview_{kind}_{normalized}"
+
+
 def render_public_document_preview(item: dict[str, Any], *, root: Any = None) -> str:
     """Render a compact public preview for an existing Published Document."""
     title = str(item.get("title") or "Published document")
     document_url = _document_url(item)
     media_label = _media_label(item)
     action_label = _action_label(item)
+    media_key = _preview_key(media_label, "media")
+    action_key = _preview_key(action_label, "action")
     try:
         published_document_file(str(item.get("intake_id") or ""), root=root)
     except Exception:
         return (
             '<div class="public-document-preview public-document-preview-unavailable">'
-            f'<span class="preview-media-label">{escape(media_label)}</span>'
-            '<span class="preview-unavailable">Preview unavailable</span>'
-            f'<a class="preview-action" href="{document_url}" aria-label="Open Published Document: {escape(title)}">'
+            f'<span class="preview-media-label" data-cde-p5="{media_key}">{escape(media_label)}</span>'
+            '<span class="preview-unavailable" data-cde-p5="p5_preview_unavailable">Preview unavailable</span>'
+            f'<a class="preview-action" href="{document_url}" aria-label="Open Published Document: {escape(title)}" '
+            f'data-cde-p5="p5_preview_action_open_published_document" data-cde-p5-aria-title="{escape(title)}">'
             "Open Published Document</a></div>"
         )
 
@@ -95,10 +106,10 @@ def render_public_document_preview(item: dict[str, Any], *, root: Any = None) ->
         image_url = f"{document_url}/view"
         return (
             '<div class="public-document-preview public-document-preview-image">'
-            f'<a class="preview-thumbnail-link" href="{document_url}" aria-label="Open Published Document: {escape(title)}">'
+            f'<a class="preview-thumbnail-link" href="{document_url}" aria-label="Open Published Document: {escape(title)}" data-cde-p5-aria="p5_preview_action_open_published_document" data-cde-p5-aria-title="{escape(title)}">'
             f'<img class="public-document-thumbnail" src="{image_url}" alt="Preview of {escape(title)}" loading="lazy">'
             "</a>"
-            f'<a class="preview-action" href="{document_url}">{escape(action_label)}</a>'
+            f'<a class="preview-action" href="{document_url}" data-cde-p5="{action_key}">{escape(action_label)}</a>'
             "</div>"
         )
 
@@ -106,9 +117,9 @@ def render_public_document_preview(item: dict[str, Any], *, root: Any = None) ->
     css_family = "".join(ch if ch.isalnum() else "-" for ch in str(family or "file").lower())
     return (
         f'<div class="public-document-preview public-document-preview-fallback public-document-preview-{escape(css_family)}">'
-        f'<a class="preview-fallback-link" href="{document_url}" aria-label="{escape(action_label)}: {escape(title)}">'
+        f'<a class="preview-fallback-link" href="{document_url}" aria-label="{escape(action_label)}: {escape(title)}" data-cde-p5-aria="{action_key}" data-cde-p5-aria-title="{escape(title)}">'
         f'<span class="preview-file-glyph" aria-hidden="true"></span>'
-        f'<span class="preview-media-label">{escape(media_label)}</span>'
-        f'<span class="preview-action-text">{escape(action_label)}</span>'
+        f'<span class="preview-media-label" data-cde-p5="{media_key}">{escape(media_label)}</span>'
+        f'<span class="preview-action-text" data-cde-p5="{action_key}">{escape(action_label)}</span>'
         "</a></div>"
     )

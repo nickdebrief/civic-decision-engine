@@ -49,6 +49,8 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn("Publication makes material publicly available under the applicable arrangements.", notice)
         self.assertIn("does not by itself establish that a claim is true", notice)
         self.assertIn('href="/understanding-the-record">Learn how to read the record.</a>', notice)
+        self.assertIn('data-cde-p5="p5_publication_notice_prefix"', notice)
+        self.assertIn('data-cde-p5="p5_publication_notice_link"', notice)
 
     def test_records_controlled_vocabulary_matches_approved_search_and_filters(self):
         content = asyncio.run(records.records_index()).content
@@ -150,6 +152,15 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn('>All institutions or sources</option>', content)
         self.assertIn('>All document categories</option>', content)
         self.assertNotIn('data-cde-public-placeholder="ui_documents_search_hint"', content)
+        self.assertIn('data-cde-p5="p5_documents_governance"', content)
+        self.assertIn('data-cde-public-i18n="ui_institution_source"', content)
+        self.assertIn('data-cde-public-i18n="ui_category"', content)
+
+    def test_documents_breadcrumbs_are_declaratively_bound_for_each_switch(self):
+        content = documents.public_document_library().content
+        self.assertIn('data-cde-public-i18n="ui_nav_home">Home</a>', content)
+        self.assertIn('data-cde-public-i18n="ui_nav_archive">Archive</a>', content)
+        self.assertIn('data-cde-public-i18n="ui_published_documents_region">Published Documents</span>', content)
 
     def test_documents_active_summary_preserves_supplied_query_values(self):
         content = documents.public_document_library(
