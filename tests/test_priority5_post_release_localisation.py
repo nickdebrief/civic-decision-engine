@@ -31,7 +31,7 @@ class PriorityFivePostReleaseLocalisationTests(unittest.TestCase):
     def test_breadcrumbs_have_no_stale_text_guard(self):
         self.assertIn('data-cde-public-i18n="{key}"', Path("api/public_navigation.py").read_text(encoding="utf-8"))
         self.assertNotIn("pageKeys =", self.source)
-        self.assertNotIn("originalLang =", self.source)
+        self.assertIn('if (list && !list.hasAttribute("lang")) list.lang = originalLang;', self.source)
 
     def test_source_data_is_explicitly_kept_out_of_corrective_catalogue(self):
         self.assertIn("source document values are not here", self.source)

@@ -8161,6 +8161,16 @@ Object.keys(CDE_P5_RECORDS).forEach(function (language) {
   Object.keys(values).forEach(function (language) { keys.forEach(function (key, index) { window.CDE_I18N.P5_PUBLIC[language][key] = values[language][index]; }); });
 })();
 
+// Platform-only document-card heading. This does not alter source references.
+Object.assign(window.CDE_I18N.TRANSLATIONS.en, {ui_reference:"Reference"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.ga, {ui_reference:"Tagairt"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.fr, {ui_reference:"Référence"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.de, {ui_reference:"Referenz"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.es, {ui_reference:"Referencia"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.pl, {ui_reference:"Odniesienie"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.ro, {ui_reference:"Referință"});
+Object.assign(window.CDE_I18N.TRANSLATIONS.uk, {ui_reference:"Посилання"});
+
 window.CDE_I18N.ORIENTATION_SOURCE = [
   [
     "a0036963dddf8211acc2",
@@ -8474,7 +8484,17 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     navs.forEach(function (nav) { nav.setAttribute("aria-label", catalog.ui_primary_navigation); nav.lang = lang; });
     document.querySelectorAll(".public-footer-links").forEach(function (nav) { nav.setAttribute("aria-label", catalog.ui_footer_navigation); nav.lang = lang; });
     document.querySelectorAll(".public-breadcrumbs").forEach(function (nav) {
+      var inherited = nav.closest("[lang]");
+      var originalLang = inherited ? inherited.getAttribute("lang") : document.documentElement.lang || "en";
+      var list = nav.querySelector("ol");
+      if (list && !list.hasAttribute("lang")) list.lang = originalLang;
       nav.setAttribute("aria-label", catalog.ui_breadcrumb); nav.lang = lang;
+      // Compatibility for preserved breadcrumb templates that predate stable
+      // bindings. Corrected public breadcrumbs use data-cde-public-i18n above.
+      nav.querySelectorAll('a[href="/"], a[href="/archive"]').forEach(function (link) {
+        var href = link.getAttribute("href"), key = href === "/" ? "ui_nav_home" : "ui_nav_archive";
+        if (link.textContent.trim() === window.CDE_I18N.TRANSLATIONS.en[key]) { link.textContent = catalog[key]; link.lang = lang; }
+      });
     });
     document.querySelectorAll(".public-primary-navigation, .public-footer-links").forEach(function (nav) { nav.querySelectorAll("a[href]").forEach(function (link) {
       var key = keys[link.getAttribute("href")];
