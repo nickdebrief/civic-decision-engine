@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 
 from tests.test_admin_session import install_fastapi_stubs
@@ -9,6 +10,35 @@ install_fastapi_stubs()
 
 from api.public_navigation import public_primary_navigation, public_publication_notice
 from api.routes import documents, records
+
+
+class _PublicationNoticeParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.link_attributes = None
+        self.link_text = []
+        self._inside_link = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a" and self.link_attributes is None:
+            self.link_attributes = dict(attrs)
+            self._inside_link = True
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self._inside_link = False
+
+    def handle_data(self, data):
+        if self._inside_link:
+            self.link_text.append(data)
+
+
+def _publication_notice_link(markup: str) -> tuple[dict[str, str], str]:
+    parser = _PublicationNoticeParser()
+    parser.feed(markup)
+    if parser.link_attributes is None:
+        raise AssertionError("publication_notice_link_missing")
+    return parser.link_attributes, "".join(parser.link_text).strip()
 
 
 class PriorityOnePublicOrientationTests(unittest.TestCase):
@@ -48,9 +78,19 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         notice = public_publication_notice()
         self.assertIn("Publication makes material publicly available under the applicable arrangements.", notice)
         self.assertIn("does not by itself establish that a claim is true", notice)
-        self.assertIn('href="/understanding-the-record">Learn how to read the record.</a>', notice)
+        attributes, text = _publication_notice_link(notice)
+        self.assertEqual(attributes.get("href"), "/understanding-the-record")
+        self.assertEqual(text, "Learn how to read the record.")
+        self.assertEqual(attributes.get("data-cde-p5"), "p5_publication_notice_link")
         self.assertIn('data-cde-p5="p5_publication_notice_prefix"', notice)
         self.assertIn('data-cde-p5="p5_publication_notice_link"', notice)
+
+        # This confirms the structural assertion continues to reject a broken
+        # canonical destination rather than merely accepting new attributes.
+        broken_attributes, _ = _publication_notice_link(
+            notice.replace('/understanding-the-record', '/incorrect-target', 1)
+        )
+        self.assertNotEqual(broken_attributes.get("href"), "/understanding-the-record")
 
     def test_records_controlled_vocabulary_matches_approved_search_and_filters(self):
         content = asyncio.run(records.records_index()).content
