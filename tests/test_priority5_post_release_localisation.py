@@ -48,6 +48,7 @@ class PriorityFivePostReleaseLocalisationTests(unittest.TestCase):
         self.assertIn('data-cde-p5="p5_preview_action_open_published_document"', unavailable)
         self.assertIn('data-cde-p5-aria="p5_preview_action_open_published_document"', unavailable)
         self.assertIn('data-cde-p5-aria-title="{escape(title)}"', unavailable)
+        self.assertIn('title ? p5[key] + ": " + title : p5[key]', self.source)
 
     def test_p5_ia_02_explicit_selector_replaces_only_language_parameter(self):
         shell = next((candidate for candidate in (shutil.which("jsc"), "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc") if candidate and Path(candidate).is_file()), None)

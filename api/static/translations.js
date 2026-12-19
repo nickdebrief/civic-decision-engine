@@ -8394,7 +8394,8 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
     [["data-cde-p5-placeholder", "placeholder"], ["data-cde-p5-aria", "aria-label"]].forEach(function (pair) {
       (document.querySelectorAll("[" + pair[0] + "]") || []).forEach(function (el) {
         var key = el.getAttribute(pair[0]);
-        if (p5 && p5[key]) { el.setAttribute(pair[1], p5[key]); el.lang = lang; }
+        var title = pair[0] === "data-cde-p5-aria" && el.getAttribute("data-cde-p5-aria-title");
+        if (p5 && p5[key]) { el.setAttribute(pair[1], title ? p5[key] + ": " + title : p5[key]); el.lang = lang; }
       });
     });
     (document.querySelectorAll("[data-cde-p5-container]") || []).forEach(function (el) { el.lang = lang; });
