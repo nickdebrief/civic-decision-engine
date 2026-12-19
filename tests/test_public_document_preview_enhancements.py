@@ -194,6 +194,8 @@ class PublicDocumentPreviewEnhancementTests(unittest.TestCase):
         content = self.content(documents.public_document_library())
         self.assertIn("Preview unavailable", content)
         self.assertIn('data-cde-p5="p5_preview_unavailable"', content)
+        self.assertIn('data-cde-p5-aria="p5_preview_action_open_published_document"', content)
+        self.assertIn('data-cde-p5-aria-title="Preview JPEG &quot;Quoted&quot; Image"', content)
         self.assertIn(f'href="/documents/{self.jpeg_id}"', content)
         self.assertNotIn(str(self.root), content)
         self.assertIn("Preview PNG Image", content)

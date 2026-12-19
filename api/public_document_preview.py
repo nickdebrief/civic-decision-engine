@@ -98,7 +98,8 @@ def render_public_document_preview(item: dict[str, Any], *, root: Any = None) ->
             f'<span class="preview-media-label" data-cde-p5="{media_key}">{escape(media_label)}</span>'
             '<span class="preview-unavailable" data-cde-p5="p5_preview_unavailable">Preview unavailable</span>'
             f'<a class="preview-action" href="{document_url}" aria-label="Open Published Document: {escape(title)}" '
-            f'data-cde-p5="p5_preview_action_open_published_document" data-cde-p5-aria-title="{escape(title)}">'
+            f'data-cde-p5="p5_preview_action_open_published_document" '
+            f'data-cde-p5-aria="p5_preview_action_open_published_document" data-cde-p5-aria-title="{escape(title)}">'
             "Open Published Document</a></div>"
         )
 

@@ -8334,6 +8334,15 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
 (function () {
   if (typeof document === "undefined") return;
   var orientationState = null;
+  function replaceExplicitRouteLanguage(next, supported) {
+    try {
+      var route = new URL(window.location.href);
+      if (!supported.includes(route.searchParams.get("lang"))) return false;
+      route.searchParams.set("lang", next);
+      window.location.assign(route.toString());
+      return true;
+    } catch (_) { return false; }
+  }
   function localizePublicNavigation() {
     var navs = document.querySelectorAll(".public-primary-navigation");
     var supported = ["en", "ga", "fr", "de", "es", "pl", "ro", "uk"], lang = "en";
@@ -8399,6 +8408,10 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
           var next = selector.value;
           if (!supported.includes(next)) return;
           try { localStorage.setItem("cde_lang", next); } catch (_) {}
+          // A user selection supersedes the route's prior explicit choice by
+          // replacing only that allowlisted parameter. URL preserves path,
+          // filters, pagination, other parameters and fragment.
+          if (replaceExplicitRouteLanguage(next, supported)) return;
           localizePublicNavigation();
         });
       }
