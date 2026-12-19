@@ -112,6 +112,33 @@ PRIVACY_CATALOGUE["uk"].update({
     "P-08": ("Microsoft Clarity — вимкнено", "Microsoft Clarity наразі вимкнено, і CDE його не завантажує. Перед будь-яким майбутнім увімкненням CDE має перевірити та опублікувати застосовні цілі, відомості про збирання й зберігання, зберігання, інформацію про міжнародну обробку, поведінку відкликання та умови постачальника, що стосуються запропонованої конфігурації. Це повідомлення не робить висновків про ці факти, поки Clarity вимкнено.", "Це повідомлення описує засоби необов’язкової аналітики, вимкнені за замовчуванням. Воно не вмикає Google Analytics або Microsoft Clarity."),
 })
 
+# Reconciled directly from the canonical English enabled-state statement:
+# “Google Analytics measurement is enabled only on the query-free Understanding
+# the Record page after a valid affirmative choice.” These strings replace only
+# P-01's operational-status sentence; the reviewed disabled packages and
+# P-02–P-08 remain unchanged.
+PRIVACY_ENABLED_STATUS = {
+    "ga": "Ní chumasaítear tomhas Google Analytics ach ar an leathanach Understanding the Record gan cheist, tar éis rogha dhearfach bhailí.",
+    "fr": "Les mesures de Google Analytics ne sont activées que sur la page Understanding the Record sans requête, après un choix affirmatif valable.",
+    "de": "Google-Analytics-Messungen sind nur auf der abfragefreien Seite Understanding the Record nach einer gültigen bestätigenden Auswahl aktiviert.",
+    "es": "La medición de Google Analytics se habilita únicamente en la página Understanding the Record sin consulta, después de una elección afirmativa válida.",
+    "pl": "Pomiary Google Analytics są włączane wyłącznie na stronie Understanding the Record bez parametrów zapytania, po dokonaniu ważnego wyboru potwierdzającego.",
+    "ro": "Măsurarea Google Analytics este activată numai pe pagina Understanding the Record fără interogare, după o alegere afirmativă validă.",
+    "uk": "Вимірювання Google Analytics увімкнено лише на сторінці Understanding the Record без параметрів запиту після дійсного підтвердного вибору.",
+}
+
+# Existing reviewed public-navigation labels, retained here so a directly
+# selected server-rendered privacy language has no transient English return link.
+PRIVACY_RETURN_LABEL = {
+    "ga": "Fill ar Civic Decision Engine",
+    "fr": "Retour à Civic Decision Engine",
+    "de": "Zurück zu Civic Decision Engine",
+    "es": "Volver a Civic Decision Engine",
+    "pl": "Wróć do Civic Decision Engine",
+    "ro": "Înapoi la Civic Decision Engine",
+    "uk": "Повернутися до Civic Decision Engine",
+}
+
 
 _PRIVACY_UNITS = tuple(f"P-{number:02d}" for number in range(1, 9))
 
@@ -119,7 +146,15 @@ _PRIVACY_UNITS = tuple(f"P-{number:02d}" for number in range(1, 9))
 def privacy_language_is_complete(language: str) -> bool:
     """Return whether this catalogue can safely replace every privacy unit."""
     units = PRIVACY_CATALOGUE.get(language)
-    return bool(units and set(units) == set(_PRIVACY_UNITS) and all(units[unit] for unit in _PRIVACY_UNITS))
+    return bool(
+        units
+        and set(units) == set(_PRIVACY_UNITS)
+        and all(units[unit] for unit in _PRIVACY_UNITS)
+        and isinstance(PRIVACY_ENABLED_STATUS.get(language), str)
+        and PRIVACY_ENABLED_STATUS[language].strip()
+        and isinstance(PRIVACY_RETURN_LABEL.get(language), str)
+        and PRIVACY_RETURN_LABEL[language].strip()
+    )
 
 
 def _section(unit: str, body: str, content: str) -> str:
@@ -134,14 +169,25 @@ def _linked(text: str, label: str, href: str) -> str:
     return escape(text).replace(escape(label), f'<a href="{href}">{escape(label)}</a>', 1)
 
 
-def render_privacy_notice(content: str, language: str) -> Optional[str]:
+def render_privacy_notice(content: str, language: str, *, google_analytics_enabled: bool = False) -> Optional[str]:
     """Render a complete reviewed privacy package, never a partial fallback."""
     if not privacy_language_is_complete(language):
         return None
     p = PRIVACY_CATALOGUE[language]
     p01 = p["P-01"]
+    p01_status = PRIVACY_ENABLED_STATUS[language] if google_analytics_enabled else p01[2]
     body = content.replace('<html lang="en">', f'<html lang="{escape(language)}">', 1)
-    body = _section("P-01", body, f'<h1>{escape(p01[0])}</h1><p class="status"><strong>{escape(p01[1])}</strong> {escape(p01[2])} {escape(p01[3])}</p>')
+    body = body.replace(
+        '<title>Privacy notice — Civic Decision Engine</title>',
+        f'<title>{escape(p01[0])} — Civic Decision Engine</title>',
+        1,
+    )
+    body = body.replace(
+        '>Return to Civic Decision Engine</a>',
+        f'>{escape(PRIVACY_RETURN_LABEL[language])}</a>',
+        1,
+    )
+    body = _section("P-01", body, f'<h1>{escape(p01[0])}</h1><p class="status"><strong>{escape(p01[1])}</strong> {escape(p01_status)} {escape(p01[3])}</p>')
     body = _section("P-02", body, f'<h2>{escape(p["P-02"][0])}</h2><p>{escape(p["P-02"][1])}</p>')
     p03 = p["P-03"]
     purpose = escape(p03[1]).replace('/understanding-the-record', '<code>/understanding-the-record</code>')
