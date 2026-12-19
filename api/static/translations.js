@@ -8325,7 +8325,7 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
       if (p5 && key && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
     });
     (document.querySelectorAll(".public-discovery-guidance a[href]") || []).forEach(function (el) {
-      var href = el.getAttribute("href"), key = href === "/records" ? "p5_documents_records" : href === "/understanding-the-record" ? "p5_documents_read" : null;
+      var href = el.getAttribute("href"), key = href === "/documents" ? "p5_records_documents" : href === "/records" ? "p5_documents_records" : href === "/understanding-the-record" ? "p5_records_read" : null;
       if (p5 && key && p5[key]) { el.textContent = p5[key]; el.lang = lang; }
     });
     // The protected explainer is rendered server-side and script-free.  Pass
