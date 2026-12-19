@@ -75,6 +75,9 @@ print(JSON.stringify({changed:changed, assigned:assigned}));
         self.assertTrue(value["changed"])
         self.assertEqual(value["assigned"], "https://example.test/documents?q=alpha&institution=source&category=report&page=3&lang=fr#card")
 
+    def test_explicit_route_precedence_is_reapplied_after_history_restore(self):
+        self.assertIn('window.addEventListener("pageshow", localizePublicNavigation);', self.source)
+
 
 if __name__ == "__main__":
     unittest.main()
