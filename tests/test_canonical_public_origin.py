@@ -14,6 +14,7 @@ from api import governed_report_publications as stage79_publications
 from unittest.mock import patch
 
 from api import public_origin
+from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE
 
 
 def _public_html_with_legacy_fixture(html, path):
@@ -1414,6 +1415,33 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertNotIn(b"clarity.ms/tag/", body)
         self.assertFalse(public_origin.is_clarity_eligible_public_path("/privacy"))
         self.assertIn((b"cache-control", b"no-store"), start["headers"])
+
+    def test_privacy_notice_renders_every_complete_language_package(self):
+        for language, units in PRIVACY_CATALOGUE.items():
+            with self.subTest(language=language):
+                start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=f"lang={language}".encode("ascii"))
+                rendered = body.decode("utf-8")
+                rendered_text = re.sub(r"<[^>]+>", "", rendered)
+                self.assertEqual(start["status"], 200)
+                self.assertIn(f'<html lang="{language}">', rendered)
+                for unit in (f"P-{number:02d}" for number in range(1, 9)):
+                    for fragment in units[unit]:
+                        self.assertIn(fragment, rendered_text)
+                self.assertIn('href="mailto:nickdebrief@gmail.com"', rendered)
+                self.assertIn('href="https://business.safety.google/adsprocessorterms/"', rendered)
+                self.assertNotIn("Privacy and user choice", rendered)
+
+    def test_privacy_notice_preserves_english_for_unsupported_language(self):
+        start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=xx")
+        self.assertEqual(start["status"], 200)
+        self.assertIn(b'<html lang="en">', body)
+        self.assertIn(b"Privacy and user choice", body)
+
+    def test_privacy_notice_does_not_fallback_for_an_incomplete_supported_package(self):
+        with patch.dict(PRIVACY_CATALOGUE["ga"], {"P-08": ()}):
+            start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=b"lang=ga")
+        self.assertEqual(start["status"], 503)
+        self.assertEqual(body, b"")
 
     def test_privacy_notice_enabled_google_status_retains_disabled_clarity_notice(self):
         with patch.dict(

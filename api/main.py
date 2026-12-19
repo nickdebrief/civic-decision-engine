@@ -18,6 +18,7 @@ from api.public_content.synthetic_evidence_catalogue import (
     SYNTHETIC_EVIDENCE_CATALOGUE,
     render_synthetic_example,
 )
+from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE, render_privacy_notice
 from api.ga4_measurement import (router as ga4_mp_router, configuration as ga4_mp_configuration,
                                  canonical_information_request_filter)
 from api.routes import records
@@ -128,15 +129,23 @@ def synthetic_evidence_explainer(request: Request):
 
 
 @app.get("/privacy", include_in_schema=False)
-def privacy_notice():
+def privacy_notice(request: Request):
     """Serve the public privacy and optional-analytics notice without tracking."""
     content = Path("api/static/privacy.html").read_text(encoding="utf-8")
     status_marker = "<!-- CDE_ANALYTICS_STATUS -->"
     if status_marker not in content:
         raise RuntimeError("privacy_notice_status_marker_missing")
+    analytics_disabled = ga4_mp_configuration() is None
     status = ('Google Analytics measurement is enabled only on the query-free Understanding the Record page after a valid affirmative choice.'
-              if ga4_mp_configuration() is not None else
+              if not analytics_disabled else
               'Google Analytics is currently disabled; measurement requires both a valid affirmative choice and a separate operational enablement.')
+    language = request.query_params.get("lang", "en")
+    if language != "en" and analytics_disabled:
+        translated = render_privacy_notice(content, language)
+        if translated is not None:
+            return HTMLResponse(content=translated, headers={"Cache-Control": "no-store"})
+        if language in PRIVACY_CATALOGUE:
+            return Response(status_code=503, headers={"Cache-Control": "no-store"})
     return HTMLResponse(
         content=content.replace(status_marker, status),
         headers={"Cache-Control": "no-store"},
