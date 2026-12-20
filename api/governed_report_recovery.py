@@ -106,6 +106,7 @@ BOUNDED_FAILURE_CODES = {
     "job_terminal_evidence_invalid",
     "job_rendering_binding_mismatch", "job_specification_binding_mismatch",
     "native_capture_fault_injected",
+    "snapshot_journal_settlement_failed", "snapshot_wal_present", "snapshot_primary_mismatch",
 }
 RECOVERY_DIAGNOSTIC_PHASES = {"configuration", "initialization", "maintenance", "drain", "capture", "validation", "promotion", "completion"}
 RECOVERY_DIAGNOSTIC_OPERATIONS = {
@@ -117,7 +118,7 @@ RECOVERY_DIAGNOSTIC_OPERATIONS = {
     "backup_completion", "database_integrity_check", "foreign_key_check", "job_event_bound_read",
     "job_count_read", "report_count_read", "version_count_read", "artifact_count_read",
     "recovery_event_bound_read", "artifact_registration_inventory_read", "artifact_copy",
-    "artifact_stability_check", "manifest_database_reads", "manifest_write", "bundle_validation",
+    "artifact_stability_check", "manifest_database_reads", "snapshot_seal", "snapshot_cleanup", "manifest_write", "bundle_validation",
     "recovery_evidence_persistence",
     "bundle_promotion", "completion_event_write", "completion_transaction_commit",
     "failure_event_write", "failure_transaction_commit", "capture_transaction_rollback",
@@ -474,6 +475,17 @@ def _read_connection(path: str | os.PathLike[str]) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+def _settle_snapshot_journal(conn: sqlite3.Connection) -> None:
+    mode = str(conn.execute("PRAGMA journal_mode=DELETE").fetchone()[0]).lower()
+    if mode != "delete":
+        raise ValueError("snapshot_journal_settlement_failed")
+
+
+def _assert_snapshot_wal_absent(path: Path) -> None:
+    if path.with_name(path.name + "-wal").exists():
+        raise ValueError("snapshot_wal_present")
 
 
 def _foreign_keys_are_clean(conn: sqlite3.Connection) -> bool:
@@ -2117,8 +2129,11 @@ def capture_recovery_point(*, database_path: str | os.PathLike[str], artifact_ro
         phase, operation, checkpoint = "capture", "capture_transaction_begin", "starting"
         conn.execute("BEGIN IMMEDIATE")
         backup_check = None
+        snapshot_workspace: Path | None = None
         try:
-            backup_path = stage / "database.sqlite3"
+            snapshot_workspace = stage / ".sqlite-snapshot"
+            snapshot_workspace.mkdir()
+            backup_path = snapshot_workspace / "database.sqlite3"
             phase, operation, checkpoint = "capture", "online_backup_destination_connection", "starting"
             backup_conn = None
             backup_source = None
@@ -2135,12 +2150,13 @@ def capture_recovery_point(*, database_path: str | os.PathLike[str], artifact_ro
                     fault_injector.checkpoint("during_snapshot_creation")
                 backup_source.backup(backup_conn, pages=100, sleep=0.01, progress=backup_progress)
                 phase, operation, checkpoint = "capture", "backup_completion", "starting"
-                backup_conn.execute("PRAGMA journal_mode=DELETE")
+                _settle_snapshot_journal(backup_conn)
             finally:
                 if backup_source is not None:
                     backup_source.close()
                 if backup_conn is not None:
                     backup_conn.close()
+            _assert_snapshot_wal_absent(backup_path)
             backup_data = backup_path.read_bytes()
             phase, operation, checkpoint = "validation", "database_integrity_check", "starting"
             if fault_injector is not None:
@@ -2238,6 +2254,28 @@ def capture_recovery_point(*, database_path: str | os.PathLike[str], artifact_ro
                         "persisted_prior_recovery_evidence_state_digest": evidence_digest,
                         "persisted_prior_recovery_evidence_event_bound": evidence_event_bound,
                     })
+                # The scratch database has passed all database and artifact
+                # checks. Close all snapshot connections before sealing its
+                # primary bytes into the closed final-bundle inventory.
+                backup_check.close()
+                backup_check = None
+                phase, operation, checkpoint = "validation", "snapshot_seal", "starting"
+                _assert_snapshot_wal_absent(backup_path)
+                sealed_data = backup_path.read_bytes()
+                if sealed_data != backup_data:
+                    raise ValueError("snapshot_primary_mismatch")
+                final_database = stage / "database.sqlite3"
+                if final_database.exists() or final_database.is_symlink():
+                    raise ValueError("snapshot_primary_mismatch")
+                with backup_path.open("rb") as source, final_database.open("xb") as destination:
+                    shutil.copyfileobj(source, destination)
+                final_data = final_database.read_bytes()
+                if final_data != sealed_data or digest_bytes(final_data) != digest_bytes(sealed_data):
+                    raise ValueError("snapshot_primary_mismatch")
+                manifest["database"] = {"filename": "database.sqlite3", "size_bytes": len(final_data), "sha256": digest_bytes(final_data)}
+                phase, operation, checkpoint = "validation", "snapshot_cleanup", "starting"
+                shutil.rmtree(snapshot_workspace, ignore_errors=False)
+                snapshot_workspace = None
                 phase, operation, checkpoint = "validation", "manifest_write", "starting"
                 if fault_injector is not None:
                     fault_injector.checkpoint("during_canonical_manifest_creation")

@@ -1068,6 +1068,71 @@ class Stage77RecoveryTests(unittest.TestCase):
         self.assertNotIn(str(self.db), (bundle / "manifest.json").read_text())
         self.assertFalse((bundle / "database.sqlite3-wal").exists())
 
+    def test_capture_seals_validated_scratch_primary_and_removes_private_sidecar(self):
+        original = recovery._assert_snapshot_wal_absent
+        calls = []
+
+        def retain_private_shm(path):
+            original(path)
+            calls.append(path)
+            if len(calls) == 2:
+                path.with_name(path.name + "-shm").write_bytes(b"private-runtime-sidecar")
+
+        sealed = []
+        original_copy = recovery.shutil.copyfileobj
+
+        def observe_copy(source, destination, *args, **kwargs):
+            sealed.append(source.read())
+            source.seek(0)
+            return original_copy(source, destination, *args, **kwargs)
+
+        with patch.object(recovery, "_assert_snapshot_wal_absent", side_effect=retain_private_shm), patch.object(recovery.shutil, "copyfileobj", side_effect=observe_copy):
+            result = recovery.capture_recovery_point(database_path=self.db, artifact_root=self.artifacts, recovery_root=self.recovery_root, approved_root=self.root, actor="admin", governed_action="capture")
+        bundle = self.recovery_root / f"recovery-{result['recovery_point_id']}"
+        final = (bundle / "database.sqlite3").read_bytes()
+        manifest = json.loads((bundle / "manifest.json").read_text())
+        self.assertEqual(sealed, [final])
+        self.assertEqual(manifest["database"], {"filename": "database.sqlite3", "size_bytes": len(final), "sha256": recovery.digest_bytes(final)})
+        self.assertEqual(recovery._bundle_files(bundle), {"database.sqlite3", "manifest.json", "manifest.sha256", "artifacts/artifact-3-docx"})
+        self.assertFalse((bundle / "database.sqlite3-shm").exists())
+        self.assertFalse((bundle / "database.sqlite3-wal").exists())
+        self.assertFalse((self.recovery_root / ".stage").exists() and any((self.recovery_root / ".stage").iterdir()))
+        self.assertEqual(recovery.validate_recovery_bundle(bundle)["state"], "valid")
+        self.assertEqual((bundle / "database.sqlite3").read_bytes(), final)
+        self.assertEqual(recovery._bundle_files(bundle), {"database.sqlite3", "manifest.json", "manifest.sha256", "artifacts/artifact-3-docx"})
+
+    def test_capture_fails_closed_when_snapshot_journal_does_not_settle(self):
+        with patch.object(recovery, "_settle_snapshot_journal", side_effect=ValueError("snapshot_journal_settlement_failed")):
+            with self.assertRaisesRegex(recovery.RecoveryOperationFailure, "snapshot_journal_settlement_failed") as raised:
+                recovery.capture_recovery_point(database_path=self.db, artifact_root=self.artifacts, recovery_root=self.recovery_root, approved_root=self.root, actor="admin", governed_action="capture")
+        self.assertEqual(raised.exception.maintenance_status, "failed")
+        self.assertFalse(any(self.recovery_root.glob("recovery-*")))
+        self.assertEqual(recovery.recovery_status(self.conn)["state"], "failed")
+
+    def test_capture_fails_closed_when_private_snapshot_wal_remains(self):
+        with patch.object(recovery, "_assert_snapshot_wal_absent", side_effect=ValueError("snapshot_wal_present")):
+            with self.assertRaisesRegex(recovery.RecoveryOperationFailure, "snapshot_wal_present") as raised:
+                recovery.capture_recovery_point(database_path=self.db, artifact_root=self.artifacts, recovery_root=self.recovery_root, approved_root=self.root, actor="admin", governed_action="capture")
+        self.assertEqual(raised.exception.maintenance_status, "failed")
+        self.assertFalse(any(self.recovery_root.glob("recovery-*")))
+        self.assertEqual(recovery.recovery_status(self.conn)["state"], "failed")
+
+    def test_capture_fails_closed_when_private_snapshot_cleanup_fails(self):
+        original = recovery.shutil.rmtree
+
+        def fail_only_private_snapshot(path, *args, **kwargs):
+            if Path(path).name == ".sqlite-snapshot":
+                raise OSError("scratch cleanup failure")
+            return original(path, *args, **kwargs)
+
+        with patch.object(recovery.shutil, "rmtree", side_effect=fail_only_private_snapshot):
+            with self.assertRaises(recovery.RecoveryOperationFailure) as raised:
+                recovery.capture_recovery_point(database_path=self.db, artifact_root=self.artifacts, recovery_root=self.recovery_root, approved_root=self.root, actor="admin", governed_action="capture")
+        self.assertEqual(raised.exception.operation, "snapshot_cleanup")
+        self.assertEqual(raised.exception.maintenance_status, "failed")
+        self.assertFalse(any(self.recovery_root.glob("recovery-*")))
+        self.assertEqual(recovery.recovery_status(self.conn)["state"], "failed")
+
     def test_capture_rejects_missing_authoritative_schema_before_maintenance(self):
         temp = tempfile.TemporaryDirectory(dir="/private/tmp")
         try:
@@ -1260,6 +1325,16 @@ class Stage77RecoveryTests(unittest.TestCase):
         (bundle / "unexpected").write_bytes(b"x")
         with self.assertRaisesRegex(ValueError, "bundle_file_inventory_invalid"):
             recovery.validate_recovery_bundle(bundle)
+
+    def test_final_bundle_rejects_sqlite_sidecars_as_undeclared_files(self):
+        bundle = self._bundle()
+        for name in ("database.sqlite3-shm", "database.sqlite3-wal", "unrelated"):
+            with self.subTest(name=name):
+                path = bundle / name
+                path.write_bytes(b"undeclared")
+                with self.assertRaisesRegex(ValueError, "bundle_file_inventory_invalid"):
+                    recovery.validate_recovery_bundle(bundle)
+                path.unlink()
 
     def test_manifest_must_be_canonical_and_duplicate_keys_are_rejected(self):
         result = recovery.capture_recovery_point(database_path=self.db, artifact_root=self.artifacts, recovery_root=self.recovery_root, approved_root=self.root, actor="admin", governed_action="capture")
@@ -1966,7 +2041,14 @@ class Stage77RecoveryTests(unittest.TestCase):
     def _assert_first_capture_fault(self, checkpoint_name, expected_operation, expected_checkpoint, cleanup_failure=False):
         injector = recovery.CaptureFaultInjector(checkpoint_name)
         if cleanup_failure:
-            cleanup_context = patch.object(recovery.shutil, "rmtree", side_effect=OSError("cleanup failure"))
+            original_rmtree = recovery.shutil.rmtree
+
+            def fail_stage_cleanup_only(path, *args, **kwargs):
+                if Path(path).name == ".sqlite-snapshot":
+                    return original_rmtree(path, *args, **kwargs)
+                raise OSError("cleanup failure")
+
+            cleanup_context = patch.object(recovery.shutil, "rmtree", side_effect=fail_stage_cleanup_only)
         else:
             cleanup_context = None
         with (cleanup_context or patch.object(recovery.shutil, "rmtree", wraps=recovery.shutil.rmtree)):
