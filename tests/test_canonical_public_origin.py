@@ -1505,8 +1505,8 @@ var localStorage={getItem:function(){return 'de'}};
 
     def test_public_navigation_carries_a_selected_language_to_privacy(self):
         source = Path("api/static/translations.js").read_text(encoding="utf-8")
-        self.assertIn('window.location.pathname === "/privacy"', source)
         self.assertIn('new URLSearchParams(window.location.search).get("lang")', source)
+        self.assertIn('if (supported.includes(requested)) lang = requested;', source)
         self.assertIn('el.setAttribute("href", "/privacy?lang=" + encodeURIComponent(lang))', source)
 
     def test_root_has_no_historical_unconditional_google_analytics_loader(self):

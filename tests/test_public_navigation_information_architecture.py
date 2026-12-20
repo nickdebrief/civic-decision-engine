@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from html.parser import HTMLParser
 
 from tests.test_admin_session import install_fastapi_stubs
 from tests import test_public_archive_explorer as archive_fixture
@@ -8,6 +9,27 @@ install_fastapi_stubs()
 
 from api.public_navigation import append_archive_return, sanitize_archive_return
 from api.routes import archive, associations, collections, documents, records
+
+
+class _CurrentBreadcrumbParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.current = None
+        self.entries = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "span" and attributes.get("aria-current") == "page":
+            self.current = {"attributes": attributes, "text": ""}
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current["text"] += data
+
+    def handle_endtag(self, tag):
+        if tag == "span" and self.current is not None:
+            self.entries.append(self.current)
+            self.current = None
 
 
 class PublicNavigationInformationArchitectureTests(unittest.TestCase):
@@ -25,7 +47,11 @@ class PublicNavigationInformationArchitectureTests(unittest.TestCase):
         self.assertIn('aria-label="Primary public navigation"', content)
         self.assertIn('<a href="/archive" aria-current="page">Archive</a>', content)
         self.assertIn('aria-label="Breadcrumb"', content)
-        self.assertIn('<span aria-current="page">Archive</span>', content)
+        parser = _CurrentBreadcrumbParser()
+        parser.feed(content)
+        archive_current = next(entry for entry in parser.entries if entry["text"].strip() == "Archive")
+        self.assertEqual("page", archive_current["attributes"].get("aria-current"))
+        self.assertEqual("ui_nav_archive", archive_current["attributes"].get("data-cde-public-i18n"))
         self.assertNotIn('href="/admin"', content)
         self.assertNotIn(">Administration<", content)
 

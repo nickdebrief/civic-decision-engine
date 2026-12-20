@@ -223,10 +223,10 @@ def public_primary_navigation(active: str = "") -> str:
 def public_publication_notice() -> str:
     return (
         '<aside class="public-publication-notice" aria-label="Publication boundary">'
-        '<p>Publication makes material publicly available under the applicable arrangements. '
+        '<p><span data-cde-p5="p5_publication_notice_prefix">Publication makes material publicly available under the applicable arrangements. '
         'It does not by itself establish that a claim is true, that an institution agrees, '
-        'or that a matter is resolved. <a href="/understanding-the-record">'
-        'Learn how to read the record.</a></p></aside>'
+        'or that a matter is resolved. </span><a href="/understanding-the-record" '
+        'data-cde-p5="p5_publication_notice_link">Learn how to read the record.</a></p></aside>'
     )
 
 
@@ -255,8 +255,18 @@ def public_breadcrumbs(items: list[tuple[str, str | None]]) -> str:
     rendered_items = []
     for index, (label, href) in enumerate(items):
         is_current = index == len(items) - 1 or not href
+        key = {
+            "Home": "ui_nav_home",
+            "Archive": "ui_nav_archive",
+            "Published Documents": "ui_published_documents_region",
+            "Documents": "ui_nav_documents_short",
+            "Records": "ui_nav_records",
+            "Traceability": "ui_nav_traceability",
+            "Transmissions": "ui_nav_transmissions_short",
+        }.get(label)
+        binding = f' data-cde-public-i18n="{key}"' if key else ""
         if is_current:
-            rendered_items.append(f'<li><span aria-current="page">{escape(label)}</span></li>')
+            rendered_items.append(f'<li><span aria-current="page"{binding}>{escape(label)}</span></li>')
         else:
-            rendered_items.append(f'<li><a href="{escape(href)}">{escape(label)}</a></li>')
+            rendered_items.append(f'<li><a href="{escape(href)}"{binding}>{escape(label)}</a></li>')
     return f'<nav class="public-breadcrumbs" aria-label="Breadcrumb"><ol>{"".join(rendered_items)}</ol></nav>'

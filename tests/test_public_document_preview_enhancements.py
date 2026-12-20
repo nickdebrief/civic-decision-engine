@@ -154,7 +154,7 @@ class PublicDocumentPreviewEnhancementTests(unittest.TestCase):
     def test_library_renders_preview_column_without_losing_reference_or_title_link(self):
         content = self.content(documents.public_document_library())
         self.assertIn('class="library-document-row"', content)
-        self.assertIn('<dt lang="en">Reference (if recorded)</dt>', content)
+        self.assertIn('<dt data-cde-public-i18n="ui_reference">Reference (if recorded)</dt>', content)
         self.assertIn(f'<a href="/documents/{self.pdf_id}">Preview PDF Document</a>', content)
         self.assertIn("6 published documents.", content)
         self.assertIn("PREVIEW-PDF-001", content)
@@ -181,7 +181,8 @@ class PublicDocumentPreviewEnhancementTests(unittest.TestCase):
             ("Audio", "Open Audio document"),
         ):
             with self.subTest(label=label):
-                self.assertIn(f'<span class="preview-media-label">{label}</span>', content)
+                key = label.lower().replace(" ", "_")
+                self.assertIn(f'<span class="preview-media-label" data-cde-p5="p5_preview_media_{key}">{label}</span>', content)
                 self.assertIn(action, content)
         self.assertIn(f'href="/documents/{self.rtf_id}"', content)
         self.assertIn(f'href="/documents/{self.xlsx_id}"', content)
@@ -192,6 +193,9 @@ class PublicDocumentPreviewEnhancementTests(unittest.TestCase):
         Path(item["proposed_storage_location"]).unlink()
         content = self.content(documents.public_document_library())
         self.assertIn("Preview unavailable", content)
+        self.assertIn('data-cde-p5="p5_preview_unavailable"', content)
+        self.assertIn('data-cde-p5-aria="p5_preview_action_open_published_document"', content)
+        self.assertIn('data-cde-p5-aria-title="Preview JPEG &quot;Quoted&quot; Image"', content)
         self.assertIn(f'href="/documents/{self.jpeg_id}"', content)
         self.assertNotIn(str(self.root), content)
         self.assertIn("Preview PNG Image", content)
