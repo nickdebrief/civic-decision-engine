@@ -8523,5 +8523,5 @@ window.CDE_I18N.ORIENTATION_SOURCE = [
   else localizePublicNavigation();
   // Back-forward cache can restore a page without repeating initial startup.
   // Reapply the route's explicit-language precedence on history restoration.
-  window.addEventListener("pageshow", localizePublicNavigation);
+  if (window.addEventListener) window.addEventListener("pageshow", localizePublicNavigation);
 })();
