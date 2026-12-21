@@ -243,9 +243,6 @@ def is_public_indexable_path(path: str) -> bool:
         return True
     return path.startswith(
         (
-            "/archive/",
-            "/associations/",
-            "/collections/",
             "/conditions/",
             "/determinations/",
             "/documents/",

@@ -1,7 +1,6 @@
 import os
 import asyncio
 import hashlib
-from html import unescape
 from html.parser import HTMLParser
 import json
 import re
@@ -15,8 +14,7 @@ from api import governed_report_publications as stage79_publications
 from unittest.mock import patch
 
 from api import public_origin
-from api import ga4_context_authority
-from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE, PRIVACY_ENABLED_P03, PRIVACY_ENABLED_STATUS, PRIVACY_RETURN_LABEL
+from api.public_content.privacy_catalogue import PRIVACY_CATALOGUE, PRIVACY_ENABLED_STATUS, PRIVACY_RETURN_LABEL
 
 
 def _public_html_with_legacy_fixture(html, path):
@@ -828,10 +826,7 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertIn(b"googletagmanager.com", allowed)
 
     def test_asgi_google_control_refuses_cookie_and_identity_headers(self):
-        root = tempfile.TemporaryDirectory()
-        self.addCleanup(root.cleanup)
-        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0", "CDE_GA04R3_SYNTHETIC": "0", "CDE_GA4_MP_API_SECRET": "synthetic_secret", "CDE_GA4_CONTEXT_AUTHORITY_ROOT": root.name, "CDE_GA4_SUPPORTED_RESTORE_BOUNDARY": "database_only_v1"}, clear=False):
-            self.assertTrue(ga4_context_authority.establish("synthetic_secret"))
+        with patch.dict(os.environ, {public_origin.GOOGLE_ANALYTICS_ENABLED_ENV: "1", public_origin.CLARITY_ENABLED_ENV: "0", "CDE_GA04R3_SYNTHETIC": "0", "CDE_GA4_MP_API_SECRET": "synthetic_secret"}, clear=False):
             start, body = self.asgi_get("/understanding-the-record", "civicdecisionengine.ie")
             self.assertIn(b"ga4_mp_consent.js", body)
             self.assertNotIn(b"googletagmanager.com/gtag", body)
@@ -1432,23 +1427,20 @@ var localStorage={getItem:function(){return 'de'}};
                     with self.subTest(enabled=enabled, language=language):
                         start, body = self.asgi_get("/privacy", "civicdecisionengine.ie", query=f"lang={language}".encode("ascii"))
                         rendered = body.decode("utf-8")
-                        rendered_text = unescape(re.sub(r"<[^>]+>", "", rendered))
+                        rendered_text = re.sub(r"<[^>]+>", "", rendered)
                         self.assertEqual(start["status"], 200)
                         self.assertIn(f'<html lang="{language}">', rendered)
                         self.assertEqual(rendered.count("<!-- P-"), 16)
                         if language == "en":
-                            status = ("Google Analytics measurement is enabled only on approved query-free public HTML route families after a valid affirmative choice."
+                            status = ("Google Analytics measurement is enabled only on the query-free Understanding the Record page after a valid affirmative choice."
                                       if enabled else
                                       "Google Analytics is currently disabled; measurement requires both a valid affirmative choice and a separate operational enablement.")
                             self.assertIn(status, rendered_text)
                             self.assertIn("Microsoft Clarity is disabled.", rendered_text)
                         else:
                             units = PRIVACY_CATALOGUE[language]
-                            rendered_units = dict(units)
-                            if enabled:
-                                rendered_units["P-03"] = PRIVACY_ENABLED_P03[language]
                             for unit in (f"P-{number:02d}" for number in range(1, 9)):
-                                for fragment in rendered_units[unit]:
+                                for fragment in units[unit]:
                                     if enabled and unit == "P-01" and fragment == units[unit][2]:
                                         self.assertNotIn(fragment, rendered_text)
                                     else:
@@ -1504,7 +1496,7 @@ var localStorage={getItem:function(){return 'de'}};
         self.assertIn(b"Microsoft Clarity is currently disabled", body)
         self.assertNotIn(b"Google Analytics is currently disabled", body)
         self.assertIn(b"through CDE\xe2\x80\x99s server", body)
-        self.assertIn(b"It does not send an actual URL, raw referrer, query string, fragment, language selection", body)
+        self.assertIn(b"It does not send the raw referrer, query string, case content, account identity or visitor IP address", body)
         self.assertNotIn(b"CDE does not enable enhanced measurement", body)
 
     def test_privacy_notice_link_is_present_in_the_public_footer(self):
