@@ -38,6 +38,7 @@ from api.attachments import (
 from api.models import RecordPayload, RecordResponse
 from api.public_navigation import (
     PUBLIC_NAVIGATION_CSS,
+    PUBLIC_GOVERNANCE_TABLE_CSS,
     archive_back_link,
     object_type_badge,
     public_breadcrumbs,
@@ -1242,6 +1243,7 @@ async def records_index(
   <meta name="description" content="Public record index for the Civic Decision Engine. Verified civic records with structured references, conditions, and trajectories.">
   <style>
     {PUBLIC_NAVIGATION_CSS}
+    {PUBLIC_GOVERNANCE_TABLE_CSS}
     *, *::before, *::after {{ box-sizing: border-box; }}
     body {{
       font-family: Georgia, 'Times New Roman', serif;
@@ -1416,6 +1418,7 @@ async def records_index(
         padding: 12px 12px 12px 0;
         vertical-align: top;
         color: #333;
+        overflow-wrap: anywhere;
     }}
     .records-cards {{ display: none; }}
     .col-ref {{ width: 220px; }}
@@ -1483,6 +1486,7 @@ async def records_index(
       .document {{ padding: 28px 20px; }}
       .doc-header {{ flex-direction: column; gap: 12px; }}
       .doc-title, .doc-count {{ text-align: left; }}
+      .records-table-region {{ display: none; }}
       .records-table {{ display: none; }}
       .records-cards {{ display: grid; gap: 14px; }}
       .record-card {{ padding: 16px; border: 1px solid #d0cec8; background: #faf9f7; overflow-wrap: anywhere; }}
@@ -1686,6 +1690,7 @@ async def records_index(
 
     {active_filter_note}
 
+    <div class="governance-table-wrap records-table-region" role="region" aria-label="Public record index table" tabindex="0">
     <table class="records-table">
       <thead>
         <tr>
@@ -1699,6 +1704,7 @@ async def records_index(
       </thead>
       <tbody>{rows_html}</tbody>
     </table>
+    </div>
 
     <section class="records-cards" aria-label="Published records" lang="en">
       {cards_html}
@@ -7216,6 +7222,7 @@ async def verify_record(reference: str, return_to: str | None = None):
   </script>
 
   <style>
+    {PUBLIC_NAVIGATION_CSS}
     *, *::before, *::after {{ box-sizing: border-box; }}
     body {{
       font-family: Georgia, 'Times New Roman', serif;
@@ -7301,7 +7308,8 @@ async def verify_record(reference: str, return_to: str | None = None):
       letter-spacing: 0.04em;
       padding-top: 10px;
     }}
-    .detail-table td:last-child {{ color: #1a1a1a; }}
+    .detail-table td:last-child {{ color: #1a1a1a; overflow-wrap: anywhere; }}
+    .doc-reference {{ overflow-wrap: anywhere; }}
     .hash-block {{
       font-family: ui-monospace, monospace;
       font-size: 0.72rem;
