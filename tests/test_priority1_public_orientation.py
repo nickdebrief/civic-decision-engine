@@ -1,5 +1,12 @@
 import asyncio
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -10,6 +17,7 @@ install_fastapi_stubs()
 
 from api.public_navigation import public_primary_navigation, public_publication_notice
 from api.routes import documents, records
+from api.public_content.privacy_catalogue import render_privacy_notice
 
 
 class _PublicationNoticeParser(HTMLParser):
@@ -201,6 +209,49 @@ class PriorityOnePublicOrientationTests(unittest.TestCase):
         self.assertIn('data-cde-public-i18n="ui_nav_home">Home</a>', content)
         self.assertIn('data-cde-public-i18n="ui_nav_archive">Archive</a>', content)
         self.assertIn('data-cde-public-i18n="ui_published_documents_region">Published Documents</span>', content)
+
+    def test_source_rendered_responsive_keyboard_and_language_contract(self):
+        reference = 'CMP-MC-20191202-001-SYNTHETIC-EXTREMELY-LONG-IDENTIFIER-0123456789'
+        with sqlite3.connect(self.fixture.db_path) as conn:
+            conn.execute("UPDATE records SET reference=?, conditions_json=? WHERE reference=?", (reference, json.dumps(["PUBLISHED_DOCUMENT_CONTEXT", "SYNTHETIC_LONG_MACHINE_READABLE_CONDITION_VALUE"]), "CMP-MC-20191202-001"))
+        privacy_source = Path('api/static/privacy.html').read_text(encoding='utf-8')
+        fixtures = {
+            'records': asyncio.run(records.records_index()).content,
+            'verify': asyncio.run(records.verify_record(reference)).content,
+            'documents': documents.public_document_library().content,
+            'privacy': render_privacy_notice(privacy_source, 'de', google_analytics_enabled=False),
+            'reference': reference,
+        }
+        for route in ('records', 'verify'):
+            self.assertIn('PUBLISHED_DOCUMENT_CONTEXT', fixtures[route])
+            self.assertIn('SYNTHETIC_LONG_MACHINE_READABLE_CONDITION_VALUE', fixtures[route])
+            self.assertIn(reference, fixtures[route])
+        with tempfile.TemporaryDirectory() as directory:
+            fixture_path = Path(directory) / 'fixture.json'
+            fixture_path.write_text(json.dumps(fixtures), encoding='utf-8')
+            requested_node = os.environ.get('CDE_TEST_NODE', 'node')
+            node = shutil.which(requested_node)
+            self.assertIsNotNone(node, f'Responsive browser test requires Node.js: {requested_node!r} was not found or is not executable; set CDE_TEST_NODE or PATH.')
+            try:
+                result = subprocess.run([node, 'tests/responsive_public_contract.cjs', str(fixture_path)], capture_output=True, text=True, timeout=90, check=False)
+            except OSError as exc:
+                self.fail(f'Responsive browser test could not start Node.js {node!r}: {exc}')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_optional_analytics_configuration_does_not_change_excluded_record_pages(self):
+        from api.public_origin import inject_public_html_head, is_analytics_eligible_public_path
+        pages = {
+            '/records': asyncio.run(records.records_index()).content.encode(),
+            '/verify/CMP-MC-20191202-001': asyncio.run(records.verify_record('CMP-MC-20191202-001')).content.encode(),
+        }
+        for route, content in pages.items():
+            self.assertFalse(is_analytics_eligible_public_path(route))
+            with patch.dict('os.environ', {'CDE_CLARITY_ENABLED': '0', 'CDE_GOOGLE_ANALYTICS_ENABLED': '0'}):
+                disabled = inject_public_html_head(content, route)
+            with patch.dict('os.environ', {'CDE_CLARITY_ENABLED': '1', 'CDE_GOOGLE_ANALYTICS_ENABLED': '1', 'CDE_ANALYTICS_TEST_MODE': '1'}):
+                enabled = inject_public_html_head(content, route)
+            self.assertEqual(disabled, enabled)
+            self.assertNotIn(b'data-cde-clarity-consent=', enabled)
 
     def test_documents_active_summary_preserves_supplied_query_values(self):
         content = documents.public_document_library(
